@@ -62,8 +62,11 @@ app.layout = dbc.Container([
                                color='secondary', className='mt-3'),
                     dbc.Button('Download CSV rows', id='download-csv-button',
                                color='secondary', className='mt-3 ms-2'),
+                    dbc.Button('Download anomaly CSV', id='download-anomalies-button',
+                               color='secondary', className='mt-3 ms-2'),
                     dcc.Download(id='download-json'),
-                    dcc.Download(id='download-csv')
+                    dcc.Download(id='download-csv'),
+                    dcc.Download(id='download-anomalies')
                 ])
             ])
         ], width=12)
@@ -83,13 +86,15 @@ app.layout = dbc.Container([
      Input('upload-data', 'filename'),
      Input('apply-filters', 'n_clicks'),
      Input('download-json-button', 'n_clicks'),
-     Input('download-csv-button', 'n_clicks')],
+     Input('download-csv-button', 'n_clicks'),
+     Input('download-anomalies-button', 'n_clicks')],
     [State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value'),
      State('filter-start', 'value'), State('filter-end', 'value'),
      State('filter-url', 'value'), State('filter-bots', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, _json_clicks, _csv_clicks,
+                      _anomalies_clicks,
                       ip, status, method, errors_only, start_date=None, end_date=None,
                       url_text=None, bot_only=False):
     return update_output(contents, filename, ip, status, method, errors_only,
@@ -132,6 +137,26 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
     analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
                                      start_date, end_date, url_text, bot_only)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
+
+
+@callback(
+    Output('download-anomalies', 'data'),
+    Input('download-anomalies-button', 'n_clicks'),
+    [State('upload-data', 'contents'), State('upload-data', 'filename'),
+     State('filter-ip', 'value'), State('filter-status', 'value'),
+     State('filter-method', 'value'), State('filter-errors', 'value'),
+     State('filter-start', 'value'), State('filter-end', 'value'),
+     State('filter-url', 'value'), State('filter-bots', 'value')],
+    prevent_initial_call=True,
+)
+def download_anomalies_csv(clicks, contents, filename, ip, status, method, errors_only,
+                           start_date=None, end_date=None, url_text=None, bot_only=False):
+    if not clicks or contents is None:
+        raise PreventUpdate
+    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
+                                     start_date, end_date, url_text, bot_only)
+    return dcc.send_string(analyzer.to_csv(only_anomalies=True),
+                           'network-log-anomalies.csv')
 
 
 def analyze_uploads(contents, filename, ip=None, status=None, method=None, errors_only=False,
