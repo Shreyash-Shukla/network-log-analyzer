@@ -24,6 +24,21 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_visualizations_keep_only_observed_hours(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="10"),
+            log_line(size="20").replace("13:55:36", "13:59:36"),
+            log_line(size="30").replace("2000:13:55:36", "2020:13:55:36"),
+        ]))
+        figures = analyzer.create_visualizations()
+        traffic = figures["traffic_timeline"].data[0]
+        bandwidth = figures["bandwidth_timeline"].data[0]
+        self.assertEqual(len(traffic.x), 2)
+        self.assertEqual(list(traffic.y), [2, 1])
+        self.assertEqual(list(bandwidth.y), [30, 30])
+        self.assertEqual(traffic.mode, "markers")
+
     def test_common_combined_and_malformed_lines(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

@@ -445,16 +445,19 @@ class NetworkLogAnalyzer:
             raise ValueError("No data loaded. Please load a log file first.")
         if self.df.empty:
             return {}
-        hourly = self.df.set_index("datetime").resample("h").size()
-        hourly_bandwidth = self.df.set_index("datetime")["size"].resample("h").sum()
+        # Keep only observed hours so sparse logs do not allocate every hour
+        # between distant timestamps (potentially years apart).
+        hourly = self.df.groupby(self.df["datetime"].dt.floor("h")).agg(
+            requests=("status", "count"), bytes=("size", "sum")
+        )
         status = self.df["status"].value_counts()
         ips = self.df["ip"].value_counts().head(15)
         methods = self.df["method"].value_counts()
         return {
-            "traffic_timeline": px.line(x=hourly.index, y=hourly.values,
+            "traffic_timeline": px.scatter(x=hourly.index, y=hourly["requests"],
                                         title="Traffic Over Time (Hourly)",
                                         labels={"x": "Time (UTC)", "y": "Requests"}),
-            "bandwidth_timeline": px.line(x=hourly_bandwidth.index, y=hourly_bandwidth.values,
+            "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
             "status_distribution": px.pie(values=status.values, names=status.index,
