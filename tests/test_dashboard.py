@@ -117,7 +117,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue({
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
             "download-json-button", "download-json", "download-csv-button", "download-csv",
-            "filter-start", "filter-end", "filter-url"
+            "filter-start", "filter-end", "filter-url", "filter-bots"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
             log_line(ip="192.0.2.1", status=200, size="100"),
@@ -216,6 +216,24 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(json_data["content"])["summary"]["total_requests"], 1)
         rows = list(csv.DictReader(StringIO(csv_data["content"])))
         self.assertEqual([row["url"] for row in rows], ["/items?token=x.y"])
+
+    def test_dashboard_bots_only_matches_downloads(self):
+        data = "\n".join([
+            log_line(url="/bot", size="100").replace(
+                "Mozilla/5.0 (Example Browser)", "Googlebot/2.1"),
+            log_line(url="/human", size="200"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content = update_output(upload, "access.log", bot_only=True)
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertIn("Likely Bot Requests: 1", self.visible_text(content))
+        json_data = download_json_report(1, upload, "access.log", None, None, None,
+                                         False, None, None, None, True)
+        csv_data = download_csv_rows(1, upload, "access.log", None, None, None,
+                                     False, None, None, None, True)
+        self.assertEqual(json.loads(json_data["content"])["summary"]["total_bytes"], 100)
+        rows = list(csv.DictReader(StringIO(csv_data["content"])))
+        self.assertEqual([row["url"] for row in rows], ["/bot"])
 
 
 if __name__ == "__main__":

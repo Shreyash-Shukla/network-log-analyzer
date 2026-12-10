@@ -53,9 +53,10 @@ app.layout = dbc.Container([
                         dbc.Col(dbc.Button('Apply filters', id='apply-filters', color='primary'), md=3),
                     ], className='g-2 mt-2'),
                     dbc.Row([
-                        dbc.Col(dbc.Input(id='filter-start', placeholder='Start UTC (ISO 8601)'), md=4),
-                        dbc.Col(dbc.Input(id='filter-end', placeholder='End UTC (ISO 8601)'), md=4),
+                        dbc.Col(dbc.Input(id='filter-start', placeholder='Start UTC (ISO 8601)'), md=3),
+                        dbc.Col(dbc.Input(id='filter-end', placeholder='End UTC (ISO 8601)'), md=3),
                         dbc.Col(dbc.Input(id='filter-url', placeholder='URL contains'), md=4),
+                        dbc.Col(dbc.Checkbox(id='filter-bots', label='Bots only', value=False), md=2),
                     ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
@@ -86,13 +87,13 @@ app.layout = dbc.Container([
     [State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value'),
      State('filter-start', 'value'), State('filter-end', 'value'),
-     State('filter-url', 'value')]
+     State('filter-url', 'value'), State('filter-bots', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, _json_clicks, _csv_clicks,
                       ip, status, method, errors_only, start_date=None, end_date=None,
-                      url_text=None):
+                      url_text=None, bot_only=False):
     return update_output(contents, filename, ip, status, method, errors_only,
-                         start_date, end_date, url_text)
+                         start_date, end_date, url_text, bot_only)
 
 
 @callback(
@@ -102,15 +103,15 @@ def refresh_dashboard(contents, filename, _clicks, _json_clicks, _csv_clicks,
      State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value'),
      State('filter-start', 'value'), State('filter-end', 'value'),
-     State('filter-url', 'value')],
+     State('filter-url', 'value'), State('filter-bots', 'value')],
     prevent_initial_call=True,
 )
 def download_json_report(clicks, contents, filename, ip, status, method, errors_only,
-                         start_date=None, end_date=None, url_text=None):
+                         start_date=None, end_date=None, url_text=None, bot_only=False):
     if not clicks or contents is None:
         raise PreventUpdate
     analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
-                                     start_date, end_date, url_text)
+                                     start_date, end_date, url_text, bot_only)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
 
@@ -121,20 +122,20 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value'),
      State('filter-start', 'value'), State('filter-end', 'value'),
-     State('filter-url', 'value')],
+     State('filter-url', 'value'), State('filter-bots', 'value')],
     prevent_initial_call=True,
 )
 def download_csv_rows(clicks, contents, filename, ip, status, method, errors_only,
-                      start_date=None, end_date=None, url_text=None):
+                      start_date=None, end_date=None, url_text=None, bot_only=False):
     if not clicks or contents is None:
         raise PreventUpdate
     analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
-                                     start_date, end_date, url_text)
+                                     start_date, end_date, url_text, bot_only)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
 
 def analyze_uploads(contents, filename, ip=None, status=None, method=None, errors_only=False,
-                    start_date=None, end_date=None, url_text=None):
+                    start_date=None, end_date=None, url_text=None, bot_only=False):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -150,7 +151,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     analyzer = NetworkLogAnalyzer()
     analyzer.load_log_texts(sources)
     original_requests = len(analyzer.df)
-    if any([ip, status is not None, method, errors_only, start_date, end_date, url_text]):
+    if any([ip, status is not None, method, errors_only, start_date, end_date,
+            url_text, bot_only]):
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
             raise ValueError("HTTP status must be an integer from 100 to 599")
         analyzer = analyzer.filter_logs(
@@ -161,19 +163,20 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             start_date=start_date or None,
             end_date=end_date or None,
             url_pattern=re.escape(url_text.strip()) if url_text and url_text.strip() else None,
+            is_bot=True if bot_only else None,
         )
     return analyzer, names, original_requests
 
 
 def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False,
-                  start_date=None, end_date=None, url_text=None):
+                  start_date=None, end_date=None, url_text=None, bot_only=False):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
     try:
         analyzer, names, original_requests = analyze_uploads(
             contents, filename, ip, status, method, errors_only, start_date, end_date,
-            url_text
+            url_text, bot_only
         )
         analyzer.detect_anomalies()
         
