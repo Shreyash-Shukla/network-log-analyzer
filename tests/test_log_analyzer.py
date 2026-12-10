@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from log_analyzer import NetworkLogAnalyzer, format_bytes
+from log_analyzer import NetworkLogAnalyzer, format_bytes, safe_csv_cell
 
 
 STAMP = "10/Oct/2000:13:55:36 -0700"
@@ -391,6 +391,18 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(format_bytes(1024), "1.00 KiB")
         self.assertEqual(format_bytes(1048576 * 5), "5.00 MiB")
         self.assertEqual(format_bytes(1073741824 * 2.5), "2.50 GiB")
+
+    def test_csv_escapes_single_character_formula_prefixes(self):
+        for prefix in "=+@":
+            self.assertEqual(safe_csv_cell(prefix), "'" + prefix)
+            self.assertEqual(safe_csv_cell(" \t" + prefix), "' \t" + prefix)
+        self.assertEqual(safe_csv_cell("-"), "-")
+        self.assertEqual(safe_csv_cell("-1+2"), "'-1+2")
+        self.assertEqual(safe_csv_cell("ordinary"), "ordinary")
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(log_line(ip="="))
+        rows = list(csv.DictReader(analyzer.to_csv().splitlines()))
+        self.assertEqual(rows[0]["ip"], "'=")
 
     def test_bandwidth_metrics_and_report(self):
         analyzer = NetworkLogAnalyzer()

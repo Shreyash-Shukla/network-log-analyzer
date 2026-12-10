@@ -62,7 +62,7 @@ def safe_csv_cell(value):
     """Keep untrusted text from being interpreted as a spreadsheet formula."""
     if isinstance(value, str):
         leading = value.lstrip(" \t\r\n")
-        if len(leading) > 1 and leading[0] in "=+-@":
+        if leading and leading[0] in "=+-@" and leading != "-":
             return "'" + value
     return value
 
