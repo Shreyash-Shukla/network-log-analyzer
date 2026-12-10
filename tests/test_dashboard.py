@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -94,6 +95,20 @@ class DashboardTests(unittest.TestCase):
         invalid = base64.b64encode(b"not gzip").decode("ascii")
         status, _ = update_output(f"data:application/gzip;base64,{invalid}", "bad.log.gz")
         self.assertIn("Error analyzing file", status.children)
+
+    def test_upload_limit_checks_plain_gzip_and_combined_sizes(self):
+        def upload(data, name):
+            encoded = base64.b64encode(data).decode("ascii")
+            return f"data:application/octet-stream;base64,{encoded}", name
+
+        plain, plain_name = upload(b"x" * 257, "large.log")
+        compressed, compressed_name = upload(gzip.compress(b"x" * 1000), "large.log.gz")
+        small, small_name = upload(log_line().encode(), "access.log")
+        with patch("dashboard_app.MAX_UPLOAD_BYTES", 256):
+            for content, name in [(plain, plain_name), (compressed, compressed_name),
+                                  ([small, small, small], [small_name] * 3)]:
+                status, _ = update_output(content, name)
+                self.assertIn("uploads exceed", status.children)
 
     def test_multiple_uploads_combine_counts_and_reject_invalid_file(self):
         plain = base64.b64encode((log_line() + "\nmalformed\n").encode()).decode()

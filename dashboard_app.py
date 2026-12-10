@@ -2,6 +2,7 @@ import base64
 import binascii
 import gzip
 import re
+from io import BytesIO
 
 import dash
 from dash import dcc, html, Input, Output, State, callback
@@ -10,6 +11,7 @@ from log_analyzer import NetworkLogAnalyzer, format_bytes
 import dash_bootstrap_components as dbc
 
 # Initialize the Dash app
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -177,11 +179,20 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     if not names or len(uploads) != len(names):
         raise ValueError("Upload contents and filenames do not match")
     sources = []
+    total_bytes = 0
     for content, name in zip(uploads, names):
         _, content_string = content.split(',', 1)
+        if len(content_string) > 4 * ((MAX_UPLOAD_BYTES + 2) // 3):
+            raise ValueError("Dashboard uploads exceed the 20 MiB limit")
         decoded = base64.b64decode(content_string, validate=True)
+        if len(decoded) > MAX_UPLOAD_BYTES:
+            raise ValueError("Dashboard uploads exceed the 20 MiB limit")
         if name and name.lower().endswith('.gz'):
-            decoded = gzip.decompress(decoded)
+            with gzip.GzipFile(fileobj=BytesIO(decoded)) as stream:
+                decoded = stream.read(MAX_UPLOAD_BYTES - total_bytes + 1)
+        total_bytes += len(decoded)
+        if total_bytes > MAX_UPLOAD_BYTES:
+            raise ValueError("Dashboard uploads exceed the 20 MiB limit")
         sources.append((name, decoded.decode('utf-8-sig')))
     analyzer = NetworkLogAnalyzer()
     analyzer.load_log_texts(sources)
