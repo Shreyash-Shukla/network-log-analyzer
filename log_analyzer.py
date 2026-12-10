@@ -650,7 +650,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
                     start_date=None, end_date=None, is_error=None, is_bot=None,
-                    source_file=None):
+                    source_file=None, path=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -682,6 +682,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if url_pattern is not None:
             filtered_df = filtered_df[filtered_df["url"].str.contains(url_pattern, regex=True, na=False)]
+
+        if path is not None:
+            filtered_df = filtered_df[filtered_df["url"].map(request_path) == str(path)]
 
         ts_start = pd.to_datetime(start_date, utc=True) if start_date is not None else None
         ts_end = pd.to_datetime(end_date, utc=True) if end_date is not None else None

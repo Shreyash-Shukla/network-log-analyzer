@@ -400,6 +400,25 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             self.assertIn("Size coverage", path.read_text(encoding="utf-8"))
 
+    def test_exact_path_filter_ignores_query_values(self):
+        lines = "\n".join([
+            log_line(url="/search?q=one", size="100"),
+            log_line(url="/search?q=two", size="200"),
+            log_line(url="/searching", size="300"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(path="/search").generate_traffic_report()["total_bytes"], 300)
+        with tempfile.TemporaryDirectory() as directory:
+            log_path = Path(directory) / "access.log"
+            log_path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(log_path),
+                "--filter-path", "/search", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
+
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

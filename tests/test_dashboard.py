@@ -155,7 +155,7 @@ class DashboardTests(unittest.TestCase):
             "download-json-button", "download-json", "download-csv-button", "download-csv",
             "filter-start", "filter-end", "filter-url", "filter-bots",
             "filter-status-end",
-            "filter-source",
+            "filter-source", "filter-path",
             "download-anomalies-button", "download-anomalies"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
@@ -218,6 +218,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["source_file"] for row in csv.DictReader(
             StringIO(csv_data["content"]))], ["second.log"])
         self.assertIn("Sensitive file probing", anomaly_data["content"])
+
+    def test_dashboard_exact_path_filter_matches_query_variants(self):
+        data = "\n".join([
+            log_line(url="/search?q=one", size="100"),
+            log_line(url="/search?q=two", size="200"),
+            log_line(url="/searching", size="300"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _ = update_output(upload, "access.log", path="/search")
+        self.assertIn("Showing 2 of 3 valid requests", status.children)
+        json_data = download_json_report(1, upload, "access.log", None, None, None,
+                                         False, path="/search")
+        csv_data = download_csv_rows(1, upload, "access.log", None, None, None,
+                                     False, path="/search")
+        self.assertEqual(json.loads(json_data["content"])["summary"]["total_bytes"], 300)
+        self.assertEqual(len(list(csv.DictReader(StringIO(csv_data["content"])))), 2)
 
     def test_dashboard_csv_download_matches_filters_and_escapes_formulas(self):
         data = "\n".join([

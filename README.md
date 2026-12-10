@@ -29,6 +29,7 @@ cat access.log | python main.py - --json piped_report.json
 cat access.log | python main.py - --no-html --json - > piped_report.json
 python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
+python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --bots-only --no-html --json bot_traffic.json
 python main.py access.log --no-html --json report.json --fail-on-anomaly
 python main.py --dashboard
@@ -36,7 +37,7 @@ python main.py --dashboard
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
 HTML and JSON reports include observed hourly request, error, and response-byte totals in UTC, the busiest observed hour, HTTP status-family counts from 1xx through 5xx, and the count and share of requests with query parameters. HTML also shows exact status codes, HTTP methods, the busiest URL paths, and the highest-bandwidth paths, with query values excluded from path grouping.
-The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It shows a per-source breakdown with error counts, rates, and response-size coverage, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source filename, an exact status or inclusive status range, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the current filtered analysis without writing an intermediate file on the server. Error paths exclude query strings when grouping requests.
+The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It shows a per-source breakdown with error counts, rates, and response-size coverage, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source filename, exact URL path (ignoring query values), an exact status or inclusive status range, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the current filtered analysis without writing an intermediate file on the server. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options
 
@@ -61,6 +62,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis, up 
 - `--filter-status-range START END`: Filter by an inclusive HTTP status range, such as `500 599`.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--filter-url`: Filter logs matching a URL regex pattern.
+- `--filter-path`: Filter by exact URL path, ignoring query strings.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
 - `--bots-only`: Keep only requests with a user agent containing `bot`, `crawler`, or `spider` (case insensitive).
