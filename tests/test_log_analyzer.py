@@ -512,6 +512,29 @@ class AnalyzerTests(unittest.TestCase):
                 self.assertIn("type", reader.fieldnames)
                 self.assertIn("severity", reader.fieldnames)
 
+    def test_cli_no_html_keeps_machine_only_runs_file_free(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line(), encoding="utf-8")
+            json_path = Path(directory) / "report.json"
+            csv_path = Path(directory) / "rows.csv"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--no-html", "--json", str(json_path), "--csv", str(csv_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertTrue(json_path.exists())
+            self.assertTrue(csv_path.exists())
+            self.assertFalse((Path(directory) / "log_analysis_report.html").exists())
+            self.assertNotIn("HTML report written", result.stdout)
+
+            conflict = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--no-html", "--output", "other.html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("cannot be used with --output", conflict.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,8 @@ def main():
     parser.add_argument('--threshold', type=int, default=100, help='High frequency IP request threshold (default: 100)')
     parser.add_argument('--auth-threshold', type=int, default=None, help='Failed authentication attempt threshold')
     parser.add_argument('--exfil-threshold', type=int, default=10 * 1024 * 1024, help='Data exfiltration size threshold in bytes (default: 10485760)')
-    parser.add_argument('--output', '-o', default='log_analysis_report.html', help='Path for the HTML report (default: log_analysis_report.html)')
+    parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
+    parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON')
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
@@ -29,6 +30,8 @@ def main():
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
     
     args = parser.parse_args()
+    if args.no_html and args.output is not None:
+        parser.error('--no-html cannot be used with --output')
     
     if args.generate_sample:
         from sample_data_generator import generate_sample_logs, generate_anomaly_logs
@@ -79,9 +82,12 @@ def main():
             print(f"Applied filters - matching requests: {len(analyzer.df)}")
         analyzer.detect_anomalies()
         report = analyzer.generate_traffic_report()
-        analyzer.export_report(args.output)
+        if not args.no_html:
+            html_path = args.output or 'log_analysis_report.html'
+            analyzer.export_report(html_path)
         print("\nAnalysis completed successfully!")
-        print(f"HTML report written to: {args.output}")
+        if not args.no_html:
+            print(f"HTML report written to: {html_path}")
         if args.json:
             analyzer.export_json(args.json)
             print(f"JSON report written to: {args.json}")
