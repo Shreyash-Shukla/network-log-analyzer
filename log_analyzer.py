@@ -233,13 +233,18 @@ class NetworkLogAnalyzer:
             })
         urls = self.df["url"].map(lambda url: unquote(unquote(url)))
         for name, pattern in SUSPICIOUS_PATTERNS.items():
-            count = int(urls.str.contains(pattern).sum())
-            if count:
-                self.anomalies.append({"type": name, "count": count, "severity": "High"})
-        short_agents = int((self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(20)).sum())
-        if short_agents:
+            matches = self.df[urls.str.contains(pattern)]
+            for ip, count in matches["ip"].value_counts().items():
+                self.anomalies.append({
+                    "type": name, "ip": ip, "count": int(count), "severity": "High",
+                })
+        short_agent_rows = self.df[
+            self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(20)
+        ]
+        for ip, count in short_agent_rows["ip"].value_counts().items():
             self.anomalies.append({
-                "type": "Suspicious User Agent", "count": short_agents, "severity": "Medium",
+                "type": "Suspicious User Agent", "ip": ip,
+                "count": int(count), "severity": "Medium",
             })
         auth_failures = self.df[self.df["status"].isin([401, 403])]
         if not auth_failures.empty:

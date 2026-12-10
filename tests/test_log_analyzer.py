@@ -442,6 +442,39 @@ class AnalyzerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer(auth_failure_threshold=0)
 
+    def test_suspicious_request_findings_identify_client_ips(self):
+        analyzer = NetworkLogAnalyzer()
+        lines = [
+            log_line(ip="192.0.2.1", url="/.env", status=404),
+            log_line(ip="192.0.2.1", url="/.env", status=404),
+            log_line(ip="198.51.100.2", url="/.git/config", status=404)
+                .replace(AGENT, "curl/8.0"),
+        ]
+        analyzer.load_log_text("\n".join(lines))
+        anomalies = analyzer.detect_anomalies()
+        probes = [item for item in anomalies if item["type"] == "Sensitive file probing"]
+        self.assertEqual([(item["ip"], item["count"]) for item in probes], [
+            ("192.0.2.1", 2), ("198.51.100.2", 1),
+        ])
+        agents = [item for item in anomalies if item["type"] == "Suspicious User Agent"]
+        self.assertEqual([(item["ip"], item["count"]) for item in agents], [
+            ("198.51.100.2", 1),
+        ])
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            json_path = Path(directory) / "report.json"
+            csv_path = Path(directory) / "anomalies.csv"
+            analyzer.export_report(html_path)
+            analyzer.export_json(json_path)
+            analyzer.export_csv(csv_path, only_anomalies=True)
+            html = html_path.read_text(encoding="utf-8")
+            json_anomalies = json.loads(json_path.read_text(encoding="utf-8"))["anomalies"]
+            with csv_path.open(newline="", encoding="utf-8") as stream:
+                csv_anomalies = list(csv.DictReader(stream))
+        self.assertIn("ip: 198.51.100.2", html)
+        self.assertEqual(len([item for item in json_anomalies if item["type"] == "Sensitive file probing"]), 2)
+        self.assertEqual(len([item for item in csv_anomalies if item["type"] == "Sensitive file probing"]), 2)
+
     def test_filter_logs(self):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer().filter_logs(ip="127.0.0.1")

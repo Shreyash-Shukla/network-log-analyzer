@@ -90,11 +90,11 @@ Detection flags:
 
 - **High Frequency IP**: IPs with at least `high_frequency_threshold` requests across the whole file (default: 100).
 - **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses.
-- **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation.
+- **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP.
 - **Sensitive File Probing**: Scanning for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`).
 - **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from an IP exceeding threshold.
 - **Potential Data Exfiltration**: HTTP responses with unusually large payload sizes exceeding threshold (default: 10 MiB).
-- **Suspicious User Agent**: Non-empty user agents shorter than 20 characters.
+- **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP.
 
 These are heuristics for triage, not proof of an attack. The high frequency rule counts the entire file, so choose a threshold that fits the log's time span.
 

@@ -61,6 +61,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("50.00%", display)
         self.assertIn("Anomaly Details", display)
         self.assertIn("Sensitive file probing", display)
+        self.assertIn("ip: 192.0.2.5", display)
         self.assertIn("Potential Data Exfiltration", display)
         self.assertIn("url: /large", display)
 
