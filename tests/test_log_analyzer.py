@@ -335,6 +335,7 @@ class AnalyzerTests(unittest.TestCase):
             anomalies_path = Path(directory) / "anomalies.csv"
             analyzer.export_csv(rows_path)
             analyzer.export_csv(anomalies_path, only_anomalies=True)
+            self.assertEqual(rows_path.read_bytes().decode("utf-8"), analyzer.to_csv())
             with rows_path.open(newline="", encoding="utf-8") as stream:
                 row = next(csv.DictReader(stream))
             with anomalies_path.open(newline="", encoding="utf-8") as stream:

@@ -53,7 +53,10 @@ app.layout = dbc.Container([
                     ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
-                    dcc.Download(id='download-json')
+                    dbc.Button('Download CSV rows', id='download-csv-button',
+                               color='secondary', className='mt-3 ms-2'),
+                    dcc.Download(id='download-json'),
+                    dcc.Download(id='download-csv')
                 ])
             ])
         ], width=12)
@@ -72,11 +75,13 @@ app.layout = dbc.Container([
     [Input('upload-data', 'contents'),
      Input('upload-data', 'filename'),
      Input('apply-filters', 'n_clicks'),
-     Input('download-json-button', 'n_clicks')],
+     Input('download-json-button', 'n_clicks'),
+     Input('download-csv-button', 'n_clicks')],
     [State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value')]
 )
-def refresh_dashboard(contents, filename, _clicks, _download_clicks, ip, status, method, errors_only):
+def refresh_dashboard(contents, filename, _clicks, _json_clicks, _csv_clicks,
+                      ip, status, method, errors_only):
     return update_output(contents, filename, ip, status, method, errors_only)
 
 
@@ -93,6 +98,21 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
         raise PreventUpdate
     analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
+
+
+@callback(
+    Output('download-csv', 'data'),
+    Input('download-csv-button', 'n_clicks'),
+    [State('upload-data', 'contents'), State('upload-data', 'filename'),
+     State('filter-ip', 'value'), State('filter-status', 'value'),
+     State('filter-method', 'value'), State('filter-errors', 'value')],
+    prevent_initial_call=True,
+)
+def download_csv_rows(clicks, contents, filename, ip, status, method, errors_only):
+    if not clicks or contents is None:
+        raise PreventUpdate
+    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only)
+    return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
 
 def analyze_uploads(contents, filename, ip=None, status=None, method=None, errors_only=False):

@@ -4,6 +4,7 @@ import csv
 from datetime import datetime, timezone
 import gzip
 from html import escape
+from io import StringIO
 import json
 from pathlib import Path
 import re
@@ -456,25 +457,32 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         return json.dumps(payload, indent=indent, default=_default_serializer)
 
     def export_csv(self, filename="parsed_logs.csv", only_anomalies=False):
+        content = self.to_csv(only_anomalies=only_anomalies)
+        with open(filename, "w", newline="", encoding="utf-8") as stream:
+            stream.write(content)
+        return filename
+
+    def to_csv(self, only_anomalies=False):
+        """Serialize parsed rows or anomalies without writing a CSV file."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
         if only_anomalies:
             anomalies = self.detect_anomalies()
             columns = ["type", "severity", "ip", "count", "error_rate", "url", "bytes", "formatted"]
             extra_columns = sorted({key for item in anomalies for key in item} - set(columns))
-            with open(filename, "w", newline="", encoding="utf-8") as stream:
-                writer = csv.DictWriter(stream, fieldnames=columns + extra_columns)
-                writer.writeheader()
-                writer.writerows([
-                    {key: safe_csv_cell(value) for key, value in item.items()}
-                    for item in anomalies
-                ])
+            stream = StringIO(newline="")
+            writer = csv.DictWriter(stream, fieldnames=columns + extra_columns)
+            writer.writeheader()
+            writer.writerows([
+                {key: safe_csv_cell(value) for key, value in item.items()}
+                for item in anomalies
+            ])
+            return stream.getvalue()
         else:
             safe_rows = self.df.copy()
             for column in safe_rows.select_dtypes(include="object"):
                 safe_rows[column] = safe_rows[column].map(safe_csv_cell)
-            safe_rows.to_csv(filename, index=False, encoding="utf-8")
-        return filename
+            return safe_rows.to_csv(index=False)
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
                     start_date=None, end_date=None, is_error=None):

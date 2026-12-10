@@ -1,5 +1,7 @@
 import base64
+import csv
 import gzip
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -9,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import app, download_json_report, refresh_dashboard, update_output
+from dashboard_app import app, download_csv_rows, download_json_report, refresh_dashboard, update_output
 from dash.exceptions import PreventUpdate
 
 try:
@@ -110,7 +112,7 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_filters_recompute_all_results(self):
         self.assertTrue({
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
-            "download-json-button", "download-json"
+            "download-json-button", "download-json", "download-csv-button", "download-csv"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
             log_line(ip="192.0.2.1", status=200, size="100"),
@@ -119,7 +121,8 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, content = refresh_dashboard(upload, "access.log", 1, None, "192.0.2.1", 404, "get", True)
+        status, content = refresh_dashboard(upload, "access.log", 1, None, None,
+                                            "192.0.2.1", 404, "get", True)
         self.assertIn("Showing 1 of 3 valid requests", status.children)
         display = self.visible_text(content)
         self.assertIn("Total Requests: 1", display)
@@ -138,7 +141,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, _ = refresh_dashboard(upload, "access.log", None, 1,
+        status, _ = refresh_dashboard(upload, "access.log", None, 1, None,
                                       "192.0.2.1", 404, "GET", True)
         download = download_json_report(1, upload, "access.log", "192.0.2.1", 404, "GET", True)
         report = json.loads(download["content"])
@@ -149,6 +152,25 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["status_distribution"], {"404": 1})
         with self.assertRaises(PreventUpdate):
             download_json_report(1, None, None, None, None, None, False)
+
+    def test_dashboard_csv_download_matches_filters_and_escapes_formulas(self):
+        data = "\n".join([
+            log_line(ip="=1+1", status=404, size="200"),
+            log_line(ip="198.51.100.2", status=200, size="300"),
+        ])
+        encoded = base64.b64encode(data.encode()).decode()
+        upload = f"data:text/plain;base64,{encoded}"
+        status, _ = refresh_dashboard(upload, "access.log", None, None, 1,
+                                      "=1+1", 404, "GET", True)
+        download = download_csv_rows(1, upload, "access.log", "=1+1", 404, "GET", True)
+        rows = list(csv.DictReader(StringIO(download["content"])))
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertEqual(download["filename"], "network-log-rows.csv")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ip"], "'=1+1")
+        self.assertEqual(rows[0]["status"], "404")
+        with self.assertRaises(PreventUpdate):
+            download_csv_rows(1, None, None, None, None, None, False)
 
 
 if __name__ == "__main__":
