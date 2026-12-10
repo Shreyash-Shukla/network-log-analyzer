@@ -1,5 +1,6 @@
 """Parse Apache/Nginx access logs and summarize suspicious traffic."""
 
+import csv
 from datetime import datetime, timezone
 import gzip
 from html import escape
@@ -366,8 +367,12 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             raise ValueError("No data loaded. Please load a log file first.")
         if only_anomalies:
             anomalies = self.detect_anomalies()
-            records = pd.DataFrame(anomalies)
-            records.to_csv(filename, index=False, encoding="utf-8")
+            columns = ["type", "severity", "ip", "count", "error_rate", "url", "bytes", "formatted"]
+            extra_columns = sorted({key for item in anomalies for key in item} - set(columns))
+            with open(filename, "w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=columns + extra_columns)
+                writer.writeheader()
+                writer.writerows(anomalies)
         else:
             self.df.to_csv(filename, index=False, encoding="utf-8")
         return filename

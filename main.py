@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--output', '-o', default='log_analysis_report.html', help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON')
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
+    parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
     parser.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
     parser.add_argument('--filter-method', default=None, help='Filter logs by HTTP method (GET, POST, etc.)')
@@ -87,6 +88,9 @@ def main():
         if args.csv:
             analyzer.export_csv(args.csv)
             print(f"Parsed logs exported to CSV: {args.csv}")
+        if args.anomalies_csv:
+            analyzer.export_csv(args.anomalies_csv, only_anomalies=True)
+            print(f"Anomalies exported to CSV: {args.anomalies_csv}")
         print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}")
         print(f"Total bandwidth: {report.get('total_bytes_formatted', '0 B')}")
         print(f"Total anomalies detected: {len(analyzer.anomalies)}")

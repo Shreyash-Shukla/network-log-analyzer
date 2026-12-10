@@ -1,4 +1,5 @@
 import json
+import csv
 import gzip
 from pathlib import Path
 import subprocess
@@ -369,6 +370,36 @@ class AnalyzerTests(unittest.TestCase):
             ], input=log_line(), capture_output=True, text=True, cwd=directory)
             self.assertNotEqual(mixed.returncode, 0)
             self.assertIn("must be the only log source", mixed.stdout)
+
+    def test_cli_anomaly_csv_has_readable_rows_and_empty_header(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text("\n".join([
+                log_line(ip="192.0.2.8", status=401),
+                log_line(ip="192.0.2.8", status=401),
+            ]), encoding="utf-8")
+            findings = Path(directory) / "findings.csv"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--auth-threshold", "2", "--anomalies-csv", str(findings),
+                "--output", str(Path(directory) / "report.html"),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            with findings.open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+            brute_force = [row for row in rows if row["type"] == "Potential Auth Brute Force"]
+            self.assertEqual(len(brute_force), 1)
+            self.assertEqual(brute_force[0]["ip"], "192.0.2.8")
+            self.assertEqual(brute_force[0]["count"], "2")
+
+            clean = NetworkLogAnalyzer()
+            clean.load_log_text(log_line())
+            clean.export_csv(findings, only_anomalies=True)
+            with findings.open(newline="", encoding="utf-8") as stream:
+                reader = csv.DictReader(stream)
+                self.assertEqual(list(reader), [])
+                self.assertIn("type", reader.fieldnames)
+                self.assertIn("severity", reader.fieldnames)
 
 
 if __name__ == "__main__":
