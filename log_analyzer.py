@@ -217,6 +217,16 @@ class NetworkLogAnalyzer:
             self.df.groupby("url")["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
         )
+        request_counts = self.df["ip"].value_counts()
+        error_counts = self.df.loc[self.df["is_error"], "ip"].value_counts().head(10)
+        top_error_ips = {
+            ip: {
+                "errors": int(count),
+                "requests": int(request_counts[ip]),
+                "error_rate": float(count / request_counts[ip]),
+            }
+            for ip, count in error_counts.items()
+        }
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
@@ -232,6 +242,7 @@ class NetworkLogAnalyzer:
             "status_distribution": self.df["status"].value_counts().to_dict(),
             "error_rate": float(self.df["is_error"].mean()) if not self.df.empty else 0.0,
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
+            "top_error_ips": top_error_ips,
             "top_urls": self.df["url"].value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
@@ -281,6 +292,11 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(bw)}</td></tr>"
             for ip, bw in report.get("top_bandwidth_ips", {}).items()
         )
+        error_rows = "".join(
+            f"<tr><td>{escape(str(ip))}</td><td>{stats['errors']:,}</td>"
+            f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            for ip, stats in report["top_error_ips"].items()
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -291,6 +307,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
+<h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
 </body></html>"""
         Path(filename).write_text(content, encoding="utf-8")

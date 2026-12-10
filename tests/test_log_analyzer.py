@@ -167,6 +167,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top Bandwidth Consumers", content)
         self.assertIn("3.42 KiB", content)
 
+    def test_top_error_ips_include_denominators_and_escaped_html(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", status=200),
+            log_line(ip="192.0.2.1", status=404),
+            log_line(ip="198.51.100.2", status=500),
+            log_line(ip="198.51.100.2", status=502),
+            log_line(ip="<client>", status=403),
+        ]))
+        errors = analyzer.generate_traffic_report()["top_error_ips"]
+        self.assertEqual(list(errors), ["198.51.100.2", "192.0.2.1", "<client>"])
+        self.assertEqual(errors["198.51.100.2"], {"errors": 2, "requests": 2, "error_rate": 1.0})
+        self.assertEqual(errors["192.0.2.1"], {"errors": 1, "requests": 2, "error_rate": 0.5})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            content = path.read_text(encoding="utf-8")
+        self.assertIn("Top Error IPs", content)
+        self.assertIn("50.00%", content)
+        self.assertIn("&lt;client&gt;", content)
+
     def test_export_json_and_csv(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)
         # Test calling before load raises ValueError

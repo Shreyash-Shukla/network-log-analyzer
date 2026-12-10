@@ -1,6 +1,6 @@
 # Network Log Analyzer
 
-A Python tool for reviewing Apache and Nginx access logs. It counts traffic, bandwidth consumption, status codes, and malformed lines; flags suspicious URLs, sensitive file probes, authentication brute-force attempts, unusually busy IPs, data exfiltration, and high error rates; provides log filtering; and exports structured HTML, JSON, and CSV reports or an interactive Dash dashboard.
+A Python tool for reviewing Apache and Nginx access logs. It counts traffic, bandwidth consumption, status codes, malformed lines, and per-IP error rates; flags suspicious URLs, sensitive file probes, authentication brute-force attempts, unusually busy IPs, data exfiltration, and high error rates; provides log filtering; and exports structured HTML, JSON, and CSV reports or an interactive Dash dashboard.
 
 ## Install
 
