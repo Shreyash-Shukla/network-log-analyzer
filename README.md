@@ -21,6 +21,7 @@ python main.py anomaly_access.log --json report.json --csv parsed.csv
 python main.py access.log --filter-status 500 --json server_errors.json
 python main.py access.log.gz --json compressed_report.json
 python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
+python main.py "access.log*" --no-html --json rotated_report.json
 python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-02T00:00:00Z --errors-only
 python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
@@ -36,7 +37,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 
 ### Command Line Options
 
-- `log_file`: One or more plain or `.gz` log files to analyze together, or `-` alone for standard input.
+- `log_file`: One or more plain or `.gz` log files or wildcard patterns to analyze together, or `-` alone for standard input. Patterns expand in sorted order; unmatched patterns fail.
 - `--generate-sample`: Generate sample and anomaly test log files.
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).

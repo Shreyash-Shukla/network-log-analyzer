@@ -745,6 +745,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_requests"], 1)
             self.assertEqual(report["status_distribution"], {"404": 1})
 
+    def test_cli_expands_rotated_log_glob_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "access.log").write_text(log_line(status=200), encoding="utf-8")
+            with gzip.open(root / "access.log.1.gz", "wt", encoding="utf-8") as stream:
+                stream.write(log_line(status=500))
+            report_path = root / "report.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(root / "access.log*"),
+                "--no-html", "--json", str(report_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            data = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["summary"]["total_requests"], 2)
+            self.assertEqual(data["metadata"]["source_files"],
+                             [str(root / "access.log"), str(root / "access.log.1.gz")])
+            missing = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(root / "missing*"),
+                "--no-html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("no log files match pattern", missing.stdout)
+
     def test_cli_inclusive_status_range(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"

@@ -6,11 +6,12 @@ Usage: python main.py [log_file_path]
 
 import sys
 import argparse
+import glob
 from log_analyzer import NetworkLogAnalyzer
 
 def main():
     parser = argparse.ArgumentParser(description='Analyze network logs for anomalies and patterns')
-    parser.add_argument('log_file', nargs='*', help='One or more log files to analyze, or - for standard input')
+    parser.add_argument('log_file', nargs='*', help='One or more log files or glob patterns to analyze, or - for standard input')
     parser.add_argument('--generate-sample', action='store_true', help='Generate sample log files')
     parser.add_argument('--dashboard', action='store_true', help='Launch interactive dashboard')
     parser.add_argument('--threshold', type=int, default=100, help='High frequency IP request threshold (default: 100)')
@@ -74,10 +75,20 @@ def main():
             analyzer.load_log_stream(sys.stdin)
         elif '-' in args.log_file:
             raise ValueError("standard input (-) must be the only log source")
-        elif len(args.log_file) == 1:
-            analyzer.load_log_file(args.log_file[0])
         else:
-            analyzer.load_log_files(args.log_file)
+            paths = []
+            for source in args.log_file:
+                if glob.has_magic(source):
+                    matches = sorted(glob.glob(source))
+                    if not matches:
+                        raise ValueError(f"no log files match pattern: {source}")
+                    paths.extend(matches)
+                else:
+                    paths.append(source)
+            if len(paths) == 1:
+                analyzer.load_log_file(paths[0])
+            else:
+                analyzer.load_log_files(paths)
         if any([args.filter_ip, args.filter_status is not None, args.filter_status_range, args.filter_method,
                 args.filter_url, args.start_date, args.end_date, args.errors_only, args.bots_only]):
             analyzer = analyzer.filter_logs(
