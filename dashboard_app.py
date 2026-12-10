@@ -1,5 +1,6 @@
 import base64
 import binascii
+import gzip
 
 import dash
 from dash import dcc, html, Input, Output, callback
@@ -67,6 +68,8 @@ def update_output(contents, filename):
         # Keep each upload and its analysis local to this callback.
         _, content_string = contents.split(',', 1)
         decoded = base64.b64decode(content_string, validate=True)
+        if filename and filename.lower().endswith('.gz'):
+            decoded = gzip.decompress(decoded)
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text(decoded.decode('utf-8-sig'))
         analyzer.detect_anomalies()

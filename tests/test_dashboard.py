@@ -1,4 +1,5 @@
 import base64
+import gzip
 from pathlib import Path
 import sys
 import unittest
@@ -49,6 +50,17 @@ class DashboardTests(unittest.TestCase):
 
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
+        self.assertIn("Error analyzing file", status.children)
+
+    def test_gzip_upload(self):
+        compressed = gzip.compress(log_line().encode("utf-8"))
+        encoded = base64.b64encode(compressed).decode("ascii")
+        status, content = update_output(f"data:application/gzip;base64,{encoded}", "access.log.gz")
+        self.assertIn("Successfully analyzed", status.children)
+        self.assertIn("Total Requests: 1", self.visible_text(content))
+
+        invalid = base64.b64encode(b"not gzip").decode("ascii")
+        status, _ = update_output(f"data:application/gzip;base64,{invalid}", "bad.log.gz")
         self.assertIn("Error analyzing file", status.children)
 
 
