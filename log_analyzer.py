@@ -287,7 +287,8 @@ class NetworkLogAnalyzer:
             })
         urls = self.df["url"].map(lambda url: unquote(unquote(url)))
         for name, pattern in SUSPICIOUS_PATTERNS.items():
-            matches = self.df[urls.str.contains(pattern)]
+            targets = urls.map(request_path) if name == "Sensitive file probing" else urls
+            matches = self.df[targets.str.contains(pattern)]
             for ip, count in matches["ip"].value_counts().items():
                 self.anomalies.append({
                     "type": name, "ip": ip, "count": int(count), "severity": "High",

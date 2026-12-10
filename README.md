@@ -102,7 +102,7 @@ Detection flags:
 - **Request Burst IP**: IPs with at least 100 requests inside any rolling 60-second window by default. The finding includes the busiest window's count and UTC start/end times; both limits are configurable.
 - **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP.
-- **Sensitive File Probing**: Scanning for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`).
+- **Sensitive File Probing**: Scanning decoded URL paths for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`), including paths followed by query strings.
 - **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from one IP within a rolling 10-minute window by default. Findings include the busiest window's UTC start/end times.
 - **Potential Data Exfiltration**: The ten largest HTTP responses exceeding the size threshold (default: 10 MiB), ordered by response bytes.
 - **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP.

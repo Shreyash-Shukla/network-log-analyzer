@@ -783,6 +783,18 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(len([item for item in json_anomalies if item["type"] == "Sensitive file probing"]), 2)
         self.assertEqual(len([item for item in csv_anomalies if item["type"] == "Sensitive file probing"]), 2)
 
+    def test_sensitive_file_probes_match_decoded_path_with_query(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/backup.sql?download=1", status=404),
+            log_line(ip="192.0.2.1", url="/archive%2Etar.gz?x=1", status=404),
+            log_line(ip="198.51.100.2", url="/search?q=/backup.sql", status=200),
+        ]))
+        probes = [item for item in analyzer.detect_anomalies()
+                  if item["type"] == "Sensitive file probing"]
+        self.assertEqual([(item["ip"], item["count"]) for item in probes],
+                         [("192.0.2.1", 2)])
+
     def test_filter_logs(self):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer().filter_logs(ip="127.0.0.1")
