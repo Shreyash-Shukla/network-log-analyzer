@@ -40,6 +40,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["date_range"]["start"], "2000-10-10 20:55:36 UTC")
         self.assertEqual(analyzer.df.iloc[0]["size"], 0)
 
+    def test_http_status_range_and_positive_exfiltration_threshold(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=101), log_line(status=599),
+            log_line(status="099"), log_line(status=600), log_line(status=999),
+        ]))
+        self.assertEqual(analyzer.df["status"].tolist(), [101, 599])
+        self.assertEqual(analyzer.malformed_lines, 3)
+        with self.assertRaisesRegex(ValueError, "exfiltration_threshold must be positive"):
+            NetworkLogAnalyzer(exfiltration_threshold=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line(), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exfil-threshold", "0",
+            ], capture_output=True, text=True, cwd=directory)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("exfiltration_threshold must be positive", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_combined_fields_accept_escaped_quotes_and_backslashes(self):
         referer = r'https://example.test/a\"b'
         agent = r'Agent\\Tool \"Quoted\"'

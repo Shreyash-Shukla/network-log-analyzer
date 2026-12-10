@@ -51,12 +51,12 @@ def main():
         sys.exit(1)
     
     # Run analysis
-    analyzer = NetworkLogAnalyzer(
-        high_frequency_threshold=args.threshold,
-        auth_failure_threshold=args.auth_threshold,
-        exfiltration_threshold=args.exfil_threshold,
-    )
     try:
+        analyzer = NetworkLogAnalyzer(
+            high_frequency_threshold=args.threshold,
+            auth_failure_threshold=args.auth_threshold,
+            exfiltration_threshold=args.exfil_threshold,
+        )
         if args.log_file == ['-']:
             analyzer.load_log_stream(sys.stdin)
         elif '-' in args.log_file:

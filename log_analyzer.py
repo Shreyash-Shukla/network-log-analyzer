@@ -69,6 +69,8 @@ class NetworkLogAnalyzer:
         )
         if self.auth_failure_threshold < 1:
             raise ValueError("auth_failure_threshold must be positive")
+        if exfiltration_threshold < 1:
+            raise ValueError("exfiltration_threshold must be positive")
         self.exfiltration_threshold = exfiltration_threshold
         self.df = None
         self.malformed_lines = 0
@@ -169,6 +171,9 @@ class NetworkLogAnalyzer:
             record["line_number"] = line_number
             record["source_file"] = source_file
             record["status"] = int(record["status"])
+            if not 100 <= record["status"] <= 599:
+                malformed += 1
+                continue
             record["size"] = 0 if record["size"] == "-" else int(record["size"])
             record["referer"] = re.sub(r'\\(["\\])', r'\1', record["referer"] or "-")
             record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
