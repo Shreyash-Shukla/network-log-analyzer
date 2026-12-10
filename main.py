@@ -109,7 +109,8 @@ def main():
             analyzer.export_csv(args.anomalies_csv, only_anomalies=True)
             print(f"Anomalies exported to CSV: {args.anomalies_csv}")
         print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}")
-        print(f"Total bandwidth: {report.get('total_bytes_formatted', '0 B')}")
+        print(f"Known response bytes: {report['total_bytes_formatted']}; "
+              f"unknown-size responses: {report['unknown_size_responses']}")
         print(f"Likely bot requests: {report['bot_requests']}")
         print(f"Total anomalies detected: {len(analyzer.anomalies)}")
     except Exception as e:

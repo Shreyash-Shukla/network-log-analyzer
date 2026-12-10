@@ -86,6 +86,32 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.detect_anomalies(), [])
         self.assertEqual(analyzer.create_visualizations(), {})
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], [])
+        self.assertEqual(analyzer.generate_traffic_report()["response_size_coverage"], 0.0)
+
+    def test_unknown_response_size_is_distinct_from_known_zero(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="-"), log_line(size="0"), log_line(size="100"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(analyzer.df["size"].tolist(), [0, 0, 100])
+        self.assertEqual(analyzer.df["size_known"].tolist(), [False, True, True])
+        self.assertEqual(report["known_size_responses"], 2)
+        self.assertEqual(report["unknown_size_responses"], 1)
+        self.assertAlmostEqual(report["response_size_coverage"], 2 / 3)
+        self.assertEqual(report["total_bytes"], 100)
+        self.assertEqual(report["avg_bytes_per_request"], 50)
+        self.assertEqual(report["avg_bytes_per_known_request"], 50)
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            csv_path = Path(directory) / "rows.csv"
+            analyzer.export_report(html_path)
+            analyzer.export_csv(csv_path)
+            html = html_path.read_text(encoding="utf-8")
+            with csv_path.open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+        self.assertIn("Unknown-size responses: 1", html)
+        self.assertEqual([row["size_known"] for row in rows], ["False", "True", "True"])
 
     def test_hourly_traffic_counts_requests_errors_and_bytes(self):
         analyzer = NetworkLogAnalyzer()

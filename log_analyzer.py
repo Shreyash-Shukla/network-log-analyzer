@@ -222,6 +222,7 @@ class NetworkLogAnalyzer:
             if not 100 <= record["status"] <= 599:
                 skip(line_number, "Invalid HTTP status")
                 continue
+            record["size_known"] = record["size"] != "-"
             record["size"] = 0 if record["size"] == "-" else int(record["size"])
             record["referer"] = re.sub(r'\\(["\\])', r'\1', record["referer"] or "-")
             record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
@@ -236,6 +237,7 @@ class NetworkLogAnalyzer:
         self.df = pd.DataFrame.from_records(records, columns=[
             "line_number", "ip", "timestamp", "datetime", "method", "url",
             "protocol", "status", "size", "referer", "user_agent", "source_file",
+            "size_known",
         ])
         self.preprocess_data()
         return self.df
@@ -244,6 +246,7 @@ class NetworkLogAnalyzer:
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
         self.df["datetime"] = pd.to_datetime(self.df["datetime"], utc=True)
+        self.df["size_known"] = self.df["size_known"].astype(bool)
         self.df["url_length"] = self.df["url"].str.len()
         self.df["has_query_params"] = self.df["url"].str.contains("?", regex=False)
         self.df["is_bot"] = self.df["user_agent"].str.contains(
@@ -324,7 +327,10 @@ class NetworkLogAnalyzer:
             raise ValueError("No data loaded. Please load a log file first.")
         dates = self.df["datetime"]
         total_bytes = int(self.df["size"].sum()) if not self.df.empty else 0
-        avg_bytes = float(self.df["size"].mean()) if not self.df.empty else 0.0
+        known_sizes = self.df[self.df["size_known"]]
+        known_size_responses = len(known_sizes)
+        unknown_size_responses = len(self.df) - known_size_responses
+        avg_bytes = float(known_sizes["size"].mean()) if known_size_responses else 0.0
         bot_rows = self.df[self.df["is_bot"]]
         bot_requests = len(bot_rows)
         bot_bytes = int(bot_rows["size"].sum())
@@ -398,7 +404,11 @@ class NetworkLogAnalyzer:
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
+            "known_size_responses": known_size_responses,
+            "unknown_size_responses": unknown_size_responses,
+            "response_size_coverage": known_size_responses / len(self.df) if len(self.df) else 0.0,
             "avg_bytes_per_request": avg_bytes,
+            "avg_bytes_per_known_request": avg_bytes,
             "avg_bytes_formatted": format_bytes(avg_bytes),
             "bot_requests": bot_requests,
             "bot_request_rate": bot_requests / len(self.df) if len(self.df) else 0.0,
@@ -506,7 +516,8 @@ class NetworkLogAnalyzer:
 table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1px solid #ccc;padding:.5rem;text-align:left}}
 </style></head><body><h1>Network Log Analysis</h1>
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
-· Unique IPs: {report['unique_ips']:,} · Bandwidth: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/req) · Error rate: {report['error_rate']:.2%}</p>
+· Unique IPs: {report['unique_ips']:,} · Known response bytes: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/known-size req) · Error rate: {report['error_rate']:.2%}</p>
+<p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
