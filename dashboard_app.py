@@ -141,7 +141,51 @@ def update_output(contents, filename):
                     html.H4("HTTP Methods"),
                     dcc.Graph(figure=figs.get('method_distribution', {}))
                 ], width=6)
-            ])
+            ], className="mb-4"),
+
+            dbc.Row([
+                dbc.Col([
+                    html.H4("Bandwidth Over Time"),
+                    dcc.Graph(figure=figs.get('bandwidth_timeline', {}))
+                ], width=6),
+                dbc.Col([
+                    html.H4("Top Error IPs"),
+                    html.Table([
+                        html.Thead(html.Tr([
+                            html.Th("IP address"), html.Th("Errors"),
+                            html.Th("Requests"), html.Th("Error rate")
+                        ])),
+                        html.Tbody([
+                            html.Tr([
+                                html.Td(ip), html.Td(stats["errors"]),
+                                html.Td(stats["requests"]),
+                                html.Td(f'{stats["error_rate"]:.2%}')
+                            ])
+                            for ip, stats in report["top_error_ips"].items()
+                        ])
+                    ], className="table table-striped") if report["top_error_ips"]
+                    else html.P("No HTTP errors found.")
+                ], width=6)
+            ], className="mb-4"),
+
+            dbc.Row(dbc.Col([
+                html.H4("Anomaly Details"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Type"), html.Th("Severity"), html.Th("Details")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(item["type"]), html.Td(item["severity"]),
+                            html.Td(", ".join(
+                                f"{key}: {value}" for key, value in item.items()
+                                if key not in {"type", "severity"}
+                            ))
+                        ]) for item in anomalies
+                    ])
+                ], className="table table-striped") if anomalies
+                else html.P("No anomalies detected.")
+            ]))
         ]
         
         return upload_status, analysis_content

@@ -16,11 +16,36 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    @staticmethod
+    def visible_text(component):
+        if isinstance(component, (list, tuple)):
+            return " ".join(DashboardTests.visible_text(child) for child in component)
+        if isinstance(component, (str, int, float)):
+            return str(component)
+        return DashboardTests.visible_text(getattr(component, "children", None)) if component is not None else ""
+
     def test_upload_analysis(self):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 3)
+        self.assertEqual(len(content), 5)
+        self.assertIn("Bandwidth Over Time", self.visible_text(content))
+
+    def test_dashboard_shows_error_ips_and_anomaly_details(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.5", url="/.env", status=404),
+            log_line(ip="192.0.2.5", url="/large", size=str(11 * 1024 * 1024)),
+        ])
+        encoded = base64.b64encode(data.encode()).decode()
+        _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Error IPs", display)
+        self.assertIn("192.0.2.5", display)
+        self.assertIn("50.00%", display)
+        self.assertIn("Anomaly Details", display)
+        self.assertIn("Sensitive file probing", display)
+        self.assertIn("Potential Data Exfiltration", display)
+        self.assertIn("url: /large", display)
 
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
