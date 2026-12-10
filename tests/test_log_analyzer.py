@@ -123,6 +123,42 @@ class AnalyzerTests(unittest.TestCase):
             "Cross-site scripting", "SQL injection",
         }.issubset(types))
 
+    def test_request_burst_uses_rolling_window_and_cli_settings(self):
+        lines = "\n".join([
+            log_line(ip="192.0.2.1"),
+            log_line(ip="192.0.2.1").replace("13:55:36", "13:56:00"),
+            log_line(ip="192.0.2.1").replace("13:55:36", "13:56:36"),
+            log_line(ip="192.0.2.1").replace("13:55:36", "14:55:36"),
+            log_line(ip="198.51.100.2"),
+            log_line(ip="198.51.100.2").replace("13:55:36", "13:56:00"),
+        ])
+        analyzer = NetworkLogAnalyzer(burst_threshold=3, burst_window_seconds=60)
+        analyzer.load_log_text(lines)
+        bursts = [item for item in analyzer.detect_anomalies()
+                  if item["type"] == "Request Burst IP"]
+        self.assertEqual(len(bursts), 1)
+        self.assertEqual(bursts[0]["ip"], "192.0.2.1")
+        self.assertEqual(bursts[0]["count"], 3)
+        self.assertEqual(bursts[0]["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(bursts[0]["end_utc"], "2000-10-10T20:56:36Z")
+        self.assertEqual(len([item for item in analyzer.filter_logs(ip="192.0.2.1").detect_anomalies()
+                              if item["type"] == "Request Burst IP"]), 1)
+        with self.assertRaisesRegex(ValueError, "burst threshold and window must be positive"):
+            NetworkLogAnalyzer(burst_window_seconds=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            json_path = Path(directory) / "report.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--burst-threshold", "3", "--burst-window", "60", "--json", str(json_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["metadata"]["burst_threshold"], 3)
+        self.assertEqual(len([item for item in data["anomalies"]
+                              if item["type"] == "Request Burst IP"]), 1)
+
     def test_report_escapes_log_values(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=1)
         analyzer.load_log_text(log_line(ip="<script>alert(1)</script>"))

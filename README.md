@@ -48,6 +48,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--threshold`: High frequency IP request threshold (default: 100).
 - `--auth-threshold`: Failed authentication attempt threshold for brute-force detection.
 - `--exfil-threshold`: Data exfiltration response size threshold in bytes (default: 10485760).
+- `--burst-threshold`, `--burst-window`: Minimum requests and rolling window length in seconds for request-burst detection (defaults: 100 and 60).
 - `--filter-ip`: Filter logs by specific IP address.
 - `--filter-status`: Filter logs by HTTP status code.
 - `--filter-status-range START END`: Filter by an inclusive HTTP status range, such as `500 599`.
@@ -89,6 +90,7 @@ The parser accepts Apache/Nginx Common and Combined Log Format lines, including 
 Detection flags:
 
 - **High Frequency IP**: IPs with at least `high_frequency_threshold` requests across the whole file (default: 100).
+- **Request Burst IP**: IPs with at least 100 requests inside any rolling 60-second window by default. The finding includes the busiest window's count and UTC start/end times; both limits are configurable.
 - **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP.
 - **Sensitive File Probing**: Scanning for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`).

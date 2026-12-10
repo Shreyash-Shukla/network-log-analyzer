@@ -1,7 +1,7 @@
 """Parse Apache/Nginx access logs and summarize suspicious traffic."""
 
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import gzip
 from html import escape
 from io import StringIO
@@ -69,7 +69,8 @@ def safe_csv_cell(value):
 
 class NetworkLogAnalyzer:
     def __init__(self, log_file_path=None, high_frequency_threshold=100,
-                 auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024):
+                 auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024,
+                 burst_threshold=100, burst_window_seconds=60):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -83,6 +84,10 @@ class NetworkLogAnalyzer:
         if exfiltration_threshold < 1:
             raise ValueError("exfiltration_threshold must be positive")
         self.exfiltration_threshold = exfiltration_threshold
+        if burst_threshold < 1 or burst_window_seconds < 1:
+            raise ValueError("burst threshold and window must be positive")
+        self.burst_threshold = burst_threshold
+        self.burst_window_seconds = burst_window_seconds
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
@@ -238,6 +243,27 @@ class NetworkLogAnalyzer:
                 self.anomalies.append({
                     "type": "High Frequency IP", "ip": ip, "count": int(count),
                     "severity": "High" if count >= 2 * self.high_frequency_threshold else "Medium",
+                })
+        window = timedelta(seconds=self.burst_window_seconds)
+        for ip, group in self.df.groupby("ip"):
+            times = group["datetime"].sort_values().tolist()
+            left = 0
+            best_count = 0
+            best_start = best_end = None
+            for right, end in enumerate(times):
+                while end - times[left] > window:
+                    left += 1
+                count = right - left + 1
+                if count > best_count:
+                    best_count = count
+                    best_start, best_end = times[left], end
+            if best_count >= self.burst_threshold:
+                self.anomalies.append({
+                    "type": "Request Burst IP", "ip": ip, "count": best_count,
+                    "window_seconds": self.burst_window_seconds,
+                    "start_utc": best_start.isoformat().replace("+00:00", "Z"),
+                    "end_utc": best_end.isoformat().replace("+00:00", "Z"),
+                    "severity": "High" if best_count >= 2 * self.burst_threshold else "Medium",
                 })
         error_rate = float(self.df["is_error"].mean())
         if error_rate > 0.1:
@@ -499,6 +525,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "log_file": str(self.log_file_path) if self.log_file_path else None,
                 "source_files": self.source_files,
                 "high_frequency_threshold": self.high_frequency_threshold,
+                "burst_threshold": self.burst_threshold,
+                "burst_window_seconds": self.burst_window_seconds,
             },
             "summary": report,
             "anomalies": anomalies,
@@ -593,6 +621,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             high_frequency_threshold=self.high_frequency_threshold,
             auth_failure_threshold=self.auth_failure_threshold,
             exfiltration_threshold=self.exfiltration_threshold,
+            burst_threshold=self.burst_threshold,
+            burst_window_seconds=self.burst_window_seconds,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

@@ -16,6 +16,8 @@ def main():
     parser.add_argument('--threshold', type=int, default=100, help='High frequency IP request threshold (default: 100)')
     parser.add_argument('--auth-threshold', type=int, default=None, help='Failed authentication attempt threshold')
     parser.add_argument('--exfil-threshold', type=int, default=10 * 1024 * 1024, help='Data exfiltration size threshold in bytes (default: 10485760)')
+    parser.add_argument('--burst-threshold', type=int, default=100, help='Requests in a rolling window that trigger burst detection (default: 100)')
+    parser.add_argument('--burst-window', type=int, default=60, help='Burst detection window in seconds (default: 60)')
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON')
@@ -63,6 +65,8 @@ def main():
             high_frequency_threshold=args.threshold,
             auth_failure_threshold=args.auth_threshold,
             exfiltration_threshold=args.exfil_threshold,
+            burst_threshold=args.burst_threshold,
+            burst_window_seconds=args.burst_window,
         )
         if args.log_file == ['-']:
             analyzer.load_log_stream(sys.stdin)
