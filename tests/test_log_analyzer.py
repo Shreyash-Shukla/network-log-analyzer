@@ -119,6 +119,17 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("source_file", csv_path.read_text(encoding="utf-8"))
             self.assertTrue(html_path.exists())
 
+    def test_combined_in_memory_sources_preserve_names(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", log_line() + "\nbad"),
+            ("second.log", log_line(ip="198.51.100.2")),
+        ])
+        self.assertEqual(analyzer.source_files, ["first.log", "second.log"])
+        self.assertEqual(analyzer.df["source_file"].tolist(), ["first.log", "second.log"])
+        self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
+        self.assertEqual(analyzer.malformed_lines, 1)
+
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

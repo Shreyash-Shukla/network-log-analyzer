@@ -102,6 +102,21 @@ class NetworkLogAnalyzer:
         self.source_files = []
         return result
 
+    def load_log_texts(self, sources):
+        """Combine named in-memory logs while retaining source and line number."""
+        sources = list(sources)
+        if not sources:
+            raise ValueError("Please provide at least one log source")
+        records = []
+        malformed = 0
+        for name, text in sources:
+            file_records, file_malformed = self._parse_lines(text.splitlines(), str(name))
+            records.extend(file_records)
+            malformed += file_malformed
+        self.log_file_path = None
+        self.source_files = [str(name) for name, _ in sources]
+        return self._set_records(records, malformed)
+
     def _load_lines(self, lines, source_file=None):
         records, malformed = self._parse_lines(lines, source_file)
         return self._set_records(records, malformed)

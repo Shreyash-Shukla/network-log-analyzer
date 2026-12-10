@@ -26,7 +26,7 @@ python main.py --dashboard
 ```
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
-The dashboard accepts plain UTF-8 and `.gz` uploads and shows traffic and bandwidth timelines, error-heavy IPs, and anomaly details.
+The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows traffic and bandwidth timelines, error-heavy IPs, and anomaly details.
 
 ### Command Line Options
 

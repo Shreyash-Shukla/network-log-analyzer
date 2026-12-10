@@ -39,7 +39,7 @@ app.layout = dbc.Container([
                             'textAlign': 'center',
                             'margin': '10px'
                         },
-                        multiple=False
+                        multiple=True
                     ),
                     html.Div(id='upload-status')
                 ])
@@ -66,12 +66,19 @@ def update_output(contents, filename):
     
     try:
         # Keep each upload and its analysis local to this callback.
-        _, content_string = contents.split(',', 1)
-        decoded = base64.b64decode(content_string, validate=True)
-        if filename and filename.lower().endswith('.gz'):
-            decoded = gzip.decompress(decoded)
+        uploads = [contents] if isinstance(contents, str) else contents
+        names = [filename] if isinstance(filename, str) else filename
+        if not names or len(uploads) != len(names):
+            raise ValueError("Upload contents and filenames do not match")
+        sources = []
+        for content, name in zip(uploads, names):
+            _, content_string = content.split(',', 1)
+            decoded = base64.b64decode(content_string, validate=True)
+            if name and name.lower().endswith('.gz'):
+                decoded = gzip.decompress(decoded)
+            sources.append((name, decoded.decode('utf-8-sig')))
         analyzer = NetworkLogAnalyzer()
-        analyzer.load_log_text(decoded.decode('utf-8-sig'))
+        analyzer.load_log_texts(sources)
         analyzer.detect_anomalies()
         
         # Generate visualizations
@@ -80,7 +87,8 @@ def update_output(contents, filename):
         anomalies = analyzer.anomalies
         
         # Create dashboard content
-        upload_status = dbc.Alert(f"Successfully analyzed {filename}", color="success")
+        label = names[0] if len(names) == 1 else f"{len(names)} files"
+        upload_status = dbc.Alert(f"Successfully analyzed {label}", color="success")
         
         analysis_content = [
             # Summary Statistics

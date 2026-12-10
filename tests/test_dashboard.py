@@ -63,6 +63,23 @@ class DashboardTests(unittest.TestCase):
         status, _ = update_output(f"data:application/gzip;base64,{invalid}", "bad.log.gz")
         self.assertIn("Error analyzing file", status.children)
 
+    def test_multiple_uploads_combine_counts_and_reject_invalid_file(self):
+        plain = base64.b64encode((log_line() + "\nmalformed\n").encode()).decode()
+        compressed = base64.b64encode(gzip.compress(
+            log_line(ip="198.51.100.2", size="456").encode()
+        )).decode()
+        contents = [f"data:text/plain;base64,{plain}", f"data:application/gzip;base64,{compressed}"]
+        names = ["access.log", "access.log.1.gz"]
+        status, content = update_output(contents, names)
+        self.assertIn("Successfully analyzed 2 files", status.children)
+        display = self.visible_text(content)
+        self.assertIn("Total Requests: 2", display)
+        self.assertIn("Malformed Lines: 1", display)
+        self.assertIn("579 B", display)
+
+        status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)
+        self.assertIn("Error analyzing file", status.children)
+
 
 if __name__ == "__main__":
     unittest.main()
