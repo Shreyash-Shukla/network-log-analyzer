@@ -3,7 +3,7 @@ import binascii
 import gzip
 
 import dash
-from dash import dcc, html, Input, Output, callback
+from dash import dcc, html, Input, Output, State, callback
 from log_analyzer import NetworkLogAnalyzer, format_bytes
 import dash_bootstrap_components as dbc
 
@@ -41,7 +41,15 @@ app.layout = dbc.Container([
                         },
                         multiple=True
                     ),
-                    html.Div(id='upload-status')
+                    html.Div(id='upload-status'),
+                    dbc.Row([
+                        dbc.Col(dbc.Input(id='filter-ip', placeholder='IP address'), md=3),
+                        dbc.Col(dbc.Input(id='filter-status', type='number', min=100, max=599,
+                                          step=1, placeholder='HTTP status'), md=2),
+                        dbc.Col(dbc.Input(id='filter-method', placeholder='Method, e.g. GET'), md=2),
+                        dbc.Col(dbc.Checkbox(id='filter-errors', label='Errors only', value=False), md=2),
+                        dbc.Col(dbc.Button('Apply filters', id='apply-filters', color='primary'), md=3),
+                    ], className='g-2 mt-2')
                 ])
             ])
         ], width=12)
@@ -58,9 +66,16 @@ app.layout = dbc.Container([
     [Output('upload-status', 'children'),
      Output('analysis-content', 'children')],
     [Input('upload-data', 'contents'),
-     Input('upload-data', 'filename')]
+     Input('upload-data', 'filename'),
+     Input('apply-filters', 'n_clicks')],
+    [State('filter-ip', 'value'), State('filter-status', 'value'),
+     State('filter-method', 'value'), State('filter-errors', 'value')]
 )
-def update_output(contents, filename):
+def refresh_dashboard(contents, filename, _clicks, ip, status, method, errors_only):
+    return update_output(contents, filename, ip, status, method, errors_only)
+
+
+def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
     
@@ -79,6 +94,16 @@ def update_output(contents, filename):
             sources.append((name, decoded.decode('utf-8-sig')))
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts(sources)
+        original_requests = len(analyzer.df)
+        if any([ip, status is not None, method, errors_only]):
+            if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
+                raise ValueError("HTTP status must be an integer from 100 to 599")
+            analyzer = analyzer.filter_logs(
+                ip=ip.strip() if ip else None,
+                status=int(status) if status is not None else None,
+                method=method.strip() if method else None,
+                is_error=True if errors_only else None,
+            )
         analyzer.detect_anomalies()
         
         # Generate visualizations
@@ -88,7 +113,10 @@ def update_output(contents, filename):
         
         # Create dashboard content
         label = names[0] if len(names) == 1 else f"{len(names)} files"
-        upload_status = dbc.Alert(f"Successfully analyzed {label}", color="success")
+        upload_status = dbc.Alert(
+            f"Successfully analyzed {label}. Showing {report['total_requests']:,} "
+            f"of {original_requests:,} valid requests.", color="success"
+        )
         
         analysis_content = [
             # Summary Statistics

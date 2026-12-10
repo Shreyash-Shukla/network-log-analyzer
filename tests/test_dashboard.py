@@ -8,7 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import update_output
+from dashboard_app import app, refresh_dashboard, update_output
 
 try:
     from tests.test_log_analyzer import log_line
@@ -24,6 +24,17 @@ class DashboardTests(unittest.TestCase):
         if isinstance(component, (str, int, float)):
             return str(component)
         return DashboardTests.visible_text(getattr(component, "children", None)) if component is not None else ""
+
+    @staticmethod
+    def component_ids(component):
+        if isinstance(component, (list, tuple)):
+            return set().union(*(DashboardTests.component_ids(child) for child in component))
+        if component is None:
+            return set()
+        own_id = getattr(component, "id", None)
+        return ({own_id} if own_id else set()) | DashboardTests.component_ids(
+            getattr(component, "children", None)
+        )
 
     def test_upload_analysis(self):
         encoded = base64.b64encode(log_line().encode()).decode()
@@ -93,6 +104,28 @@ class DashboardTests(unittest.TestCase):
 
         status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)
         self.assertIn("Error analyzing file", status.children)
+
+    def test_dashboard_filters_recompute_all_results(self):
+        self.assertTrue({
+            "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters"
+        }.issubset(self.component_ids(app.layout)))
+        data = "\n".join([
+            log_line(ip="192.0.2.1", status=200, size="100"),
+            log_line(ip="192.0.2.1", status=404, size="200"),
+            log_line(ip="198.51.100.2", status=500, size="300"),
+        ])
+        encoded = base64.b64encode(data.encode()).decode()
+        upload = f"data:text/plain;base64,{encoded}"
+        status, content = refresh_dashboard(upload, "access.log", 1, "192.0.2.1", 404, "get", True)
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        display = self.visible_text(content)
+        self.assertIn("Total Requests: 1", display)
+        self.assertIn("Total Bandwidth: 200 B", display)
+        self.assertIn("Error Rate: 100.00%", display)
+        self.assertNotIn("198.51.100.2", display)
+
+        invalid, _ = update_output(upload, "access.log", status=404.5)
+        self.assertIn("Error analyzing file", invalid.children)
 
 
 if __name__ == "__main__":
