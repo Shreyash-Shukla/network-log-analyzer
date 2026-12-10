@@ -170,6 +170,23 @@ class AnalyzerTests(unittest.TestCase):
         analyzer.load_log_text("")
         self.assertEqual(analyzer.generate_traffic_report()["query_request_rate"], 0.0)
 
+    def test_request_protocol_distribution_in_reports(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(),
+            log_line().replace("HTTP/1.1", "HTTP/2"),
+            log_line().replace("HTTP/1.1", "HTTP/2"),
+        ]))
+        expected = {"HTTP/2": 2, "HTTP/1.1": 1}
+        self.assertEqual(analyzer.generate_traffic_report()["protocol_distribution"], expected)
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            analyzer.export_report(html_path)
+            self.assertIn("<td>HTTP/2</td><td>2</td>", html_path.read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["protocol_distribution"], expected)
+        analyzer.load_log_text("")
+        self.assertEqual(analyzer.generate_traffic_report()["protocol_distribution"], {})
+
     def test_hourly_traffic_counts_requests_errors_and_bytes(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
