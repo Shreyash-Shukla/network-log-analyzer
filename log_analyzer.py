@@ -56,6 +56,15 @@ def request_path(target):
         return target.partition("?")[0]
 
 
+def safe_csv_cell(value):
+    """Keep untrusted text from being interpreted as a spreadsheet formula."""
+    if isinstance(value, str):
+        leading = value.lstrip(" \t\r\n")
+        if len(leading) > 1 and leading[0] in "=+-@":
+            return "'" + value
+    return value
+
+
 class NetworkLogAnalyzer:
     def __init__(self, log_file_path=None, high_frequency_threshold=100,
                  auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024):
@@ -456,9 +465,15 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             with open(filename, "w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=columns + extra_columns)
                 writer.writeheader()
-                writer.writerows(anomalies)
+                writer.writerows([
+                    {key: safe_csv_cell(value) for key, value in item.items()}
+                    for item in anomalies
+                ])
         else:
-            self.df.to_csv(filename, index=False, encoding="utf-8")
+            safe_rows = self.df.copy()
+            for column in safe_rows.select_dtypes(include="object"):
+                safe_rows[column] = safe_rows[column].map(safe_csv_cell)
+            safe_rows.to_csv(filename, index=False, encoding="utf-8")
         return filename
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,

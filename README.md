@@ -40,6 +40,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--json`: Export structured analysis results to JSON (e.g. `--json report.json`).
 - `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`).
 - `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`).
+
 - `--threshold`: High frequency IP request threshold (default: 100).
 - `--auth-threshold`: Failed authentication attempt threshold for brute-force detection.
 - `--exfil-threshold`: Data exfiltration response size threshold in bytes (default: 10485760).
@@ -49,6 +50,8 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
+
+CSV exports prefix text that begins like a spreadsheet formula with an apostrophe. This keeps cells as text when opened in spreadsheet apps; the exported value will include that prefix.
 
 ### Python API
 

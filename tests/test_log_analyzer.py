@@ -326,6 +326,27 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_csv(anom_csv, only_anomalies=True)
             self.assertTrue(anom_csv.exists())
 
+    def test_csv_exports_escape_formula_like_log_text(self):
+        analyzer = NetworkLogAnalyzer(high_frequency_threshold=1)
+        line = log_line(ip="=1+1").replace(AGENT, "@SUM(1,2)")
+        analyzer.load_log_texts([("+unsafe.log", line)])
+        with tempfile.TemporaryDirectory() as directory:
+            rows_path = Path(directory) / "rows.csv"
+            anomalies_path = Path(directory) / "anomalies.csv"
+            analyzer.export_csv(rows_path)
+            analyzer.export_csv(anomalies_path, only_anomalies=True)
+            with rows_path.open(newline="", encoding="utf-8") as stream:
+                row = next(csv.DictReader(stream))
+            with anomalies_path.open(newline="", encoding="utf-8") as stream:
+                anomalies = list(csv.DictReader(stream))
+        self.assertEqual(row["ip"], "'=1+1")
+        self.assertEqual(row["user_agent"], "'@SUM(1,2)")
+        self.assertEqual(row["source_file"], "'+unsafe.log")
+        self.assertEqual(row["referer"], "-")
+        self.assertEqual(row["size"], "123")
+        self.assertEqual(analyzer.df.iloc[0]["ip"], "=1+1")
+        self.assertEqual(next(item for item in anomalies if item["type"] == "High Frequency IP")["ip"], "'=1+1")
+
     def test_advanced_security_anomalies(self):
         # 1. Test Sensitive file probing
         analyzer = NetworkLogAnalyzer()
