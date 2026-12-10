@@ -499,6 +499,45 @@ class AnalyzerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer(auth_failure_threshold=0)
 
+    def test_auth_failures_require_a_concentrated_window(self):
+        analyzer = NetworkLogAnalyzer(auth_failure_threshold=3, auth_window_seconds=60)
+        spaced = "\n".join([
+            log_line(ip="192.0.2.9", status=401),
+            log_line(ip="192.0.2.9", status=401).replace("13:55:36", "14:55:36"),
+            log_line(ip="192.0.2.9", status=403).replace("13:55:36", "15:55:36"),
+        ])
+        analyzer.load_log_text(spaced)
+        self.assertFalse(any(item["type"] == "Potential Auth Brute Force"
+                             for item in analyzer.detect_anomalies()))
+        concentrated = "\n".join([
+            log_line(ip="192.0.2.9", status=401),
+            log_line(ip="192.0.2.9", status=401).replace("13:55:36", "13:56:00"),
+            log_line(ip="192.0.2.9", status=403).replace("13:55:36", "13:56:36"),
+        ])
+        analyzer.load_log_text(concentrated)
+        findings = [item for item in analyzer.detect_anomalies()
+                    if item["type"] == "Potential Auth Brute Force"]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["count"], 3)
+        self.assertEqual(findings[0]["window_seconds"], 60)
+        self.assertEqual(findings[0]["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(findings[0]["end_utc"], "2000-10-10T20:56:36Z")
+        with self.assertRaisesRegex(ValueError, "auth_window_seconds must be positive"):
+            NetworkLogAnalyzer(auth_window_seconds=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(concentrated, encoding="utf-8")
+            json_path = Path(directory) / "report.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--auth-threshold", "3", "--auth-window", "60", "--json", str(json_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["metadata"]["auth_window_seconds"], 60)
+        self.assertTrue(any(item["type"] == "Potential Auth Brute Force"
+                            for item in data["anomalies"]))
+
     def test_large_response_findings_rank_largest_ten(self):
         analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
         analyzer.load_log_text("\n".join(

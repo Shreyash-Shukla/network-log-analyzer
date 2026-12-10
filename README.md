@@ -47,6 +47,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 
 - `--threshold`: High frequency IP request threshold (default: 100).
 - `--auth-threshold`: Failed authentication attempt threshold for brute-force detection.
+- `--auth-window`: Rolling window in seconds for authentication-failure detection (default: 600).
 - `--exfil-threshold`: Data exfiltration response size threshold in bytes (default: 10485760).
 - `--burst-threshold`, `--burst-window`: Minimum requests and rolling window length in seconds for request-burst detection (defaults: 100 and 60).
 - `--filter-ip`: Filter logs by specific IP address.
@@ -94,7 +95,7 @@ Detection flags:
 - **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP.
 - **Sensitive File Probing**: Scanning for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`).
-- **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from an IP exceeding threshold.
+- **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from one IP within a rolling 10-minute window by default. Findings include the busiest window's UTC start/end times.
 - **Potential Data Exfiltration**: The ten largest HTTP responses exceeding the size threshold (default: 10 MiB), ordered by response bytes.
 - **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP.
 

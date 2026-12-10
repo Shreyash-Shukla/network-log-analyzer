@@ -67,10 +67,27 @@ def safe_csv_cell(value):
     return value
 
 
+def busiest_window(timestamps, window_seconds):
+    """Return the largest inclusive rolling window of timestamps."""
+    times = sorted(timestamps)
+    left = 0
+    best_count = 0
+    best_start = best_end = None
+    window = timedelta(seconds=window_seconds)
+    for right, end in enumerate(times):
+        while end - times[left] > window:
+            left += 1
+        count = right - left + 1
+        if count > best_count:
+            best_count = count
+            best_start, best_end = times[left], end
+    return best_count, best_start, best_end
+
+
 class NetworkLogAnalyzer:
     def __init__(self, log_file_path=None, high_frequency_threshold=100,
                  auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024,
-                 burst_threshold=100, burst_window_seconds=60):
+                 burst_threshold=100, burst_window_seconds=60, auth_window_seconds=600):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -81,6 +98,9 @@ class NetworkLogAnalyzer:
         )
         if self.auth_failure_threshold < 1:
             raise ValueError("auth_failure_threshold must be positive")
+        if auth_window_seconds < 1:
+            raise ValueError("auth_window_seconds must be positive")
+        self.auth_window_seconds = auth_window_seconds
         if exfiltration_threshold < 1:
             raise ValueError("exfiltration_threshold must be positive")
         self.exfiltration_threshold = exfiltration_threshold
@@ -244,19 +264,10 @@ class NetworkLogAnalyzer:
                     "type": "High Frequency IP", "ip": ip, "count": int(count),
                     "severity": "High" if count >= 2 * self.high_frequency_threshold else "Medium",
                 })
-        window = timedelta(seconds=self.burst_window_seconds)
         for ip, group in self.df.groupby("ip"):
-            times = group["datetime"].sort_values().tolist()
-            left = 0
-            best_count = 0
-            best_start = best_end = None
-            for right, end in enumerate(times):
-                while end - times[left] > window:
-                    left += 1
-                count = right - left + 1
-                if count > best_count:
-                    best_count = count
-                    best_start, best_end = times[left], end
+            best_count, best_start, best_end = busiest_window(
+                group["datetime"], self.burst_window_seconds
+            )
             if best_count >= self.burst_threshold:
                 self.anomalies.append({
                     "type": "Request Burst IP", "ip": ip, "count": best_count,
@@ -288,10 +299,14 @@ class NetworkLogAnalyzer:
             })
         auth_failures = self.df[self.df["status"].isin([401, 403])]
         if not auth_failures.empty:
-            for ip, count in auth_failures["ip"].value_counts().items():
+            for ip, group in auth_failures.groupby("ip"):
+                count, start, end = busiest_window(group["datetime"], self.auth_window_seconds)
                 if count >= self.auth_failure_threshold:
                     self.anomalies.append({
                         "type": "Potential Auth Brute Force", "ip": ip, "count": int(count),
+                        "window_seconds": self.auth_window_seconds,
+                        "start_utc": start.isoformat().replace("+00:00", "Z"),
+                        "end_utc": end.isoformat().replace("+00:00", "Z"),
                         "severity": "High" if count >= 2 * self.auth_failure_threshold else "Medium",
                     })
         large_transfers = self.df[self.df["size"] >= self.exfiltration_threshold]
@@ -527,6 +542,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "high_frequency_threshold": self.high_frequency_threshold,
                 "burst_threshold": self.burst_threshold,
                 "burst_window_seconds": self.burst_window_seconds,
+                "auth_window_seconds": self.auth_window_seconds,
             },
             "summary": report,
             "anomalies": anomalies,
@@ -623,6 +639,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             exfiltration_threshold=self.exfiltration_threshold,
             burst_threshold=self.burst_threshold,
             burst_window_seconds=self.burst_window_seconds,
+            auth_window_seconds=self.auth_window_seconds,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()
