@@ -121,6 +121,7 @@ class DashboardTests(unittest.TestCase):
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
             "download-json-button", "download-json", "download-csv-button", "download-csv",
             "filter-start", "filter-end", "filter-url", "filter-bots",
+            "filter-status-end",
             "download-anomalies-button", "download-anomalies"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
@@ -263,6 +264,29 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("type", reader.fieldnames)
         with self.assertRaises(PreventUpdate):
             download_anomalies_csv(1, None, None, None, None, None, False)
+
+    def test_dashboard_status_range_matches_view_and_downloads(self):
+        data = "\n".join([
+            log_line(status=404, size="100"),
+            log_line(status=500, size="200"),
+            log_line(status=503, size="300"),
+            log_line(status=599, size="400"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content = update_output(upload, "access.log", status=500, status_end=503)
+        self.assertIn("Showing 2 of 4 valid requests", status.children)
+        self.assertIn("Total Bandwidth: 500 B", self.visible_text(content))
+        json_data = download_json_report(1, upload, "access.log", None, 500, None,
+                                         False, None, None, None, False, 503)
+        csv_data = download_csv_rows(1, upload, "access.log", None, 500, None,
+                                     False, None, None, None, False, 503)
+        self.assertEqual(json.loads(json_data["content"])["summary"]["total_requests"], 2)
+        rows = list(csv.DictReader(StringIO(csv_data["content"])))
+        self.assertEqual([row["status"] for row in rows], ["500", "503"])
+        missing_start, _ = update_output(upload, "access.log", status_end=503)
+        self.assertIn("requires a start status", missing_start.children)
+        reversed_range, _ = update_output(upload, "access.log", status=503, status_end=500)
+        self.assertIn("status range must be", reversed_range.children)
 
 
 if __name__ == "__main__":
