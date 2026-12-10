@@ -22,7 +22,10 @@ def main():
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
-    parser.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
+    status_filters = parser.add_mutually_exclusive_group()
+    status_filters.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
+    status_filters.add_argument('--filter-status-range', nargs=2, type=int, metavar=('START', 'END'),
+                                help='Filter logs by inclusive HTTP status range')
     parser.add_argument('--filter-method', default=None, help='Filter logs by HTTP method (GET, POST, etc.)')
     parser.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
@@ -68,11 +71,11 @@ def main():
             analyzer.load_log_file(args.log_file[0])
         else:
             analyzer.load_log_files(args.log_file)
-        if any([args.filter_ip, args.filter_status is not None, args.filter_method,
+        if any([args.filter_ip, args.filter_status is not None, args.filter_status_range, args.filter_method,
                 args.filter_url, args.start_date, args.end_date, args.errors_only]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
-                status=args.filter_status,
+                status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
                 method=args.filter_method,
                 url_pattern=args.filter_url,
                 start_date=args.start_date,

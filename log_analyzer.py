@@ -521,6 +521,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if status is not None:
             if isinstance(status, tuple) and len(status) == 2 and isinstance(status[0], int) and isinstance(status[1], int):
+                if not 100 <= status[0] <= status[1] <= 599:
+                    raise ValueError("status range must be between 100 and 599 in ascending order")
                 filtered_df = filtered_df[(filtered_df["status"] >= status[0]) & (filtered_df["status"] <= status[1])]
             elif isinstance(status, (list, set)):
                 filtered_df = filtered_df[filtered_df["status"].isin(status)]

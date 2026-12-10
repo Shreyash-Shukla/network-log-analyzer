@@ -445,6 +445,8 @@ class AnalyzerTests(unittest.TestCase):
         # Filter by status range tuple (400, 499)
         f_status_range = analyzer.filter_logs(status=(400, 499))
         self.assertEqual(len(f_status_range.df), 2)
+        with self.assertRaisesRegex(ValueError, "status range must be"):
+            analyzer.filter_logs(status=(599, 500))
 
         # Filter by URL pattern
         f_url = analyzer.filter_logs(url_pattern=r"^/api/")
@@ -483,6 +485,28 @@ class AnalyzerTests(unittest.TestCase):
             report = json.loads(report_path.read_text(encoding="utf-8"))["summary"]
             self.assertEqual(report["total_requests"], 1)
             self.assertEqual(report["status_distribution"], {"404": 1})
+
+    def test_cli_inclusive_status_range(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text("\n".join([
+                log_line(status=404), log_line(status=500), log_line(status=503),
+            ]), encoding="utf-8")
+            report_path = Path(directory) / "errors.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--filter-status-range", "500", "599", "--no-html", "--json", str(report_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            summary = json.loads(report_path.read_text(encoding="utf-8"))["summary"]
+            self.assertEqual(summary["total_requests"], 2)
+            self.assertEqual(summary["status_distribution"], {"500": 1, "503": 1})
+            invalid = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--filter-status-range", "599", "500", "--no-html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertIn("status range must be", invalid.stdout)
 
     def test_cli_standard_input_labels_exported_rows(self):
         with tempfile.TemporaryDirectory() as directory:

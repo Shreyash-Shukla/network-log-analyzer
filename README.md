@@ -25,6 +25,7 @@ python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-0
 python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
 python main.py access.log --no-html --json report.json --csv rows.csv
+python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py --dashboard
 ```
 
@@ -48,6 +49,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--exfil-threshold`: Data exfiltration response size threshold in bytes (default: 10485760).
 - `--filter-ip`: Filter logs by specific IP address.
 - `--filter-status`: Filter logs by HTTP status code.
+- `--filter-status-range START END`: Filter by an inclusive HTTP status range, such as `500 599`.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
