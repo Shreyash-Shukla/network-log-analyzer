@@ -284,6 +284,13 @@ class NetworkLogAnalyzer:
             for ip, count in error_counts.items()
         }
         paths = self.df.assign(path=self.df["url"].map(request_path))
+        busiest_paths = paths.groupby("path").agg(
+            requests=("status", "count"), bytes=("size", "sum"),
+        ).sort_values(["requests", "bytes"], ascending=False).head(10)
+        top_paths = {
+            path: {"requests": int(stats["requests"]), "bytes": int(stats["bytes"])}
+            for path, stats in busiest_paths.iterrows()
+        }
         path_counts = paths.groupby("path")["is_error"].agg(["sum", "count"])
         path_counts = path_counts[path_counts["sum"] > 0].sort_values(
             ["sum", "count"], ascending=False
@@ -338,6 +345,7 @@ class NetworkLogAnalyzer:
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
             "top_error_ips": top_error_ips,
             "top_error_paths": top_error_paths,
+            "top_paths": top_paths,
             "top_urls": self.df["url"].value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
@@ -407,6 +415,19 @@ class NetworkLogAnalyzer:
             f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
             for item in report["hourly_traffic"]
         )
+        status_rows = "".join(
+            f"<tr><td>{status}</td><td>{count:,}</td></tr>"
+            for status, count in report["status_distribution"].items()
+        )
+        method_rows = "".join(
+            f"<tr><td>{escape(str(method))}</td><td>{count:,}</td></tr>"
+            for method, count in report["method_distribution"].items()
+        )
+        path_rows = "".join(
+            f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{format_bytes(stats['bytes'])}</td></tr>"
+            for path, stats in report["top_paths"].items()
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -417,6 +438,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
+<h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
+<h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th></tr>{method_rows}</table>
+<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>

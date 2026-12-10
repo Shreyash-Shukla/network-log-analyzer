@@ -289,6 +289,29 @@ class AnalyzerTests(unittest.TestCase):
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
 
+    def test_html_traffic_breakdown_groups_paths_and_escapes_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api/items?token=first", status=200, size="100"),
+            log_line(url="/api/items?token=second", status=500, size="200")
+                .replace('"GET ', '"POST '),
+            log_line(url="/<script>?secret=yes", status=404, size="50"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["top_paths"]["/api/items"], {"requests": 2, "bytes": 300})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Status Codes", html)
+        self.assertIn("HTTP Methods", html)
+        self.assertIn("<td>POST</td>", html)
+        self.assertIn("Busiest URL Paths", html)
+        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td>", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn("token=first", html)
+        self.assertNotIn("secret=yes", html)
+
     def test_export_json_and_csv(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)
         # Test calling before load raises ValueError
