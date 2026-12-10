@@ -10,7 +10,7 @@ from log_analyzer import NetworkLogAnalyzer
 
 def main():
     parser = argparse.ArgumentParser(description='Analyze network logs for anomalies and patterns')
-    parser.add_argument('log_file', nargs='*', help='One or more log files to analyze')
+    parser.add_argument('log_file', nargs='*', help='One or more log files to analyze, or - for standard input')
     parser.add_argument('--generate-sample', action='store_true', help='Generate sample log files')
     parser.add_argument('--dashboard', action='store_true', help='Launch interactive dashboard')
     parser.add_argument('--threshold', type=int, default=100, help='High frequency IP request threshold (default: 100)')
@@ -56,7 +56,11 @@ def main():
         exfiltration_threshold=args.exfil_threshold,
     )
     try:
-        if len(args.log_file) == 1:
+        if args.log_file == ['-']:
+            analyzer.load_log_stream(sys.stdin)
+        elif '-' in args.log_file:
+            raise ValueError("standard input (-) must be the only log source")
+        elif len(args.log_file) == 1:
             analyzer.load_log_file(args.log_file[0])
         else:
             analyzer.load_log_files(args.log_file)

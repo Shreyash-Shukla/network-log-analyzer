@@ -348,6 +348,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_requests"], 1)
             self.assertEqual(report["status_distribution"], {"404": 1})
 
+    def test_cli_standard_input_labels_exported_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            json_path = Path(directory) / "piped.json"
+            csv_path = Path(directory) / "piped.csv"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), "-",
+                "--json", str(json_path), "--csv", str(csv_path),
+                "--output", str(Path(directory) / "piped.html"),
+            ], input=log_line() + "\nbad line\n", capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["metadata"]["source_files"], ["<stdin>"])
+            self.assertEqual(data["summary"]["total_requests"], 1)
+            self.assertEqual(data["summary"]["malformed_lines"], 1)
+            self.assertIn("<stdin>", csv_path.read_text(encoding="utf-8"))
+
+            mixed = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), "-", "access.log",
+            ], input=log_line(), capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(mixed.returncode, 0)
+            self.assertIn("must be the only log source", mixed.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,6 +102,13 @@ class NetworkLogAnalyzer:
         self.source_files = []
         return result
 
+    def load_log_stream(self, lines, source_name="<stdin>"):
+        """Load an iterable of access-log lines, such as standard input."""
+        result = self._load_lines(lines, source_file=source_name)
+        self.log_file_path = None
+        self.source_files = [source_name]
+        return result
+
     def load_log_texts(self, sources):
         """Combine named in-memory logs while retaining source and line number."""
         sources = list(sources)
