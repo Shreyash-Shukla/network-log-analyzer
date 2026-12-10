@@ -146,6 +146,7 @@ class DashboardTests(unittest.TestCase):
             "download-json-button", "download-json", "download-csv-button", "download-csv",
             "filter-start", "filter-end", "filter-url", "filter-bots",
             "filter-status-end",
+            "filter-source",
             "download-anomalies-button", "download-anomalies"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
@@ -186,6 +187,28 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["status_distribution"], {"404": 1})
         with self.assertRaises(PreventUpdate):
             download_json_report(1, None, None, None, None, None, False)
+
+    def test_dashboard_source_filter_matches_all_downloads(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=200).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=503, url="/.env").encode()).decode()
+        uploads = [first, second]
+        names = ["first.log", "second.log"]
+        status, content = update_output(uploads, names, source_file="second.log")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertIn("Error Rate: 100.00%", self.visible_text(content))
+        json_data = download_json_report(1, uploads, names, None, None, None,
+                                         False, source_file="second.log")
+        csv_data = download_csv_rows(1, uploads, names, None, None, None,
+                                     False, source_file="second.log")
+        anomaly_data = download_anomalies_csv(1, uploads, names, None, None, None,
+                                               False, source_file="second.log")
+        self.assertEqual(json.loads(json_data["content"])["summary"]["status_distribution"],
+                         {"503": 1})
+        self.assertEqual([row["source_file"] for row in csv.DictReader(
+            StringIO(csv_data["content"]))], ["second.log"])
+        self.assertIn("Sensitive file probing", anomaly_data["content"])
 
     def test_dashboard_csv_download_matches_filters_and_escapes_formulas(self):
         data = "\n".join([
