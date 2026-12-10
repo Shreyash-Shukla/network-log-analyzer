@@ -113,7 +113,8 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_filters_recompute_all_results(self):
         self.assertTrue({
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
-            "download-json-button", "download-json", "download-csv-button", "download-csv"
+            "download-json-button", "download-json", "download-csv-button", "download-csv",
+            "filter-start", "filter-end"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
             log_line(ip="192.0.2.1", status=200, size="100"),
@@ -172,6 +173,28 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "404")
         with self.assertRaises(PreventUpdate):
             download_csv_rows(1, None, None, None, None, None, False)
+
+    def test_dashboard_utc_time_filter_applies_to_view_and_downloads(self):
+        data = "\n".join([
+            log_line(status=200, size="100"),
+            log_line(status=404, size="200").replace("13:55:36", "13:55:37"),
+            log_line(status=500, size="300").replace("13:55:36", "14:00:00"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        start = "2000-10-10T20:55:37Z"
+        end = "2000-10-10T20:55:37Z"
+        status, content = update_output(upload, "access.log", start_date=start, end_date=end)
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        self.assertIn("Total Bandwidth: 200 B", self.visible_text(content))
+        json_data = download_json_report(1, upload, "access.log", None, None, None,
+                                         False, start, end)
+        csv_data = download_csv_rows(1, upload, "access.log", None, None, None,
+                                     False, start, end)
+        self.assertEqual(json.loads(json_data["content"])["summary"]["total_requests"], 1)
+        self.assertEqual(len(list(csv.DictReader(StringIO(csv_data["content"])))), 1)
+        invalid, _ = update_output(upload, "access.log", start_date="2000-10-11",
+                                   end_date="2000-10-10")
+        self.assertIn("start_date must be at or before end_date", invalid.children)
 
 
 if __name__ == "__main__":
