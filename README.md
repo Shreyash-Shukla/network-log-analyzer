@@ -25,6 +25,7 @@ python main.py "access.log*" --no-html --json rotated_report.json
 python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-02T00:00:00Z --errors-only
 python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
+cat access.log | python main.py - --no-html --json - > piped_report.json
 python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --bots-only --no-html --json bot_traffic.json
@@ -42,7 +43,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).
 - `--no-html`: Skip HTML output; useful for console, JSON, or CSV only runs. Cannot be combined with `--output`.
-- `--json`: Export structured analysis results to JSON (e.g. `--json report.json`).
+- `--json`: Export structured analysis results to JSON (e.g. `--json report.json`), or use `--json -` for standard output. Progress messages go to standard error in that mode.
 - `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`).
 - `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`).
 

@@ -768,6 +768,20 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(missing.returncode, 0)
             self.assertIn("no log files match pattern", missing.stdout)
 
+    def test_cli_streams_clean_json_to_standard_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), "-", "--no-html",
+                "--json", "-", "--errors-only",
+            ], input=log_line(status=200) + "\n" + log_line(status=503),
+                capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads(result.stdout)
+            self.assertEqual(data["summary"]["total_requests"], 1)
+            self.assertEqual(data["summary"]["status_distribution"], {"503": 1})
+            self.assertIn("Applied filters", result.stderr)
+            self.assertFalse((Path(directory) / "log_analysis_report.html").exists())
+
     def test_cli_inclusive_status_range(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"

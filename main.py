@@ -22,7 +22,7 @@ def main():
     parser.add_argument('--burst-window', type=int, default=60, help='Burst detection window in seconds (default: 60)')
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
-    parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON')
+    parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
@@ -63,6 +63,7 @@ def main():
     
     # Run analysis
     try:
+        progress_stream = sys.stderr if args.json == '-' else sys.stdout
         analyzer = NetworkLogAnalyzer(
             high_frequency_threshold=args.threshold,
             auth_failure_threshold=args.auth_threshold,
@@ -101,31 +102,34 @@ def main():
                 is_error=True if args.errors_only else None,
                 is_bot=True if args.bots_only else None,
             )
-            print(f"Applied filters - matching requests: {len(analyzer.df)}")
+            print(f"Applied filters - matching requests: {len(analyzer.df)}", file=progress_stream)
         analyzer.detect_anomalies()
         report = analyzer.generate_traffic_report()
         if not args.no_html:
             html_path = args.output or 'log_analysis_report.html'
             analyzer.export_report(html_path)
-        print("\nAnalysis completed successfully!")
+        print("\nAnalysis completed successfully!", file=progress_stream)
         if not args.no_html:
-            print(f"HTML report written to: {html_path}")
+            print(f"HTML report written to: {html_path}", file=progress_stream)
         if args.json:
-            analyzer.export_json(args.json)
-            print(f"JSON report written to: {args.json}")
+            if args.json != '-':
+                analyzer.export_json(args.json)
+                print(f"JSON report written to: {args.json}", file=progress_stream)
         if args.csv:
             analyzer.export_csv(args.csv)
-            print(f"Parsed logs exported to CSV: {args.csv}")
+            print(f"Parsed logs exported to CSV: {args.csv}", file=progress_stream)
         if args.anomalies_csv:
             analyzer.export_csv(args.anomalies_csv, only_anomalies=True)
-            print(f"Anomalies exported to CSV: {args.anomalies_csv}")
-        print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}")
+            print(f"Anomalies exported to CSV: {args.anomalies_csv}", file=progress_stream)
+        print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}", file=progress_stream)
         print(f"Known response bytes: {report['total_bytes_formatted']}; "
-              f"unknown-size responses: {report['unknown_size_responses']}")
-        print(f"Likely bot requests: {report['bot_requests']}")
-        print(f"Total anomalies detected: {len(analyzer.anomalies)}")
+              f"unknown-size responses: {report['unknown_size_responses']}", file=progress_stream)
+        print(f"Likely bot requests: {report['bot_requests']}", file=progress_stream)
+        print(f"Total anomalies detected: {len(analyzer.anomalies)}", file=progress_stream)
+        if args.json == '-':
+            print(analyzer.to_json())
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Error: {e}", file=sys.stderr if args.json == '-' else sys.stdout)
         sys.exit(1)
 
 if __name__ == "__main__":
