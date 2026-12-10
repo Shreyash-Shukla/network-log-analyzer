@@ -1,4 +1,5 @@
 import json
+import gzip
 from pathlib import Path
 import sys
 import tempfile
@@ -73,6 +74,18 @@ class AnalyzerTests(unittest.TestCase):
     def test_missing_file_raises(self):
         with self.assertRaises(FileNotFoundError):
             NetworkLogAnalyzer().load_log_file("missing-access.log")
+
+    def test_gzip_log_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log.gz"
+            with gzip.open(path, "wt", encoding="utf-8") as stream:
+                stream.write(log_line() + "\nmalformed\n")
+            analyzer = NetworkLogAnalyzer(path)
+            analyzer.load_log_file()
+            report = analyzer.generate_traffic_report()
+        self.assertEqual(report["total_requests"], 1)
+        self.assertEqual(report["malformed_lines"], 1)
+        self.assertEqual(report["total_bytes"], 123)
 
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()

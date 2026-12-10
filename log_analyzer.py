@@ -1,6 +1,7 @@
 """Parse Apache/Nginx access logs and summarize suspicious traffic."""
 
 from datetime import datetime, timezone
+import gzip
 from html import escape
 import json
 from pathlib import Path
@@ -65,12 +66,13 @@ class NetworkLogAnalyzer:
         self.anomalies = []
 
     def load_log_file(self, file_path=None):
-        """Load a UTF-8 access log. File errors propagate to the caller."""
+        """Load a UTF-8 access log, including gzip-compressed .gz files."""
         if file_path is not None:
             self.log_file_path = file_path
         if not self.log_file_path:
             raise ValueError("Please provide a log file path")
-        with open(self.log_file_path, encoding="utf-8", errors="replace") as stream:
+        opener = gzip.open if str(self.log_file_path).lower().endswith(".gz") else open
+        with opener(self.log_file_path, mode="rt", encoding="utf-8", errors="replace") as stream:
             return self._load_lines(stream)
 
     def load_log_text(self, text):

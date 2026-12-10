@@ -19,6 +19,7 @@ python main.py --generate-sample
 python main.py sample_access.log
 python main.py anomaly_access.log --json report.json --csv parsed.csv
 python main.py access.log --filter-status 500 --json server_errors.json
+python main.py access.log.gz --json compressed_report.json
 python main.py --dashboard
 ```
 
@@ -61,7 +62,7 @@ print(f"Server errors: {server_errors.generate_traffic_report()['total_requests'
 
 ## Input and Detection
 
-The parser accepts Apache/Nginx Common and Combined Log Format lines, with a numeric response size or `-`. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Times in reports are converted to UTC. Empty files produce a zero count report.
+The parser accepts Apache/Nginx Common and Combined Log Format lines, with a numeric response size or `-`. Plain UTF-8 and gzip-compressed (`.gz`) files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Times in reports are converted to UTC. Empty files produce a zero count report.
 
 Detection flags:
 
