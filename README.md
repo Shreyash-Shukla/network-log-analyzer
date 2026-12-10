@@ -26,6 +26,7 @@ python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
 python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
+python main.py access.log --bots-only --no-html --json bot_traffic.json
 python main.py --dashboard
 ```
 
@@ -54,6 +55,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and 
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
+- `--bots-only`: Keep only requests with a user agent containing `bot`, `crawler`, or `spider` (case insensitive).
 
 CSV exports prefix text that begins like a spreadsheet formula with an apostrophe. This keeps cells as text when opened in spreadsheet apps; the exported value will include that prefix.
 

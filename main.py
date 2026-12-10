@@ -31,6 +31,7 @@ def main():
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
+    parser.add_argument('--bots-only', action='store_true', help='Include only likely bot user agents')
     
     args = parser.parse_args()
     if args.no_html and args.output is not None:
@@ -72,7 +73,7 @@ def main():
         else:
             analyzer.load_log_files(args.log_file)
         if any([args.filter_ip, args.filter_status is not None, args.filter_status_range, args.filter_method,
-                args.filter_url, args.start_date, args.end_date, args.errors_only]):
+                args.filter_url, args.start_date, args.end_date, args.errors_only, args.bots_only]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
@@ -81,6 +82,7 @@ def main():
                 start_date=args.start_date,
                 end_date=args.end_date,
                 is_error=True if args.errors_only else None,
+                is_bot=True if args.bots_only else None,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}")
         analyzer.detect_anomalies()
@@ -102,6 +104,7 @@ def main():
             print(f"Anomalies exported to CSV: {args.anomalies_csv}")
         print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}")
         print(f"Total bandwidth: {report.get('total_bytes_formatted', '0 B')}")
+        print(f"Likely bot requests: {report['bot_requests']}")
         print(f"Total anomalies detected: {len(analyzer.anomalies)}")
     except Exception as e:
         print(f"Error: {e}")

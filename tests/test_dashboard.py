@@ -46,6 +46,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Successfully analyzed", status.children)
         self.assertEqual(len(content), 7)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
+        self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
 
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
         data = "\n".join([

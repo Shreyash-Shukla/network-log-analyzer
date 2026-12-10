@@ -177,6 +177,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P(f"Malformed Lines: {report['malformed_lines']:,}"),
                             html.P(f"Unique IPs: {report['unique_ips']:,}"),
                             html.P(f"Error Rate: {report.get('error_rate', 0):.2%}"),
+                            html.P(f"Likely Bot Requests: {report['bot_requests']:,} "
+                                   f"({report['bot_request_rate']:.2%}); "
+                                   f"Response Bytes: {format_bytes(report['bot_bytes'])}"),
                             html.P(f"Date Range: {report['date_range']['start']} to {report['date_range']['end']}")
                         ])
                     ])

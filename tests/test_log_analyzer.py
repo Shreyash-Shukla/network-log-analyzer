@@ -211,6 +211,32 @@ class AnalyzerTests(unittest.TestCase):
         anomalies = analyzer.detect_anomalies()
         self.assertIn("Suspicious User Agent", {a["type"] for a in anomalies})
 
+    def test_bot_traffic_report_and_cli_filter(self):
+        lines = "\n".join([
+            log_line(size="100").replace(AGENT, "Googlebot/2.1"),
+            log_line(size="200").replace(AGENT, "ExampleCrawler/1.0"),
+            log_line(size="300"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["bot_requests"], 2)
+        self.assertEqual(report["bot_bytes"], 300)
+        self.assertAlmostEqual(report["bot_request_rate"], 2 / 3)
+        self.assertEqual(analyzer.filter_logs(is_bot=False).generate_traffic_report()["total_requests"], 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            json_path = Path(directory) / "bots.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--bots-only", "--no-html", "--json", str(json_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            summary = json.loads(json_path.read_text(encoding="utf-8"))["summary"]
+            self.assertEqual(summary["total_requests"], 2)
+            self.assertEqual(summary["total_bytes"], 300)
+
     def test_format_bytes(self):
         self.assertEqual(format_bytes(0), "0 B")
         self.assertEqual(format_bytes(-10), "0 B")

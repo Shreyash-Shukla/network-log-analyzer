@@ -265,6 +265,9 @@ class NetworkLogAnalyzer:
         dates = self.df["datetime"]
         total_bytes = int(self.df["size"].sum()) if not self.df.empty else 0
         avg_bytes = float(self.df["size"].mean()) if not self.df.empty else 0.0
+        bot_rows = self.df[self.df["is_bot"]]
+        bot_requests = len(bot_rows)
+        bot_bytes = int(bot_rows["size"].sum())
         top_bandwidth_ips = (
             self.df.groupby("ip")["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
@@ -336,6 +339,9 @@ class NetworkLogAnalyzer:
             "total_bytes_formatted": format_bytes(total_bytes),
             "avg_bytes_per_request": avg_bytes,
             "avg_bytes_formatted": format_bytes(avg_bytes),
+            "bot_requests": bot_requests,
+            "bot_request_rate": bot_requests / len(self.df) if len(self.df) else 0.0,
+            "bot_bytes": bot_bytes,
             "date_range": {
                 "start": dates.min().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
                 "end": dates.max().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
@@ -435,6 +441,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 </style></head><body><h1>Network Log Analysis</h1>
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
 · Unique IPs: {report['unique_ips']:,} · Bandwidth: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/req) · Error rate: {report['error_rate']:.2%}</p>
+<p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
@@ -509,7 +516,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             return safe_rows.to_csv(index=False)
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
-                    start_date=None, end_date=None, is_error=None):
+                    start_date=None, end_date=None, is_error=None, is_bot=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -551,6 +558,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if is_error is not None:
             filtered_df = filtered_df[filtered_df["is_error"] == bool(is_error)]
+
+        if is_bot is not None:
+            filtered_df = filtered_df[filtered_df["is_bot"] == bool(is_bot)]
 
         new_analyzer = NetworkLogAnalyzer(
             log_file_path=self.log_file_path,
