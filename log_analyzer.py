@@ -18,7 +18,7 @@ LOG_PATTERN = re.compile(
     r'^(?P<ip>\S+) \S+ \S+ \[(?P<timestamp>[^]]+)\] '
     r'"(?P<method>\S+) (?P<url>\S+) (?P<protocol>\S+)" '
     r'(?P<status>\d{3}) (?P<size>\d+|-)'
-    r'(?: "(?P<referer>[^"]*)" "(?P<user_agent>[^"]*)")?$'
+    r'(?: "(?P<referer>(?:\\.|[^"\\])*)" "(?P<user_agent>(?:\\.|[^"\\])*)")?$'
 )
 SUSPICIOUS_PATTERNS = {
     "Directory traversal": re.compile(r'\.\.[/\\]'),
@@ -160,8 +160,8 @@ class NetworkLogAnalyzer:
             record["source_file"] = source_file
             record["status"] = int(record["status"])
             record["size"] = 0 if record["size"] == "-" else int(record["size"])
-            record["referer"] = record["referer"] or "-"
-            record["user_agent"] = record["user_agent"] or "-"
+            record["referer"] = re.sub(r'\\(["\\])', r'\1', record["referer"] or "-")
+            record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
             records.append(record)
 
         return records, malformed

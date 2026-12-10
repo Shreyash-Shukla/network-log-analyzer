@@ -40,6 +40,17 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["date_range"]["start"], "2000-10-10 20:55:36 UTC")
         self.assertEqual(analyzer.df.iloc[0]["size"], 0)
 
+    def test_combined_fields_accept_escaped_quotes_and_backslashes(self):
+        referer = r'https://example.test/a\"b'
+        agent = r'Agent\\Tool \"Quoted\"'
+        line = f'192.0.2.1 - - [{STAMP}] "GET / HTTP/1.1" 200 123 "{referer}" "{agent}"'
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(line + "\n" + line[:-1])
+        self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 1)
+        self.assertEqual(analyzer.malformed_lines, 1)
+        self.assertEqual(analyzer.df.iloc[0]["referer"], 'https://example.test/a"b')
+        self.assertEqual(analyzer.df.iloc[0]["user_agent"], 'Agent\\Tool "Quoted"')
+
     def test_empty_and_reused_analyzer(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("not a log")
