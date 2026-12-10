@@ -29,7 +29,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 5)
+        self.assertEqual(len(content), 6)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
 
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
@@ -47,6 +47,18 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Sensitive file probing", display)
         self.assertIn("Potential Data Exfiltration", display)
         self.assertIn("url: /large", display)
+
+    def test_dashboard_groups_error_paths(self):
+        data = "\n".join([
+            log_line(url="/checkout?cart=one", status=500),
+            log_line(url="/checkout?cart=two", status=200),
+        ])
+        encoded = base64.b64encode(data.encode()).decode()
+        _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Error Paths", display)
+        self.assertIn("/checkout", display)
+        self.assertNotIn("cart=one", display)
 
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")

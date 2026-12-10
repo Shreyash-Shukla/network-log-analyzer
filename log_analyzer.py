@@ -7,7 +7,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import pandas as pd
 import plotly.express as px
@@ -46,6 +46,14 @@ def format_bytes(num_bytes):
     if unit_idx == 0:
         return f"{int(val)} {units[unit_idx]}"
     return f"{val:.2f} {units[unit_idx]}"
+
+
+def request_path(target):
+    """Group request targets by path without retaining query parameter values."""
+    try:
+        return urlsplit(target).path or "/"
+    except ValueError:
+        return target.partition("?")[0]
 
 
 class NetworkLogAnalyzer:
@@ -250,6 +258,19 @@ class NetworkLogAnalyzer:
             }
             for ip, count in error_counts.items()
         }
+        paths = self.df.assign(path=self.df["url"].map(request_path))
+        path_counts = paths.groupby("path")["is_error"].agg(["sum", "count"])
+        path_counts = path_counts[path_counts["sum"] > 0].sort_values(
+            ["sum", "count"], ascending=False
+        ).head(10)
+        top_error_paths = {
+            path: {
+                "errors": int(stats["sum"]),
+                "requests": int(stats["count"]),
+                "error_rate": float(stats["sum"] / stats["count"]),
+            }
+            for path, stats in path_counts.iterrows()
+        }
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
@@ -266,6 +287,7 @@ class NetworkLogAnalyzer:
             "error_rate": float(self.df["is_error"].mean()) if not self.df.empty else 0.0,
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
             "top_error_ips": top_error_ips,
+            "top_error_paths": top_error_paths,
             "top_urls": self.df["url"].value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
@@ -320,6 +342,11 @@ class NetworkLogAnalyzer:
             f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
             for ip, stats in report["top_error_ips"].items()
         )
+        error_path_rows = "".join(
+            f"<tr><td>{escape(str(path))}</td><td>{stats['errors']:,}</td>"
+            f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            for path, stats in report["top_error_paths"].items()
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -331,6 +358,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
+<h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_path_rows}</table>
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
 </body></html>"""
         Path(filename).write_text(content, encoding="utf-8")

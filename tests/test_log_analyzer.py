@@ -200,6 +200,29 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
 
+    def test_error_paths_group_query_variants_without_exposing_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api/items?token=secret-one", status=500),
+            log_line(url="/api/items?token=secret-two", status=404),
+            log_line(url="/api/items?token=secret-three", status=200),
+            log_line(url="/<script>?token=private", status=403),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_error_paths"]
+        self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3, "error_rate": 2 / 3})
+        self.assertNotIn("secret-one", str(paths))
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            json_path = Path(directory) / "report.json"
+            analyzer.export_report(html_path)
+            analyzer.export_json(json_path)
+            html = html_path.read_text(encoding="utf-8")
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertIn("Top Error Paths", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn("token=private", html)
+        self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
+
     def test_export_json_and_csv(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)
         # Test calling before load raises ValueError

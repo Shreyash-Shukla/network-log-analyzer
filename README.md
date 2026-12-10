@@ -1,6 +1,6 @@
 # Network Log Analyzer
 
-A Python tool for reviewing Apache and Nginx access logs. It counts traffic, bandwidth consumption, status codes, malformed lines, and per-IP error rates; flags suspicious URLs, sensitive file probes, authentication brute-force attempts, unusually busy IPs, data exfiltration, and high error rates; provides log filtering; and exports structured HTML, JSON, and CSV reports or an interactive Dash dashboard.
+A Python tool for reviewing Apache and Nginx access logs. It counts traffic, bandwidth consumption, status codes, malformed lines, and error rates by IP and URL path; flags suspicious URLs, sensitive file probes, authentication brute-force attempts, unusually busy IPs, data exfiltration, and high error rates; provides log filtering; and exports structured HTML, JSON, and CSV reports or an interactive Dash dashboard.
 
 ## Install
 
@@ -28,7 +28,7 @@ python main.py --dashboard
 ```
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
-The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows traffic and bandwidth timelines, error-heavy IPs, and anomaly details.
+The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options
 

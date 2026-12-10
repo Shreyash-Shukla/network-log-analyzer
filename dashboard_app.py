@@ -180,6 +180,25 @@ def update_output(contents, filename):
             ], className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Top Error Paths"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("URL path"), html.Th("Errors"),
+                        html.Th("Requests"), html.Th("Error rate")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(path), html.Td(stats["errors"]),
+                            html.Td(stats["requests"]),
+                            html.Td(f'{stats["error_rate"]:.2%}')
+                        ])
+                        for path, stats in report["top_error_paths"].items()
+                    ])
+                ], className="table table-striped") if report["top_error_paths"]
+                else html.P("No HTTP errors found.")
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Anomaly Details"),
                 html.Table([
                     html.Thead(html.Tr([
