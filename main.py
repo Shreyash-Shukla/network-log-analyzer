@@ -23,6 +23,9 @@ def main():
     parser.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
     parser.add_argument('--filter-method', default=None, help='Filter logs by HTTP method (GET, POST, etc.)')
     parser.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
+    parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
+    parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
+    parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
     
     args = parser.parse_args()
     
@@ -57,12 +60,16 @@ def main():
             analyzer.load_log_file(args.log_file[0])
         else:
             analyzer.load_log_files(args.log_file)
-        if any([args.filter_ip, args.filter_status is not None, args.filter_method, args.filter_url]):
+        if any([args.filter_ip, args.filter_status is not None, args.filter_method,
+                args.filter_url, args.start_date, args.end_date, args.errors_only]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 status=args.filter_status,
                 method=args.filter_method,
                 url_pattern=args.filter_url,
+                start_date=args.start_date,
+                end_date=args.end_date,
+                is_error=True if args.errors_only else None,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}")
         analyzer.detect_anomalies()

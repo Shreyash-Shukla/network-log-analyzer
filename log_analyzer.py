@@ -362,12 +362,14 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if url_pattern is not None:
             filtered_df = filtered_df[filtered_df["url"].str.contains(url_pattern, regex=True, na=False)]
 
-        if start_date is not None:
-            ts_start = pd.to_datetime(start_date, utc=True)
+        ts_start = pd.to_datetime(start_date, utc=True) if start_date is not None else None
+        ts_end = pd.to_datetime(end_date, utc=True) if end_date is not None else None
+        if ts_start is not None and ts_end is not None and ts_start > ts_end:
+            raise ValueError("start_date must be at or before end_date")
+        if ts_start is not None:
             filtered_df = filtered_df[filtered_df["datetime"] >= ts_start]
 
-        if end_date is not None:
-            ts_end = pd.to_datetime(end_date, utc=True)
+        if ts_end is not None:
             filtered_df = filtered_df[filtered_df["datetime"] <= ts_end]
 
         if is_error is not None:

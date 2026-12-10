@@ -21,6 +21,7 @@ python main.py anomaly_access.log --json report.json --csv parsed.csv
 python main.py access.log --filter-status 500 --json server_errors.json
 python main.py access.log.gz --json compressed_report.json
 python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
+python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-02T00:00:00Z --errors-only
 python main.py --dashboard
 ```
 
@@ -41,6 +42,8 @@ The command line analysis writes `log_analysis_report.html` to the current direc
 - `--filter-status`: Filter logs by HTTP status code.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--filter-url`: Filter logs matching a URL regex pattern.
+- `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
+- `--errors-only`: Keep only HTTP 4xx/5xx requests.
 
 ### Python API
 

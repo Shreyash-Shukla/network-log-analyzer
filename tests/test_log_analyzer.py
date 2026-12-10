@@ -292,6 +292,30 @@ class AnalyzerTests(unittest.TestCase):
         f_post = analyzer.filter_logs(method="post")
         self.assertEqual(len(f_post.df), 0)
 
+        with self.assertRaisesRegex(ValueError, "start_date must be at or before end_date"):
+            analyzer.filter_logs(start_date="2000-10-11", end_date="2000-10-10")
+
+    def test_cli_date_range_and_errors_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text("\n".join([
+                log_line(status=200),
+                log_line(status=404).replace("13:55:36", "13:55:37"),
+                log_line(status=500).replace("13:55:36", "14:55:36"),
+            ]), encoding="utf-8")
+            report_path = Path(directory) / "filtered.json"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--start-date", "2000-10-10T20:55:36Z",
+                "--end-date", "2000-10-10T20:55:37Z",
+                "--errors-only", "--json", str(report_path),
+                "--output", str(Path(directory) / "filtered.html"),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            report = json.loads(report_path.read_text(encoding="utf-8"))["summary"]
+            self.assertEqual(report["total_requests"], 1)
+            self.assertEqual(report["status_distribution"], {"404": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
