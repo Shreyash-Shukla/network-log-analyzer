@@ -64,6 +64,7 @@ class NetworkLogAnalyzer:
         self.df = None
         self.malformed_lines = 0
         self.anomalies = []
+        self.source_files = []
 
     def load_log_file(self, file_path=None):
         """Load a UTF-8 access log, including gzip-compressed .gz files."""
@@ -71,25 +72,50 @@ class NetworkLogAnalyzer:
             self.log_file_path = file_path
         if not self.log_file_path:
             raise ValueError("Please provide a log file path")
-        opener = gzip.open if str(self.log_file_path).lower().endswith(".gz") else open
-        with opener(self.log_file_path, mode="rt", encoding="utf-8", errors="replace") as stream:
-            return self._load_lines(stream)
+        path = self.log_file_path
+        opener = gzip.open if str(path).lower().endswith(".gz") else open
+        with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
+            result = self._load_lines(stream, source_file=str(path))
+        self.source_files = [str(path)]
+        return result
+
+    def load_log_files(self, paths):
+        """Combine access logs while retaining each row's source and line number."""
+        paths = list(paths)
+        if not paths:
+            raise ValueError("Please provide at least one log file path")
+        records = []
+        malformed = 0
+        for path in paths:
+            opener = gzip.open if str(path).lower().endswith(".gz") else open
+            with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
+                file_records, file_malformed = self._parse_lines(stream, str(path))
+            records.extend(file_records)
+            malformed += file_malformed
+        self.log_file_path = None
+        self.source_files = [str(path) for path in paths]
+        return self._set_records(records, malformed)
 
     def load_log_text(self, text):
         """Load uploaded log text without creating a temporary file."""
-        return self._load_lines(text.splitlines())
+        result = self._load_lines(text.splitlines())
+        self.source_files = []
+        return result
 
-    def _load_lines(self, lines):
+    def _load_lines(self, lines, source_file=None):
+        records, malformed = self._parse_lines(lines, source_file)
+        return self._set_records(records, malformed)
+
+    def _parse_lines(self, lines, source_file):
         records = []
-        self.malformed_lines = 0
-        self.anomalies = []
+        malformed = 0
         for line_number, line in enumerate(lines, 1):
             line = line.strip()
             if not line:
                 continue
             match = LOG_PATTERN.fullmatch(line)
             if not match:
-                self.malformed_lines += 1
+                malformed += 1
                 continue
             record = match.groupdict()
             try:
@@ -97,18 +123,24 @@ class NetworkLogAnalyzer:
                     record["timestamp"], "%d/%b/%Y:%H:%M:%S %z"
                 ).astimezone(timezone.utc)
             except ValueError:
-                self.malformed_lines += 1
+                malformed += 1
                 continue
             record["line_number"] = line_number
+            record["source_file"] = source_file
             record["status"] = int(record["status"])
             record["size"] = 0 if record["size"] == "-" else int(record["size"])
             record["referer"] = record["referer"] or "-"
             record["user_agent"] = record["user_agent"] or "-"
             records.append(record)
 
+        return records, malformed
+
+    def _set_records(self, records, malformed):
+        self.malformed_lines = malformed
+        self.anomalies = []
         self.df = pd.DataFrame.from_records(records, columns=[
             "line_number", "ip", "timestamp", "datetime", "method", "url",
-            "protocol", "status", "size", "referer", "user_agent",
+            "protocol", "status", "size", "referer", "user_agent", "source_file",
         ])
         self.preprocess_data()
         return self.df
@@ -273,6 +305,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             "metadata": {
                 "generated_at": datetime.now(timezone.utc).isoformat(),
                 "log_file": str(self.log_file_path) if self.log_file_path else None,
+                "source_files": self.source_files,
                 "high_frequency_threshold": self.high_frequency_threshold,
             },
             "summary": report,
@@ -347,6 +380,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             exfiltration_threshold=self.exfiltration_threshold,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
+        new_analyzer.source_files = self.source_files.copy()
         new_analyzer.malformed_lines = 0
         new_analyzer.anomalies = []
         return new_analyzer

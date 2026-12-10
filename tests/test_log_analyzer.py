@@ -1,6 +1,7 @@
 import json
 import gzip
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -86,6 +87,37 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["total_requests"], 1)
         self.assertEqual(report["malformed_lines"], 1)
         self.assertEqual(report["total_bytes"], 123)
+
+    def test_combined_plain_and_gzip_files_with_source_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plain = Path(directory) / "access.log"
+            compressed = Path(directory) / "access.log.1.gz"
+            plain.write_text(log_line(ip="192.0.2.1") + "\nbad\n", encoding="utf-8")
+            with gzip.open(compressed, "wt", encoding="utf-8") as stream:
+                stream.write(log_line(ip="192.0.2.2", size="456") + "\n")
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([plain, compressed])
+            report = analyzer.generate_traffic_report()
+            self.assertEqual(report["total_requests"], 2)
+            self.assertEqual(report["malformed_lines"], 1)
+            self.assertEqual(report["total_bytes"], 579)
+            self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
+            self.assertEqual(analyzer.df["source_file"].tolist(), [str(plain), str(compressed)])
+            filtered = analyzer.filter_logs(ip="192.0.2.2")
+            self.assertEqual(filtered.source_files, [str(plain), str(compressed)])
+
+            json_path = Path(directory) / "report.json"
+            csv_path = Path(directory) / "rows.csv"
+            html_path = Path(directory) / "report.html"
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(plain), str(compressed),
+                "--json", str(json_path), "--csv", str(csv_path), "--output", str(html_path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertEqual(json.loads(json_path.read_text(encoding="utf-8"))["metadata"]["source_files"],
+                             [str(plain), str(compressed)])
+            self.assertIn("source_file", csv_path.read_text(encoding="utf-8"))
+            self.assertTrue(html_path.exists())
 
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()

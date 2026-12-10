@@ -20,6 +20,7 @@ python main.py sample_access.log
 python main.py anomaly_access.log --json report.json --csv parsed.csv
 python main.py access.log --filter-status 500 --json server_errors.json
 python main.py access.log.gz --json compressed_report.json
+python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
 python main.py --dashboard
 ```
 
@@ -27,7 +28,7 @@ The command line analysis writes `log_analysis_report.html` to the current direc
 
 ### Command Line Options
 
-- `log_file`: Path to the log file to analyze.
+- `log_file`: One or more plain or `.gz` log files to analyze together.
 - `--generate-sample`: Generate sample and anomaly test log files.
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).
@@ -54,6 +55,9 @@ print(f"Total bandwidth: {report['total_bytes_formatted']}")
 # Machine-readable exports
 analyzer.export_json("report.json")
 analyzer.export_csv("parsed_logs.csv")
+
+# Combine rotated files; CSV rows retain source_file and line_number
+analyzer.load_log_files(["access.log", "access.log.1.gz"])
 
 # Fluent log filtering
 server_errors = analyzer.filter_logs(status=(500, 599))
