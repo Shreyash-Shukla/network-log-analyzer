@@ -150,6 +150,25 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Unknown-size responses: 1", html)
         self.assertEqual([row["size_known"] for row in rows], ["False", "True", "True"])
 
+    def test_query_parameter_traffic_is_summarized_without_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/search?q=private-one"),
+            log_line(url="/search?q=private-two"),
+            log_line(url="/home"),
+        ]))
+        summary = analyzer.generate_traffic_report()
+        self.assertEqual(summary["query_requests"], 2)
+        self.assertAlmostEqual(summary["query_request_rate"], 2 / 3)
+        self.assertEqual(summary["top_paths"]["/search"]["requests"], 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Requests with query parameters: 2 (66.67%)", html)
+        analyzer.load_log_text("")
+        self.assertEqual(analyzer.generate_traffic_report()["query_request_rate"], 0.0)
+
     def test_hourly_traffic_counts_requests_errors_and_bytes(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

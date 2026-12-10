@@ -81,6 +81,13 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("/checkout", display)
         self.assertNotIn("cart=one", display)
 
+    def test_dashboard_summarizes_query_request_share(self):
+        data = "\n".join([log_line(url="/search?q=one"), log_line(url="/home")])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("Requests with Query Parameters: 1 (50.00%)",
+                      self.visible_text(content))
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)

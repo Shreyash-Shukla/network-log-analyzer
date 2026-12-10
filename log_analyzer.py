@@ -334,6 +334,7 @@ class NetworkLogAnalyzer:
         bot_rows = self.df[self.df["is_bot"]]
         bot_requests = len(bot_rows)
         bot_bytes = int(bot_rows["size"].sum())
+        query_requests = int(self.df["has_query_params"].sum())
         top_bandwidth_ips = (
             self.df.groupby("ip")["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
@@ -424,6 +425,8 @@ class NetworkLogAnalyzer:
             "bot_requests": bot_requests,
             "bot_request_rate": bot_requests / len(self.df) if len(self.df) else 0.0,
             "bot_bytes": bot_bytes,
+            "query_requests": query_requests,
+            "query_request_rate": query_requests / len(self.df) if len(self.df) else 0.0,
             "date_range": {
                 "start": dates.min().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
                 "end": dates.max().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
@@ -548,6 +551,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 · Unique IPs: {report['unique_ips']:,} · Known response bytes: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/known-size req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
+<p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
