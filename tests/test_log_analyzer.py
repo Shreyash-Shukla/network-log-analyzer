@@ -287,6 +287,7 @@ class AnalyzerTests(unittest.TestCase):
 
             analyzer.export_json(json_path)
             data = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(analyzer.to_json())["summary"], data["summary"])
             self.assertIn("metadata", data)
             self.assertIn("summary", data)
             self.assertIn("anomalies", data)

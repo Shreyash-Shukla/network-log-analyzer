@@ -412,6 +412,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         return filename
 
     def export_json(self, filename="log_analysis_report.json", indent=2):
+        Path(filename).write_text(self.to_json(indent=indent), encoding="utf-8")
+        return filename
+
+    def to_json(self, indent=2):
+        """Serialize the current analysis without writing a report file."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
         report = self.generate_traffic_report()
@@ -434,8 +439,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 return obj.item()
             raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
 
-        Path(filename).write_text(json.dumps(payload, indent=indent, default=_default_serializer), encoding="utf-8")
-        return filename
+        return json.dumps(payload, indent=indent, default=_default_serializer)
 
     def export_csv(self, filename="parsed_logs.csv", only_anomalies=False):
         if self.df is None:

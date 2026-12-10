@@ -1,5 +1,6 @@
 import base64
 import gzip
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -8,7 +9,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import app, refresh_dashboard, update_output
+from dashboard_app import app, download_json_report, refresh_dashboard, update_output
+from dash.exceptions import PreventUpdate
 
 try:
     from tests.test_log_analyzer import log_line
@@ -107,7 +109,8 @@ class DashboardTests(unittest.TestCase):
 
     def test_dashboard_filters_recompute_all_results(self):
         self.assertTrue({
-            "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters"
+            "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
+            "download-json-button", "download-json"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
             log_line(ip="192.0.2.1", status=200, size="100"),
@@ -116,7 +119,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, content = refresh_dashboard(upload, "access.log", 1, "192.0.2.1", 404, "get", True)
+        status, content = refresh_dashboard(upload, "access.log", 1, None, "192.0.2.1", 404, "get", True)
         self.assertIn("Showing 1 of 3 valid requests", status.children)
         display = self.visible_text(content)
         self.assertIn("Total Requests: 1", display)
@@ -126,6 +129,26 @@ class DashboardTests(unittest.TestCase):
 
         invalid, _ = update_output(upload, "access.log", status=404.5)
         self.assertIn("Error analyzing file", invalid.children)
+
+    def test_dashboard_json_download_matches_filtered_view(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", status=200, size="100"),
+            log_line(ip="192.0.2.1", status=404, size="200"),
+            log_line(ip="198.51.100.2", status=500, size="300"),
+        ])
+        encoded = base64.b64encode(data.encode()).decode()
+        upload = f"data:text/plain;base64,{encoded}"
+        status, _ = refresh_dashboard(upload, "access.log", None, 1,
+                                      "192.0.2.1", 404, "GET", True)
+        download = download_json_report(1, upload, "access.log", "192.0.2.1", 404, "GET", True)
+        report = json.loads(download["content"])
+        self.assertEqual(download["filename"], "network-log-analysis.json")
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        self.assertEqual(report["summary"]["total_requests"], 1)
+        self.assertEqual(report["summary"]["total_bytes"], 200)
+        self.assertEqual(report["summary"]["status_distribution"], {"404": 1})
+        with self.assertRaises(PreventUpdate):
+            download_json_report(1, None, None, None, None, None, False)
 
 
 if __name__ == "__main__":

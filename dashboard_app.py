@@ -4,6 +4,7 @@ import gzip
 
 import dash
 from dash import dcc, html, Input, Output, State, callback
+from dash.exceptions import PreventUpdate
 from log_analyzer import NetworkLogAnalyzer, format_bytes
 import dash_bootstrap_components as dbc
 
@@ -49,7 +50,10 @@ app.layout = dbc.Container([
                         dbc.Col(dbc.Input(id='filter-method', placeholder='Method, e.g. GET'), md=2),
                         dbc.Col(dbc.Checkbox(id='filter-errors', label='Errors only', value=False), md=2),
                         dbc.Col(dbc.Button('Apply filters', id='apply-filters', color='primary'), md=3),
-                    ], className='g-2 mt-2')
+                    ], className='g-2 mt-2'),
+                    dbc.Button('Download JSON report', id='download-json-button',
+                               color='secondary', className='mt-3'),
+                    dcc.Download(id='download-json')
                 ])
             ])
         ], width=12)
@@ -67,43 +71,66 @@ app.layout = dbc.Container([
      Output('analysis-content', 'children')],
     [Input('upload-data', 'contents'),
      Input('upload-data', 'filename'),
-     Input('apply-filters', 'n_clicks')],
+     Input('apply-filters', 'n_clicks'),
+     Input('download-json-button', 'n_clicks')],
     [State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value')]
 )
-def refresh_dashboard(contents, filename, _clicks, ip, status, method, errors_only):
+def refresh_dashboard(contents, filename, _clicks, _download_clicks, ip, status, method, errors_only):
     return update_output(contents, filename, ip, status, method, errors_only)
+
+
+@callback(
+    Output('download-json', 'data'),
+    Input('download-json-button', 'n_clicks'),
+    [State('upload-data', 'contents'), State('upload-data', 'filename'),
+     State('filter-ip', 'value'), State('filter-status', 'value'),
+     State('filter-method', 'value'), State('filter-errors', 'value')],
+    prevent_initial_call=True,
+)
+def download_json_report(clicks, contents, filename, ip, status, method, errors_only):
+    if not clicks or contents is None:
+        raise PreventUpdate
+    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only)
+    return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
+
+
+def analyze_uploads(contents, filename, ip=None, status=None, method=None, errors_only=False):
+    """Parse uploads and apply the current dashboard filters in memory."""
+    uploads = [contents] if isinstance(contents, str) else contents
+    names = [filename] if isinstance(filename, str) else filename
+    if not names or len(uploads) != len(names):
+        raise ValueError("Upload contents and filenames do not match")
+    sources = []
+    for content, name in zip(uploads, names):
+        _, content_string = content.split(',', 1)
+        decoded = base64.b64decode(content_string, validate=True)
+        if name and name.lower().endswith('.gz'):
+            decoded = gzip.decompress(decoded)
+        sources.append((name, decoded.decode('utf-8-sig')))
+    analyzer = NetworkLogAnalyzer()
+    analyzer.load_log_texts(sources)
+    original_requests = len(analyzer.df)
+    if any([ip, status is not None, method, errors_only]):
+        if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
+            raise ValueError("HTTP status must be an integer from 100 to 599")
+        analyzer = analyzer.filter_logs(
+            ip=ip.strip() if ip else None,
+            status=int(status) if status is not None else None,
+            method=method.strip() if method else None,
+            is_error=True if errors_only else None,
+        )
+    return analyzer, names, original_requests
 
 
 def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
-    
+
     try:
-        # Keep each upload and its analysis local to this callback.
-        uploads = [contents] if isinstance(contents, str) else contents
-        names = [filename] if isinstance(filename, str) else filename
-        if not names or len(uploads) != len(names):
-            raise ValueError("Upload contents and filenames do not match")
-        sources = []
-        for content, name in zip(uploads, names):
-            _, content_string = content.split(',', 1)
-            decoded = base64.b64decode(content_string, validate=True)
-            if name and name.lower().endswith('.gz'):
-                decoded = gzip.decompress(decoded)
-            sources.append((name, decoded.decode('utf-8-sig')))
-        analyzer = NetworkLogAnalyzer()
-        analyzer.load_log_texts(sources)
-        original_requests = len(analyzer.df)
-        if any([ip, status is not None, method, errors_only]):
-            if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
-                raise ValueError("HTTP status must be an integer from 100 to 599")
-            analyzer = analyzer.filter_logs(
-                ip=ip.strip() if ip else None,
-                status=int(status) if status is not None else None,
-                method=method.strip() if method else None,
-                is_error=True if errors_only else None,
-            )
+        analyzer, names, original_requests = analyze_uploads(
+            contents, filename, ip, status, method, errors_only
+        )
         analyzer.detect_anomalies()
         
         # Generate visualizations
