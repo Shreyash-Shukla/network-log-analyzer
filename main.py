@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
+    parser.add_argument('--fail-on-anomaly', action='store_true', help='Exit with status 2 when findings are detected, after writing requested reports')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
     parser.add_argument('--filter-source', default=None, help='Filter by exact input source path')
     status_filters = parser.add_mutually_exclusive_group()
@@ -130,6 +131,8 @@ def main():
         print(f"Total anomalies detected: {len(analyzer.anomalies)}", file=progress_stream)
         if args.json == '-':
             print(analyzer.to_json())
+        if args.fail_on_anomaly and analyzer.anomalies:
+            sys.exit(2)
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr if args.json == '-' else sys.stdout)
         sys.exit(1)

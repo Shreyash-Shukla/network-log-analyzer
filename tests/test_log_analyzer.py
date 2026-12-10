@@ -847,6 +847,21 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("Applied filters", result.stderr)
             self.assertFalse((Path(directory) / "log_analysis_report.html").exists())
 
+    def test_cli_can_signal_anomalies_after_exporting_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "access.log"
+            report_path = root / "report.json"
+            path.write_text(log_line(status=200), encoding="utf-8")
+            command = [sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                       "--no-html", "--json", str(report_path), "--fail-on-anomaly"]
+            clean = subprocess.run(command, capture_output=True, text=True, cwd=directory)
+            self.assertEqual(clean.returncode, 0, clean.stderr + clean.stdout)
+            path.write_text(log_line(status=503), encoding="utf-8")
+            flagged = subprocess.run(command, capture_output=True, text=True, cwd=directory)
+            self.assertEqual(flagged.returncode, 2, flagged.stderr + flagged.stdout)
+            self.assertTrue(json.loads(report_path.read_text(encoding="utf-8"))["anomalies"])
+
     def test_cli_inclusive_status_range(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"
