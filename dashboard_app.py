@@ -269,7 +269,13 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P(f"Likely Bot Requests: {report['bot_requests']:,} "
                                    f"({report['bot_request_rate']:.2%}); "
                                    f"Response Bytes: {format_bytes(report['bot_bytes'])}"),
-                            html.P(f"Date Range: {report['date_range']['start']} to {report['date_range']['end']}")
+                            html.P(f"Date Range: {report['date_range']['start']} to {report['date_range']['end']}"),
+                            html.P(
+                                f"Busiest Hour (UTC): {report['peak_hour']['hour_start_utc']} "
+                                f"({report['peak_hour']['requests']:,} "
+                                f"{'request' if report['peak_hour']['requests'] == 1 else 'requests'})"
+                                if report["peak_hour"] else "Busiest Hour (UTC): N/A"
+                            )
                         ])
                     ])
                 ], width=4),

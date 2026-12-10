@@ -123,6 +123,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.detect_anomalies(), [])
         self.assertEqual(analyzer.create_visualizations(), {})
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], [])
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_hour"])
         self.assertEqual(analyzer.generate_traffic_report()["response_size_coverage"], 0.0)
 
     def test_unknown_response_size_is_distinct_from_known_zero(self):
@@ -181,6 +182,7 @@ class AnalyzerTests(unittest.TestCase):
             {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1, "errors": 1, "bytes": 300},
         ]
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], expected)
+        self.assertEqual(analyzer.generate_traffic_report()["peak_hour"], expected[0])
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
             json_path = Path(directory) / "report.json"
@@ -189,8 +191,19 @@ class AnalyzerTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             data = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertIn("Hourly Traffic (UTC)", html)
+        self.assertIn("Busiest observed hour (UTC): 2000-10-10T20:00:00Z · 2 requests", html)
         self.assertIn("2000-10-10T21:00:00Z", html)
         self.assertEqual(data["summary"]["hourly_traffic"], expected)
+        self.assertEqual(data["summary"]["peak_hour"], expected[0])
+
+    def test_peak_hour_tie_uses_earliest_observed_hour(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line().replace("13:55:36", "14:55:36"),
+            log_line(),
+        ]))
+        self.assertEqual(analyzer.generate_traffic_report()["peak_hour"]["hour_start_utc"],
+                         "2000-10-10T20:00:00Z")
 
     def test_encoded_attacks_and_frequency(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)

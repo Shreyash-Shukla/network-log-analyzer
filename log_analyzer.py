@@ -407,12 +407,14 @@ class NetworkLogAnalyzer:
             }
             for hour, row in hourly.iterrows()
         ]
+        peak_hour = max(hourly_traffic, key=lambda item: item["requests"]) if hourly_traffic else None
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
             "malformed_samples": self.malformed_samples,
             "source_summaries": source_summaries,
             "hourly_traffic": hourly_traffic,
+            "peak_hour": peak_hour,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
@@ -542,6 +544,11 @@ class NetworkLogAnalyzer:
             f"<td>{format_bytes(stats['bytes'])}</td></tr>"
             for path, stats in report["top_paths"].items()
         )
+        peak_hour_text = (
+            f"{report['peak_hour']['hour_start_utc']} · {report['peak_hour']['requests']:,} "
+            f"{'request' if report['peak_hour']['requests'] == 1 else 'requests'}"
+            if report["peak_hour"] else "N/A"
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -553,6 +560,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
+<p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>

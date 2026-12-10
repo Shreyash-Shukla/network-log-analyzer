@@ -50,6 +50,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
         self.assertIn("Status Families: 1xx 0, 2xx 1", self.visible_text(content))
+        self.assertIn("Busiest Hour (UTC): 2000-10-10T20:00:00Z (1 request)",
+                      self.visible_text(content))
 
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
         data = "\n".join([
