@@ -114,7 +114,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue({
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",
             "download-json-button", "download-json", "download-csv-button", "download-csv",
-            "filter-start", "filter-end"
+            "filter-start", "filter-end", "filter-url"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
             log_line(ip="192.0.2.1", status=200, size="100"),
@@ -195,6 +195,24 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", start_date="2000-10-11",
                                    end_date="2000-10-10")
         self.assertIn("start_date must be at or before end_date", invalid.children)
+
+    def test_dashboard_url_filter_treats_pattern_chars_as_literal(self):
+        data = "\n".join([
+            log_line(url="/items?token=x.y", size="100"),
+            log_line(url="/items?token=xzy", size="200"),
+            log_line(url="/home", size="300"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content = update_output(upload, "access.log", url_text="x.y")
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        self.assertIn("Total Bandwidth: 100 B", self.visible_text(content))
+        json_data = download_json_report(1, upload, "access.log", None, None, None,
+                                         False, None, None, "x.y")
+        csv_data = download_csv_rows(1, upload, "access.log", None, None, None,
+                                     False, None, None, "x.y")
+        self.assertEqual(json.loads(json_data["content"])["summary"]["total_requests"], 1)
+        rows = list(csv.DictReader(StringIO(csv_data["content"])))
+        self.assertEqual([row["url"] for row in rows], ["/items?token=x.y"])
 
 
 if __name__ == "__main__":
