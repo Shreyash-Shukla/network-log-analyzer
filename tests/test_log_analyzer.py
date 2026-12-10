@@ -463,6 +463,19 @@ class AnalyzerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer(auth_failure_threshold=0)
 
+    def test_large_response_findings_rank_largest_ten(self):
+        analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
+        analyzer.load_log_text("\n".join(
+            log_line(url=f"/download/{number}", size=str(number * 100))
+            for number in range(1, 13)
+        ))
+        findings = [item for item in analyzer.detect_anomalies()
+                    if item["type"] == "Potential Data Exfiltration"]
+        self.assertEqual(len(findings), 10)
+        self.assertEqual([item["bytes"] for item in findings],
+                         [number * 100 for number in range(12, 2, -1)])
+        self.assertEqual(findings[0]["url"], "/download/12")
+
     def test_suspicious_request_findings_identify_client_ips(self):
         analyzer = NetworkLogAnalyzer()
         lines = [

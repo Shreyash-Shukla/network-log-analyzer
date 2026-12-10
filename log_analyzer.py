@@ -270,7 +270,7 @@ class NetworkLogAnalyzer:
                     })
         large_transfers = self.df[self.df["size"] >= self.exfiltration_threshold]
         if not large_transfers.empty:
-            for _, row in large_transfers.head(10).iterrows():
+            for _, row in large_transfers.nlargest(10, "size").iterrows():
                 self.anomalies.append({
                     "type": "Potential Data Exfiltration", "ip": row["ip"], "url": row["url"],
                     "bytes": int(row["size"]), "formatted": format_bytes(row["size"]),
