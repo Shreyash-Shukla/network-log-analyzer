@@ -74,6 +74,7 @@ class NetworkLogAnalyzer:
         self.malformed_lines = 0
         self.anomalies = []
         self.source_files = []
+        self.source_malformed = {}
 
     def load_log_file(self, file_path=None):
         """Load a UTF-8 access log, including gzip-compressed .gz files."""
@@ -86,6 +87,7 @@ class NetworkLogAnalyzer:
         with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
             result = self._load_lines(stream, source_file=str(path))
         self.source_files = [str(path)]
+        self.source_malformed = {str(path): self.malformed_lines}
         return result
 
     def load_log_files(self, paths):
@@ -95,20 +97,24 @@ class NetworkLogAnalyzer:
             raise ValueError("Please provide at least one log file path")
         records = []
         malformed = 0
+        source_malformed = {}
         for path in paths:
             opener = gzip.open if str(path).lower().endswith(".gz") else open
             with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
                 file_records, file_malformed = self._parse_lines(stream, str(path))
             records.extend(file_records)
             malformed += file_malformed
+            source_malformed[str(path)] = source_malformed.get(str(path), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(path) for path in paths]
+        self.source_malformed = source_malformed
         return self._set_records(records, malformed)
 
     def load_log_text(self, text):
         """Load uploaded log text without creating a temporary file."""
         result = self._load_lines(text.splitlines())
         self.source_files = []
+        self.source_malformed = {}
         return result
 
     def load_log_stream(self, lines, source_name="<stdin>"):
@@ -116,6 +122,7 @@ class NetworkLogAnalyzer:
         result = self._load_lines(lines, source_file=source_name)
         self.log_file_path = None
         self.source_files = [source_name]
+        self.source_malformed = {source_name: self.malformed_lines}
         return result
 
     def load_log_texts(self, sources):
@@ -125,12 +132,15 @@ class NetworkLogAnalyzer:
             raise ValueError("Please provide at least one log source")
         records = []
         malformed = 0
+        source_malformed = {}
         for name, text in sources:
             file_records, file_malformed = self._parse_lines(text.splitlines(), str(name))
             records.extend(file_records)
             malformed += file_malformed
+            source_malformed[str(name)] = source_malformed.get(str(name), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(name) for name, _ in sources]
+        self.source_malformed = source_malformed
         return self._set_records(records, malformed)
 
     def _load_lines(self, lines, source_file=None):
@@ -271,9 +281,20 @@ class NetworkLogAnalyzer:
             }
             for path, stats in path_counts.iterrows()
         }
+        source_counts = self.df.groupby("source_file")["size"].agg(["count", "sum"])
+        source_summaries = [
+            {
+                "source_file": name,
+                "valid_requests": int(source_counts.loc[name, "count"]) if name in source_counts.index else 0,
+                "malformed_lines": self.source_malformed.get(name, 0),
+                "total_bytes": int(source_counts.loc[name, "sum"]) if name in source_counts.index else 0,
+            }
+            for name in dict.fromkeys(self.source_files)
+        ]
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
+            "source_summaries": source_summaries,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
@@ -347,6 +368,11 @@ class NetworkLogAnalyzer:
             f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
             for path, stats in report["top_error_paths"].items()
         )
+        source_rows = "".join(
+            f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
+            f"<td>{item['malformed_lines']:,}</td><td>{format_bytes(item['total_bytes'])}</td></tr>"
+            for item in report["source_summaries"]
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -355,6 +381,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
 · Unique IPs: {report['unique_ips']:,} · Bandwidth: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
@@ -455,6 +482,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()
+        new_analyzer.source_malformed = {}
         new_analyzer.malformed_lines = 0
         new_analyzer.anomalies = []
         return new_analyzer

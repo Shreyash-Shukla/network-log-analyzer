@@ -29,7 +29,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 6)
+        self.assertEqual(len(content), 7)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
 
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
@@ -88,6 +88,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Total Requests: 2", display)
         self.assertIn("Malformed Lines: 1", display)
         self.assertIn("579 B", display)
+        self.assertIn("Input Sources", display)
+        self.assertIn("access.log.1.gz", display)
 
         status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)
         self.assertIn("Error analyzing file", status.children)

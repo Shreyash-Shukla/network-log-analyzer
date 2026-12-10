@@ -4,7 +4,7 @@ import gzip
 
 import dash
 from dash import dcc, html, Input, Output, callback
-from log_analyzer import NetworkLogAnalyzer
+from log_analyzer import NetworkLogAnalyzer, format_bytes
 import dash_bootstrap_components as dbc
 
 # Initialize the Dash app
@@ -130,6 +130,23 @@ def update_output(contents, filename):
                     ])
                 ], width=4)
             ], className="mb-4"),
+
+            dbc.Row(dbc.Col([
+                html.H4("Input Sources"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Valid requests"),
+                        html.Th("Malformed lines"), html.Th("Response bytes")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(item["source_file"]), html.Td(item["valid_requests"]),
+                            html.Td(item["malformed_lines"]),
+                            html.Td(format_bytes(item["total_bytes"]))
+                        ]) for item in report["source_summaries"]
+                    ])
+                ], className="table table-striped")
+            ]), className="mb-4"),
             
             # Visualizations
             dbc.Row([

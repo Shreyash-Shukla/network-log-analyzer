@@ -28,7 +28,7 @@ python main.py --dashboard
 ```
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
-The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Error paths exclude query strings when grouping requests.
+The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows a per-source breakdown, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options
 
@@ -65,6 +65,7 @@ analyzer.export_csv("parsed_logs.csv")
 
 # Combine rotated files; CSV rows retain source_file and line_number
 analyzer.load_log_files(["access.log", "access.log.1.gz"])
+print(analyzer.generate_traffic_report()["source_summaries"])
 
 # Fluent log filtering
 server_errors = analyzer.filter_logs(status=(500, 599))

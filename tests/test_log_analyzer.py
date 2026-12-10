@@ -113,6 +113,10 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_requests"], 2)
             self.assertEqual(report["malformed_lines"], 1)
             self.assertEqual(report["total_bytes"], 579)
+            self.assertEqual(report["source_summaries"], [
+                {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1, "total_bytes": 123},
+                {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0, "total_bytes": 456},
+            ])
             self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
             self.assertEqual(analyzer.df["source_file"].tolist(), [str(plain), str(compressed)])
             filtered = analyzer.filter_logs(ip="192.0.2.2")
@@ -130,6 +134,7 @@ class AnalyzerTests(unittest.TestCase):
                              [str(plain), str(compressed)])
             self.assertIn("source_file", csv_path.read_text(encoding="utf-8"))
             self.assertTrue(html_path.exists())
+            self.assertIn("Input Sources", html_path.read_text(encoding="utf-8"))
 
     def test_combined_in_memory_sources_preserve_names(self):
         analyzer = NetworkLogAnalyzer()
@@ -141,6 +146,11 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.df["source_file"].tolist(), ["first.log", "second.log"])
         self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
         self.assertEqual(analyzer.malformed_lines, 1)
+        filtered = analyzer.filter_logs(ip="198.51.100.2")
+        self.assertEqual(filtered.generate_traffic_report()["source_summaries"], [
+            {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0, "total_bytes": 0},
+            {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0, "total_bytes": 123},
+        ])
 
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()
