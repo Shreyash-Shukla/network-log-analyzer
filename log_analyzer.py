@@ -418,6 +418,10 @@ class NetworkLogAnalyzer:
                 "end": dates.max().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
             },
             "status_distribution": self.df["status"].value_counts().to_dict(),
+            "status_family_distribution": {
+                f"{family}xx": int((self.df["status"] // 100 == family).sum())
+                for family in range(1, 6)
+            },
             "error_rate": float(self.df["is_error"].mean()) if not self.df.empty else 0.0,
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
             "top_error_ips": top_error_ips,
@@ -501,6 +505,10 @@ class NetworkLogAnalyzer:
             f"<tr><td>{status}</td><td>{count:,}</td></tr>"
             for status, count in report["status_distribution"].items()
         )
+        family_rows = "".join(
+            f"<tr><td>{family}</td><td>{count:,}</td></tr>"
+            for family, count in report["status_family_distribution"].items()
+        )
         method_rows = "".join(
             f"<tr><td>{escape(str(method))}</td><td>{count:,}</td></tr>"
             for method, count in report["method_distribution"].items()
@@ -524,6 +532,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
+<h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th></tr>{method_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>

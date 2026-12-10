@@ -232,6 +232,10 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P(f"Malformed Lines: {report['malformed_lines']:,}"),
                             html.P(f"Unique IPs: {report['unique_ips']:,}"),
                             html.P(f"Error Rate: {report.get('error_rate', 0):.2%}"),
+                            html.P("Status Families: " + ", ".join(
+                                f"{family} {count:,}" for family, count in
+                                report["status_family_distribution"].items()
+                            )),
                             html.P(f"Likely Bot Requests: {report['bot_requests']:,} "
                                    f"({report['bot_request_rate']:.2%}); "
                                    f"Response Bytes: {format_bytes(report['bot_bytes'])}"),

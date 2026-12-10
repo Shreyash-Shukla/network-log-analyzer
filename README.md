@@ -31,7 +31,7 @@ python main.py --dashboard
 ```
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
-HTML and JSON reports include observed hourly request, error, and response-byte totals in UTC. HTML also shows status codes, HTTP methods, and the busiest URL paths, with query values excluded from path grouping.
+HTML and JSON reports include observed hourly request, error, and response-byte totals in UTC, plus HTTP status-family counts from 1xx through 5xx. HTML also shows exact status codes, HTTP methods, and the busiest URL paths, with query values excluded from path grouping.
 The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis and shows a per-source breakdown, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, status, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the current filtered analysis without writing an intermediate file on the server. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options

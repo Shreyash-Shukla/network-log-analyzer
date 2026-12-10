@@ -65,6 +65,28 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("exfiltration_threshold must be positive", result.stdout)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_status_family_counts_include_zero_families(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=101), log_line(status=201), log_line(status=302),
+            log_line(status=404), log_line(status=503), log_line(status=500),
+        ]))
+        expected = {"1xx": 1, "2xx": 1, "3xx": 1, "4xx": 1, "5xx": 2}
+        self.assertEqual(analyzer.generate_traffic_report()["status_family_distribution"], expected)
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            json_path = Path(directory) / "report.json"
+            analyzer.export_report(html_path)
+            analyzer.export_json(json_path)
+            html = html_path.read_text(encoding="utf-8")
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertIn("Status Families", html)
+        self.assertIn("<td>5xx</td><td>2</td>", html)
+        self.assertEqual(data["summary"]["status_family_distribution"], expected)
+        analyzer.load_log_text("")
+        self.assertEqual(analyzer.generate_traffic_report()["status_family_distribution"],
+                         dict.fromkeys(expected, 0))
+
     def test_combined_fields_accept_escaped_quotes_and_backslashes(self):
         referer = r'https://example.test/a\"b'
         agent = r'Agent\\Tool \"Quoted\"'
