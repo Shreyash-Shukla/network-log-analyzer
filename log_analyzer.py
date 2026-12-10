@@ -378,13 +378,18 @@ class NetworkLogAnalyzer:
             }
             for path, stats in path_counts.iterrows()
         }
-        source_counts = self.df.groupby("source_file")["size"].agg(["count", "sum"])
+        source_counts = self.df.groupby("source_file").agg(
+            requests=("status", "count"), bytes=("size", "sum"), errors=("is_error", "sum")
+        )
         source_summaries = [
             {
                 "source_file": name,
-                "valid_requests": int(source_counts.loc[name, "count"]) if name in source_counts.index else 0,
+                "valid_requests": int(source_counts.loc[name, "requests"]) if name in source_counts.index else 0,
                 "malformed_lines": self.source_malformed.get(name, 0),
-                "total_bytes": int(source_counts.loc[name, "sum"]) if name in source_counts.index else 0,
+                "total_bytes": int(source_counts.loc[name, "bytes"]) if name in source_counts.index else 0,
+                "errors": int(source_counts.loc[name, "errors"]) if name in source_counts.index else 0,
+                "error_rate": float(source_counts.loc[name, "errors"] / source_counts.loc[name, "requests"])
+                if name in source_counts.index else 0.0,
             }
             for name in dict.fromkeys(self.source_files)
         ]
@@ -503,7 +508,8 @@ class NetworkLogAnalyzer:
         )
         source_rows = "".join(
             f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
-            f"<td>{item['malformed_lines']:,}</td><td>{format_bytes(item['total_bytes'])}</td></tr>"
+            f"<td>{item['malformed_lines']:,}</td><td>{item['errors']:,}</td>"
+            f"<td>{item['error_rate']:.2%}</td><td>{format_bytes(item['total_bytes'])}</td></tr>"
             for item in report["source_summaries"]
         )
         hourly_rows = "".join(
@@ -543,7 +549,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>

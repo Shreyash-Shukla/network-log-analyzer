@@ -290,12 +290,14 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("Source"), html.Th("Valid requests"),
-                        html.Th("Malformed lines"), html.Th("Response bytes")
+                        html.Th("Malformed lines"), html.Th("Errors"),
+                        html.Th("Error rate"), html.Th("Response bytes")
                     ])),
                     html.Tbody([
                         html.Tr([
                             html.Td(item["source_file"]), html.Td(item["valid_requests"]),
-                            html.Td(item["malformed_lines"]),
+                            html.Td(item["malformed_lines"]), html.Td(item["errors"]),
+                            html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(format_bytes(item["total_bytes"]))
                         ]) for item in report["source_summaries"]
                     ])
