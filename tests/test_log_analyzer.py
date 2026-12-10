@@ -298,9 +298,13 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_bytes"], 579)
             self.assertEqual(report["source_summaries"], [
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
-                 "total_bytes": 123, "errors": 0, "error_rate": 0.0},
+                 "total_bytes": 123, "errors": 0, "error_rate": 0.0,
+                 "known_size_responses": 1, "unknown_size_responses": 0,
+                 "response_size_coverage": 1.0},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
-                 "total_bytes": 456, "errors": 1, "error_rate": 1.0},
+                 "total_bytes": 456, "errors": 1, "error_rate": 1.0,
+                 "known_size_responses": 1, "unknown_size_responses": 0,
+                 "response_size_coverage": 1.0},
             ])
             self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
             self.assertEqual(analyzer.df["source_file"].tolist(), [str(plain), str(compressed)])
@@ -350,9 +354,13 @@ class AnalyzerTests(unittest.TestCase):
         filtered = analyzer.filter_logs(ip="198.51.100.2")
         self.assertEqual(filtered.generate_traffic_report()["source_summaries"], [
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
-             "total_bytes": 0, "errors": 0, "error_rate": 0.0},
+             "total_bytes": 0, "errors": 0, "error_rate": 0.0,
+             "known_size_responses": 0, "unknown_size_responses": 0,
+             "response_size_coverage": 0.0},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
-             "total_bytes": 123, "errors": 0, "error_rate": 0.0},
+             "total_bytes": 123, "errors": 0, "error_rate": 0.0,
+             "known_size_responses": 1, "unknown_size_responses": 0,
+             "response_size_coverage": 1.0},
         ])
 
     def test_source_filter_selects_one_input_in_api_and_cli(self):
@@ -375,6 +383,22 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_requests"], 1)
             self.assertEqual(report["source_summaries"][1]["valid_requests"], 1)
             self.assertEqual(report["source_summaries"][0]["valid_requests"], 0)
+
+    def test_source_size_coverage_distinguishes_unknown_responses(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("mixed.log", "\n".join([log_line(size="-"), log_line(size="0")])),
+            ("known.log", log_line(size="100")),
+        ])
+        sources = analyzer.generate_traffic_report()["source_summaries"]
+        self.assertEqual(sources[0]["known_size_responses"], 1)
+        self.assertEqual(sources[0]["unknown_size_responses"], 1)
+        self.assertEqual(sources[0]["response_size_coverage"], 0.5)
+        self.assertEqual(sources[1]["response_size_coverage"], 1.0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("Size coverage", path.read_text(encoding="utf-8"))
 
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()

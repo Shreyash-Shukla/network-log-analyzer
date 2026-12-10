@@ -90,6 +90,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Requests with Query Parameters: 1 (50.00%)",
                       self.visible_text(content))
 
+    def test_dashboard_shows_source_size_coverage(self):
+        data = "\n".join([log_line(size="-"), log_line(size="100")])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "mixed.log")
+        display = self.visible_text(content)
+        self.assertIn("Unknown sizes", display)
+        self.assertIn("Size coverage", display)
+        self.assertIn("50.00%", display)
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)

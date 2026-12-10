@@ -317,13 +317,16 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Thead(html.Tr([
                         html.Th("Source"), html.Th("Valid requests"),
                         html.Th("Malformed lines"), html.Th("Errors"),
-                        html.Th("Error rate"), html.Th("Response bytes")
+                        html.Th("Error rate"), html.Th("Unknown sizes"),
+                        html.Th("Size coverage"), html.Th("Response bytes")
                     ])),
                     html.Tbody([
                         html.Tr([
                             html.Td(item["source_file"]), html.Td(item["valid_requests"]),
                             html.Td(item["malformed_lines"]), html.Td(item["errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
+                            html.Td(item["unknown_size_responses"]),
+                            html.Td(f'{item["response_size_coverage"]:.2%}'),
                             html.Td(format_bytes(item["total_bytes"]))
                         ]) for item in report["source_summaries"]
                     ])
