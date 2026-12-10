@@ -22,6 +22,7 @@ python main.py access.log --filter-status 500 --json server_errors.json
 python main.py access.log.gz --json compressed_report.json
 python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
 python main.py "access.log*" --no-html --json rotated_report.json
+python main.py access.log access.log.1.gz --filter-source access.log.1.gz --no-html --json rotated_only.json
 python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-02T00:00:00Z --errors-only
 python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
@@ -46,6 +47,7 @@ The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis, up 
 - `--json`: Export structured analysis results to JSON (e.g. `--json report.json`), or use `--json -` for standard output. Progress messages go to standard error in that mode.
 - `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`).
 - `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`).
+- `--filter-source`: Keep requests from an exact input source path after loading multiple files.
 
 - `--threshold`: High frequency IP request threshold (default: 100).
 - `--auth-threshold`: Failed authentication attempt threshold for brute-force detection.

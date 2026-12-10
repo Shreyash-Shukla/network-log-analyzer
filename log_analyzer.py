@@ -628,7 +628,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             return safe_rows.to_csv(index=False)
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
-                    start_date=None, end_date=None, is_error=None, is_bot=None):
+                    start_date=None, end_date=None, is_error=None, is_bot=None,
+                    source_file=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -637,6 +638,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] == str(ip)]
+
+        if source_file is not None:
+            filtered_df = filtered_df[filtered_df["source_file"] == str(source_file)]
 
         if status is not None:
             if isinstance(status, tuple) and len(status) == 2 and isinstance(status[0], int) and isinstance(status[1], int):

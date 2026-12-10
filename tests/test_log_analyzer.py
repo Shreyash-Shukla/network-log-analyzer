@@ -323,6 +323,27 @@ class AnalyzerTests(unittest.TestCase):
              "total_bytes": 123, "errors": 0, "error_rate": 0.0},
         ])
 
+    def test_source_filter_selects_one_input_in_api_and_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.log"
+            second = Path(directory) / "second.log"
+            first.write_text(log_line(status=200), encoding="utf-8")
+            second.write_text(log_line(status=503), encoding="utf-8")
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([first, second])
+            selected = analyzer.filter_logs(source_file=second)
+            self.assertEqual(selected.generate_traffic_report()["status_distribution"], {503: 1})
+            self.assertEqual(len(analyzer.df), 2)
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(first), str(second),
+                "--filter-source", str(second), "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)["summary"]
+            self.assertEqual(report["total_requests"], 1)
+            self.assertEqual(report["source_summaries"][1]["valid_requests"], 1)
+            self.assertEqual(report["source_summaries"][0]["valid_requests"], 0)
+
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
