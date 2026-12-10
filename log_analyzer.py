@@ -353,12 +353,18 @@ class NetworkLogAnalyzer:
             for ip, count in error_counts.items()
         }
         paths = self.df.assign(path=self.df["url"].map(request_path))
-        busiest_paths = paths.groupby("path").agg(
+        path_totals = paths.groupby("path").agg(
             requests=("status", "count"), bytes=("size", "sum"),
-        ).sort_values(["requests", "bytes"], ascending=False).head(10)
+        )
+        busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
         top_paths = {
             path: {"requests": int(stats["requests"]), "bytes": int(stats["bytes"])}
             for path, stats in busiest_paths.iterrows()
+        }
+        bandwidth_paths = path_totals.sort_values(["bytes", "requests"], ascending=False).head(10)
+        top_bandwidth_paths = {
+            path: {"bytes": int(stats["bytes"]), "requests": int(stats["requests"])}
+            for path, stats in bandwidth_paths.iterrows()
         }
         path_counts = paths.groupby("path")["is_error"].agg(["sum", "count"])
         path_counts = path_counts[path_counts["sum"] > 0].sort_values(
@@ -430,6 +436,7 @@ class NetworkLogAnalyzer:
             "top_urls": self.df["url"].value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
+            "top_bandwidth_paths": top_bandwidth_paths,
             "method_distribution": self.df["method"].value_counts().to_dict(),
         }
 
@@ -475,6 +482,11 @@ class NetworkLogAnalyzer:
         bw_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(bw)}</td></tr>"
             for ip, bw in report.get("top_bandwidth_ips", {}).items()
+        )
+        bw_path_rows = "".join(
+            f"<tr><td>{escape(str(path))}</td><td>{format_bytes(stats['bytes'])}</td>"
+            f"<td>{stats['requests']:,}</td></tr>"
+            for path, stats in report["top_bandwidth_paths"].items()
         )
         error_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{stats['errors']:,}</td>"
@@ -540,6 +552,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_path_rows}</table>
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
+<h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th></tr>{bw_path_rows}</table>
 </body></html>"""
         Path(filename).write_text(content, encoding="utf-8")
         return filename

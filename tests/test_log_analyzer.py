@@ -376,6 +376,28 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top Bandwidth Consumers", content)
         self.assertIn("3.42 KiB", content)
 
+    def test_bandwidth_paths_combine_query_variants(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", size="1000"),
+            log_line(url="/api?token=two", size="2000"),
+            log_line(url="/other", size="2500"),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_bandwidth_paths"]
+        self.assertEqual(list(paths)[:2], ["/api", "/other"])
+        self.assertEqual(paths["/api"], {"bytes": 3000, "requests": 2})
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            json_path = Path(directory) / "report.json"
+            analyzer.export_report(html_path)
+            analyzer.export_json(json_path)
+            html = html_path.read_text(encoding="utf-8")
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertIn("Top Bandwidth Paths", html)
+        self.assertIn("<td>/api</td><td>2.93 KiB</td><td>2</td>", html)
+        self.assertNotIn("token=one", html)
+        self.assertEqual(data["summary"]["top_bandwidth_paths"]["/api"]["bytes"], 3000)
+
     def test_top_error_ips_include_denominators_and_escaped_html(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

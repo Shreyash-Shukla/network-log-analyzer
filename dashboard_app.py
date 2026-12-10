@@ -346,24 +346,42 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 ], width=6)
             ], className="mb-4"),
 
-            dbc.Row(dbc.Col([
-                html.H4("Top Error Paths"),
-                html.Table([
-                    html.Thead(html.Tr([
-                        html.Th("URL path"), html.Th("Errors"),
-                        html.Th("Requests"), html.Th("Error rate")
-                    ])),
-                    html.Tbody([
-                        html.Tr([
-                            html.Td(path), html.Td(stats["errors"]),
-                            html.Td(stats["requests"]),
-                            html.Td(f'{stats["error_rate"]:.2%}')
+            dbc.Row([
+                dbc.Col([
+                    html.H4("Top Error Paths"),
+                    html.Table([
+                        html.Thead(html.Tr([
+                            html.Th("URL path"), html.Th("Errors"),
+                            html.Th("Requests"), html.Th("Error rate")
+                        ])),
+                        html.Tbody([
+                            html.Tr([
+                                html.Td(path), html.Td(stats["errors"]),
+                                html.Td(stats["requests"]),
+                                html.Td(f'{stats["error_rate"]:.2%}')
+                            ])
+                            for path, stats in report["top_error_paths"].items()
                         ])
-                        for path, stats in report["top_error_paths"].items()
-                    ])
-                ], className="table table-striped") if report["top_error_paths"]
-                else html.P("No HTTP errors found.")
-            ]), className="mb-4"),
+                    ], className="table table-striped") if report["top_error_paths"]
+                    else html.P("No HTTP errors found.")
+                ], width=6),
+                dbc.Col([
+                    html.H4("Top Bandwidth Paths"),
+                    html.Table([
+                        html.Thead(html.Tr([
+                            html.Th("URL path"), html.Th("Response bytes"),
+                            html.Th("Requests")
+                        ])),
+                        html.Tbody([
+                            html.Tr([
+                                html.Td(path), html.Td(format_bytes(stats["bytes"])),
+                                html.Td(stats["requests"])
+                            ]) for path, stats in report["top_bandwidth_paths"].items()
+                        ])
+                    ], className="table table-striped") if report["top_bandwidth_paths"]
+                    else html.P("No measured response bytes.")
+                ], width=6)
+            ], className="mb-4"),
 
             dbc.Row(dbc.Col([
                 html.H4("Anomaly Details"),

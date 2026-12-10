@@ -76,6 +76,7 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Error Paths", display)
+        self.assertIn("Top Bandwidth Paths", display)
         self.assertIn("/checkout", display)
         self.assertNotIn("cart=one", display)
 
