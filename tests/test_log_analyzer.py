@@ -35,6 +35,10 @@ class AnalyzerTests(unittest.TestCase):
         report = analyzer.generate_traffic_report()
         self.assertEqual(report["total_requests"], 2)
         self.assertEqual(report["malformed_lines"], 2)
+        self.assertEqual(report["malformed_samples"], [
+            {"source_file": None, "line_number": 3, "reason": "Invalid log format"},
+            {"source_file": None, "line_number": 4, "reason": "Invalid timestamp"},
+        ])
         self.assertEqual(report["status_distribution"], {200: 1, 404: 1})
         self.assertEqual(report["error_rate"], 0.5)
         self.assertEqual(report["date_range"]["start"], "2000-10-10 20:55:36 UTC")
@@ -157,6 +161,9 @@ class AnalyzerTests(unittest.TestCase):
             report = analyzer.generate_traffic_report()
             self.assertEqual(report["total_requests"], 2)
             self.assertEqual(report["malformed_lines"], 1)
+            self.assertEqual(report["malformed_samples"], [
+                {"source_file": str(plain), "line_number": 2, "reason": "Invalid log format"},
+            ])
             self.assertEqual(report["total_bytes"], 579)
             self.assertEqual(report["source_summaries"], [
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1, "total_bytes": 123},
@@ -180,6 +187,20 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("source_file", csv_path.read_text(encoding="utf-8"))
             self.assertTrue(html_path.exists())
             self.assertIn("Input Sources", html_path.read_text(encoding="utf-8"))
+
+    def test_malformed_locations_are_bounded_without_raw_content(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join(f"bad-secret-{index}" for index in range(25)))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["malformed_lines"], 25)
+        self.assertEqual(len(report["malformed_samples"]), 20)
+        self.assertEqual(report["malformed_samples"][-1]["line_number"], 20)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Malformed Line Locations", html)
+        self.assertNotIn("bad-secret", html)
 
     def test_combined_in_memory_sources_preserve_names(self):
         analyzer = NetworkLogAnalyzer()

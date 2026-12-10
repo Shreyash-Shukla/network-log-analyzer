@@ -107,6 +107,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("579 B", display)
         self.assertIn("Input Sources", display)
         self.assertIn("access.log.1.gz", display)
+        self.assertIn("Malformed Line Locations", display)
+        self.assertIn("Invalid log format", display)
 
         status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)
         self.assertIn("Error analyzing file", status.children)

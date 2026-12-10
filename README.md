@@ -84,7 +84,7 @@ print(f"Server errors: {server_errors.generate_traffic_report()['total_requests'
 
 ## Input and Detection
 
-The parser accepts Apache/Nginx Common and Combined Log Format lines, including escaped quotes and backslashes in combined-log referer and user-agent fields, with a numeric response size or `-` and an HTTP status from 100 to 599. Plain UTF-8 and gzip-compressed (`.gz`) files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Times in reports are converted to UTC. Empty files produce a zero count report.
+The parser accepts Apache/Nginx Common and Combined Log Format lines, including escaped quotes and backslashes in combined-log referer and user-agent fields, with a numeric response size or `-` and an HTTP status from 100 to 599. Plain UTF-8 and gzip-compressed (`.gz`) files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Reports show the source, line number, and reason for the first 20 malformed nonempty lines, without retaining their raw contents. Times in reports are converted to UTC. Empty files produce a zero count report.
 
 Detection flags:
 

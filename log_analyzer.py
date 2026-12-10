@@ -32,6 +32,7 @@ SUSPICIOUS_PATTERNS = {
         re.I
     ),
 }
+MAX_MALFORMED_SAMPLES = 20
 
 
 def format_bytes(num_bytes):
@@ -84,6 +85,7 @@ class NetworkLogAnalyzer:
         self.exfiltration_threshold = exfiltration_threshold
         self.df = None
         self.malformed_lines = 0
+        self.malformed_samples = []
         self.anomalies = []
         self.source_files = []
         self.source_malformed = {}
@@ -109,18 +111,20 @@ class NetworkLogAnalyzer:
             raise ValueError("Please provide at least one log file path")
         records = []
         malformed = 0
+        malformed_samples = []
         source_malformed = {}
         for path in paths:
             opener = gzip.open if str(path).lower().endswith(".gz") else open
             with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
-                file_records, file_malformed = self._parse_lines(stream, str(path))
+                file_records, file_malformed, file_samples = self._parse_lines(stream, str(path))
             records.extend(file_records)
             malformed += file_malformed
+            malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
             source_malformed[str(path)] = source_malformed.get(str(path), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(path) for path in paths]
         self.source_malformed = source_malformed
-        return self._set_records(records, malformed)
+        return self._set_records(records, malformed, malformed_samples)
 
     def load_log_text(self, text):
         """Load uploaded log text without creating a temporary file."""
@@ -144,31 +148,40 @@ class NetworkLogAnalyzer:
             raise ValueError("Please provide at least one log source")
         records = []
         malformed = 0
+        malformed_samples = []
         source_malformed = {}
         for name, text in sources:
-            file_records, file_malformed = self._parse_lines(text.splitlines(), str(name))
+            file_records, file_malformed, file_samples = self._parse_lines(text.splitlines(), str(name))
             records.extend(file_records)
             malformed += file_malformed
+            malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
             source_malformed[str(name)] = source_malformed.get(str(name), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(name) for name, _ in sources]
         self.source_malformed = source_malformed
-        return self._set_records(records, malformed)
+        return self._set_records(records, malformed, malformed_samples)
 
     def _load_lines(self, lines, source_file=None):
-        records, malformed = self._parse_lines(lines, source_file)
-        return self._set_records(records, malformed)
+        records, malformed, samples = self._parse_lines(lines, source_file)
+        return self._set_records(records, malformed, samples)
 
     def _parse_lines(self, lines, source_file):
         records = []
         malformed = 0
+        samples = []
+        def skip(line_number, reason):
+            nonlocal malformed
+            malformed += 1
+            if len(samples) < MAX_MALFORMED_SAMPLES:
+                samples.append({"source_file": source_file, "line_number": line_number,
+                                "reason": reason})
         for line_number, line in enumerate(lines, 1):
             line = line.strip()
             if not line:
                 continue
             match = LOG_PATTERN.fullmatch(line)
             if not match:
-                malformed += 1
+                skip(line_number, "Invalid log format")
                 continue
             record = match.groupdict()
             try:
@@ -176,23 +189,24 @@ class NetworkLogAnalyzer:
                     record["timestamp"], "%d/%b/%Y:%H:%M:%S %z"
                 ).astimezone(timezone.utc)
             except ValueError:
-                malformed += 1
+                skip(line_number, "Invalid timestamp")
                 continue
             record["line_number"] = line_number
             record["source_file"] = source_file
             record["status"] = int(record["status"])
             if not 100 <= record["status"] <= 599:
-                malformed += 1
+                skip(line_number, "Invalid HTTP status")
                 continue
             record["size"] = 0 if record["size"] == "-" else int(record["size"])
             record["referer"] = re.sub(r'\\(["\\])', r'\1', record["referer"] or "-")
             record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
             records.append(record)
 
-        return records, malformed
+        return records, malformed, samples
 
-    def _set_records(self, records, malformed):
+    def _set_records(self, records, malformed, samples):
         self.malformed_lines = malformed
+        self.malformed_samples = samples
         self.anomalies = []
         self.df = pd.DataFrame.from_records(records, columns=[
             "line_number", "ip", "timestamp", "datetime", "method", "url",
@@ -337,6 +351,7 @@ class NetworkLogAnalyzer:
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
+            "malformed_samples": self.malformed_samples,
             "source_summaries": source_summaries,
             "hourly_traffic": hourly_traffic,
             "unique_ips": self.df["ip"].nunique(),
@@ -426,6 +441,11 @@ class NetworkLogAnalyzer:
             f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
             for item in report["hourly_traffic"]
         )
+        malformed_rows = "".join(
+            f"<tr><td>{escape(item['source_file'] or '<memory>')}</td>"
+            f"<td>{item['line_number']:,}</td><td>{escape(item['reason'])}</td></tr>"
+            for item in report["malformed_samples"]
+        )
         status_rows = "".join(
             f"<tr><td>{status}</td><td>{count:,}</td></tr>"
             for status, count in report["status_distribution"].items()
@@ -449,6 +469,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th></tr>{method_rows}</table>
@@ -577,6 +598,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         new_analyzer.source_files = self.source_files.copy()
         new_analyzer.source_malformed = {}
         new_analyzer.malformed_lines = 0
+        new_analyzer.malformed_samples = []
         new_analyzer.anomalies = []
         return new_analyzer
 

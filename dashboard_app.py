@@ -247,7 +247,20 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(format_bytes(item["total_bytes"]))
                         ]) for item in report["source_summaries"]
                     ])
-                ], className="table table-striped")
+                ], className="table table-striped"),
+                html.H5("Malformed Line Locations"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Line"), html.Th("Reason")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(item["source_file"] or "<memory>"),
+                            html.Td(item["line_number"]), html.Td(item["reason"])
+                        ]) for item in report["malformed_samples"]
+                    ])
+                ], className="table table-striped") if report["malformed_samples"]
+                else html.P("No malformed lines found.")
             ]), className="mb-4"),
             
             # Visualizations
