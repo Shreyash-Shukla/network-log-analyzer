@@ -60,6 +60,30 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["malformed_lines"], 0)
         self.assertEqual(analyzer.detect_anomalies(), [])
         self.assertEqual(analyzer.create_visualizations(), {})
+        self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], [])
+
+    def test_hourly_traffic_counts_requests_errors_and_bytes(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="100"),
+            log_line(status=404, size="200"),
+            log_line(status=500, size="300").replace("13:55:36", "14:00:00"),
+        ]))
+        expected = [
+            {"hour_start_utc": "2000-10-10T20:00:00Z", "requests": 2, "errors": 1, "bytes": 300},
+            {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1, "errors": 1, "bytes": 300},
+        ]
+        self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], expected)
+        with tempfile.TemporaryDirectory() as directory:
+            html_path = Path(directory) / "report.html"
+            json_path = Path(directory) / "report.json"
+            analyzer.export_report(html_path)
+            analyzer.export_json(json_path)
+            html = html_path.read_text(encoding="utf-8")
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertIn("Hourly Traffic (UTC)", html)
+        self.assertIn("2000-10-10T21:00:00Z", html)
+        self.assertEqual(data["summary"]["hourly_traffic"], expected)
 
     def test_encoded_attacks_and_frequency(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)

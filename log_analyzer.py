@@ -291,10 +291,24 @@ class NetworkLogAnalyzer:
             }
             for name in dict.fromkeys(self.source_files)
         ]
+        hourly = self.df.groupby(self.df["datetime"].dt.floor("h")).agg(
+            requests=("status", "count"), errors=("is_error", "sum"),
+            bytes=("size", "sum"),
+        )
+        hourly_traffic = [
+            {
+                "hour_start_utc": hour.isoformat().replace("+00:00", "Z"),
+                "requests": int(row["requests"]),
+                "errors": int(row["errors"]),
+                "bytes": int(row["bytes"]),
+            }
+            for hour, row in hourly.iterrows()
+        ]
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
             "source_summaries": source_summaries,
+            "hourly_traffic": hourly_traffic,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
@@ -373,6 +387,11 @@ class NetworkLogAnalyzer:
             f"<td>{item['malformed_lines']:,}</td><td>{format_bytes(item['total_bytes'])}</td></tr>"
             for item in report["source_summaries"]
         )
+        hourly_rows = "".join(
+            f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
+            f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
+            for item in report["hourly_traffic"]
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -382,6 +401,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 · Unique IPs: {report['unique_ips']:,} · Bandwidth: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
