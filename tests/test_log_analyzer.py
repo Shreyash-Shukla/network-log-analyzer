@@ -1189,6 +1189,17 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["summary"]["total_requests"], 2)
             self.assertEqual(set(report["metadata"]["source_files"]),
                              {str(current), str(older)})
+            broad = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(root / "**"),
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(broad.returncode, 0, broad.stderr)
+            self.assertEqual(json.loads(broad.stdout)["summary"]["total_requests"], 2)
+            directory_input = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(nested), "--no-html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(directory_input.returncode, 0)
+            self.assertIn("log input is a directory", directory_input.stdout)
 
     def test_cli_streams_clean_json_to_standard_output(self):
         with tempfile.TemporaryDirectory() as directory:

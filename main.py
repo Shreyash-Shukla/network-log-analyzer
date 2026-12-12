@@ -94,11 +94,14 @@ def main():
             paths = []
             for source in args.log_file:
                 if glob.has_magic(source):
-                    matches = sorted(glob.glob(source, recursive=True))
+                    matches = sorted(path for path in glob.glob(source, recursive=True)
+                                     if os.path.isfile(path))
                     if not matches:
                         raise ValueError(f"no log files match pattern: {source}")
                     paths.extend(matches)
                 else:
+                    if os.path.isdir(source):
+                        raise ValueError(f"log input is a directory: {source}")
                     paths.append(source)
             unique_paths = []
             seen_paths = set()
