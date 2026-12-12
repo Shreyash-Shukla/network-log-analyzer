@@ -30,6 +30,28 @@ class DashboardTests(unittest.TestCase):
                        if "upload-status.children" in item["output"])
         self.assertEqual([item["id"] for item in refresh["inputs"]],
                          ["upload-data", "upload-data", "apply-filters"])
+        self.assertIn("applied-filters.data", refresh["output"])
+
+    def test_downloads_use_last_applied_filters(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", url="/.env", status=404),
+            log_line(ip="198.51.100.2", url="/home", status=200),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1,
+                                               "192.0.2.1", None, None, False)
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        json_data = download_json_report(1, upload, "access.log", "198.51.100.2",
+                                         None, None, False, applied_filters=applied)
+        csv_data = download_csv_rows(1, upload, "access.log", "198.51.100.2",
+                                     None, None, False, applied_filters=applied)
+        anomaly_data = download_anomalies_csv(1, upload, "access.log", "198.51.100.2",
+                                               None, None, False, applied_filters=applied)
+        self.assertEqual(json.loads(json_data["content"])["summary"]["top_ips"],
+                         {"192.0.2.1": 1})
+        self.assertEqual([row["ip"] for row in csv.DictReader(StringIO(csv_data["content"]))],
+                         ["192.0.2.1"])
+        self.assertIn("Sensitive file probing", anomaly_data["content"])
 
     @staticmethod
     def visible_text(component):
@@ -222,7 +244,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, content = refresh_dashboard(upload, "access.log", 1,
+        status, content, _ = refresh_dashboard(upload, "access.log", 1,
                                             "192.0.2.1", 404, "get", True)
         self.assertIn("Showing 1 of 3 valid requests", status.children)
         display = self.visible_text(content)
@@ -242,7 +264,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, _ = refresh_dashboard(upload, "access.log", None,
+        status, _, _ = refresh_dashboard(upload, "access.log", None,
                                       "192.0.2.1", 404, "GET", True)
         download = download_json_report(1, upload, "access.log", "192.0.2.1", 404, "GET", True)
         report = json.loads(download["content"])
@@ -309,7 +331,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, _ = refresh_dashboard(upload, "access.log", None,
+        status, _, _ = refresh_dashboard(upload, "access.log", None,
                                       "=1+1", 404, "GET", True)
         download = download_csv_rows(1, upload, "access.log", "=1+1", 404, "GET", True)
         rows = list(csv.DictReader(StringIO(download["content"])))
@@ -385,7 +407,7 @@ class DashboardTests(unittest.TestCase):
             log_line(ip="198.51.100.2", url="/normal", status=200),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
-        status, _ = refresh_dashboard(upload, "access.log", None,
+        status, _, _ = refresh_dashboard(upload, "access.log", None,
                                       "=1+1", None, None, False)
         download = download_anomalies_csv(1, upload, "access.log", "=1+1",
                                           None, None, False)

@@ -13,6 +13,8 @@ import dash_bootstrap_components as dbc
 
 # Initialize the Dash app
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date",
+               "url_text", "bot_only", "status_end", "source_file", "path", "protocol")
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -76,7 +78,8 @@ app.layout = dbc.Container([
                                color='secondary', className='mt-3 ms-2'),
                     dcc.Download(id='download-json'),
                     dcc.Download(id='download-csv'),
-                    dcc.Download(id='download-anomalies')
+                    dcc.Download(id='download-anomalies'),
+                    dcc.Store(id='applied-filters')
                 ])
             ])
         ], width=12)
@@ -91,7 +94,8 @@ app.layout = dbc.Container([
 
 @callback(
     [Output('upload-status', 'children'),
-     Output('analysis-content', 'children')],
+     Output('analysis-content', 'children'),
+     Output('applied-filters', 'data')],
     [Input('upload-data', 'contents'),
      Input('upload-data', 'filename'),
      Input('apply-filters', 'n_clicks')],
@@ -106,9 +110,16 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
                       url_text=None, bot_only=False, status_end=None, source_file=None,
                       path=None, protocol=None):
-    return update_output(contents, filename, ip, status, method, errors_only,
-                         start_date, end_date, url_text, bot_only, status_end, source_file,
-                         path, protocol)
+    values = (ip, status, method, errors_only, start_date, end_date, url_text,
+              bot_only, status_end, source_file, path, protocol)
+    upload_status, analysis_content = update_output(contents, filename, *values)
+    return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
+
+
+def applied_filter_args(applied_filters, current_values):
+    if applied_filters is None:
+        return current_values
+    return tuple(applied_filters.get(key) for key in FILTER_KEYS)
 
 
 @callback(
@@ -120,17 +131,20 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
      State('filter-start', 'value'), State('filter-end', 'value'),
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
-     State('filter-path', 'value'), State('filter-protocol', 'value')],
+     State('filter-path', 'value'), State('filter-protocol', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_json_report(clicks, contents, filename, ip, status, method, errors_only,
                          start_date=None, end_date=None, url_text=None, bot_only=False,
-                         status_end=None, source_file=None, path=None, protocol=None):
+                         status_end=None, source_file=None, path=None, protocol=None,
+                         applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
-                                     start_date, end_date, url_text, bot_only, status_end,
-                                     source_file, path, protocol)
+    values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
+                                start_date, end_date, url_text, bot_only, status_end,
+                                source_file, path, protocol))
+    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
 
@@ -143,17 +157,20 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('filter-start', 'value'), State('filter-end', 'value'),
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
-     State('filter-path', 'value'), State('filter-protocol', 'value')],
+     State('filter-path', 'value'), State('filter-protocol', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_csv_rows(clicks, contents, filename, ip, status, method, errors_only,
                       start_date=None, end_date=None, url_text=None, bot_only=False,
-                      status_end=None, source_file=None, path=None, protocol=None):
+                      status_end=None, source_file=None, path=None, protocol=None,
+                      applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
-                                     start_date, end_date, url_text, bot_only, status_end,
-                                     source_file, path, protocol)
+    values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
+                                start_date, end_date, url_text, bot_only, status_end,
+                                source_file, path, protocol))
+    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
 
@@ -166,17 +183,20 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
      State('filter-start', 'value'), State('filter-end', 'value'),
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
-     State('filter-path', 'value'), State('filter-protocol', 'value')],
+     State('filter-path', 'value'), State('filter-protocol', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_anomalies_csv(clicks, contents, filename, ip, status, method, errors_only,
                            start_date=None, end_date=None, url_text=None, bot_only=False,
-                           status_end=None, source_file=None, path=None, protocol=None):
+                           status_end=None, source_file=None, path=None, protocol=None,
+                           applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
-                                     start_date, end_date, url_text, bot_only, status_end,
-                                     source_file, path, protocol)
+    values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
+                                start_date, end_date, url_text, bot_only, status_end,
+                                source_file, path, protocol))
+    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
 
