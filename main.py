@@ -7,6 +7,7 @@ Usage: python main.py [log_file_path]
 import sys
 import argparse
 import glob
+import os
 from log_analyzer import NetworkLogAnalyzer
 
 def main():
@@ -90,6 +91,14 @@ def main():
                     paths.extend(matches)
                 else:
                     paths.append(source)
+            unique_paths = []
+            seen_paths = set()
+            for path in paths:
+                resolved = os.path.normcase(os.path.realpath(path))
+                if resolved not in seen_paths:
+                    seen_paths.add(resolved)
+                    unique_paths.append(path)
+            paths = unique_paths
             if len(paths) == 1:
                 analyzer.load_log_file(paths[0])
             else:

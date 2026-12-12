@@ -962,6 +962,15 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(data["summary"]["total_requests"], 2)
             self.assertEqual(data["metadata"]["source_files"],
                              [str(root / "access.log"), str(root / "access.log.1.gz")])
+            overlapping = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(root / "access.log"),
+                str(root / "access.log*"), "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(overlapping.returncode, 0, overlapping.stderr)
+            overlap_data = json.loads(overlapping.stdout)
+            self.assertEqual(overlap_data["summary"]["total_requests"], 2)
+            self.assertEqual(overlap_data["metadata"]["source_files"],
+                             [str(root / "access.log"), str(root / "access.log.1.gz")])
             missing = subprocess.run([
                 sys.executable, str(REPO_ROOT / "main.py"), str(root / "missing*"),
                 "--no-html",
