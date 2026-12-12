@@ -53,6 +53,19 @@ class DashboardTests(unittest.TestCase):
                          ["192.0.2.1"])
         self.assertIn("Sensitive file probing", anomaly_data["content"])
 
+    def test_invalid_dashboard_analysis_suppresses_downloads(self):
+        upload = "data:text/plain;base64," + base64.b64encode(log_line().encode()).decode()
+        status, _ = update_output(upload, "access.log", start_date="not-a-date")
+        self.assertIn("Error analyzing file", status.children)
+        invalid_filters = {"start_date": "not-a-date"}
+        for download in (download_json_report, download_csv_rows, download_anomalies_csv):
+            with self.assertRaises(PreventUpdate):
+                download(1, upload, "access.log", None, None, None, False,
+                         applied_filters=invalid_filters)
+        with self.assertRaises(PreventUpdate):
+            download_json_report(1, "data:text/plain;base64,invalid", "bad.log",
+                                 None, None, None, False)
+
     @staticmethod
     def visible_text(component):
         if isinstance(component, (list, tuple)):

@@ -3,6 +3,7 @@ import binascii
 import bz2
 import gzip
 import lzma
+import re
 from io import BytesIO
 
 import dash
@@ -122,6 +123,15 @@ def applied_filter_args(applied_filters, current_values):
     return tuple(applied_filters.get(key) for key in FILTER_KEYS)
 
 
+def analyze_for_download(contents, filename, values):
+    try:
+        analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
+        return analyzer
+    except (ValueError, TypeError, UnicodeError, binascii.Error, OSError,
+            EOFError, lzma.LZMAError, re.error) as exc:
+        raise PreventUpdate from exc
+
+
 @callback(
     Output('download-json', 'data'),
     Input('download-json-button', 'n_clicks'),
@@ -144,7 +154,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
                                 source_file, path, protocol))
-    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
+    analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
 
@@ -170,7 +180,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
                                 source_file, path, protocol))
-    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
+    analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
 
@@ -196,7 +206,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
                                 source_file, path, protocol))
-    analyzer, _, _, _ = analyze_uploads(contents, filename, *values)
+    analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
 
