@@ -463,6 +463,16 @@ class NetworkLogAnalyzer:
             for hour, row in hourly.iterrows()
         ]
         peak_hour = max(hourly_traffic, key=lambda item: item["requests"]) if hourly_traffic else None
+        daily = self.df.groupby(self.df["datetime"].dt.floor("D")).agg(
+            requests=("status", "count"), errors=("is_error", "sum"),
+            bytes=("size", "sum"),
+        )
+        daily_traffic = [
+            {"date_utc": day.date().isoformat(), "requests": int(row["requests"]),
+             "errors": int(row["errors"]), "bytes": int(row["bytes"])}
+            for day, row in daily.iterrows()
+        ]
+        peak_day = max(daily_traffic, key=lambda item: item["requests"]) if daily_traffic else None
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
@@ -475,6 +485,8 @@ class NetworkLogAnalyzer:
             "source_summaries": source_summaries,
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
+            "daily_traffic": daily_traffic,
+            "peak_day": peak_day,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
@@ -587,6 +599,11 @@ class NetworkLogAnalyzer:
             f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
             for item in report["hourly_traffic"]
         )
+        daily_rows = "".join(
+            f"<tr><td>{item['date_utc']}</td><td>{item['requests']:,}</td>"
+            f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
+            for item in report["daily_traffic"]
+        )
         malformed_rows = "".join(
             f"<tr><td>{escape(item['source_file'] or '<memory>')}</td>"
             f"<td>{item['line_number']:,}</td><td>{escape(item['reason'])}</td></tr>"
@@ -627,6 +644,11 @@ class NetworkLogAnalyzer:
             f"{'request' if report['peak_hour']['requests'] == 1 else 'requests'}"
             if report["peak_hour"] else "N/A"
         )
+        peak_day_text = (
+            f"{report['peak_day']['date_utc']} · {report['peak_day']['requests']:,} "
+            f"{'request' if report['peak_day']['requests'] == 1 else 'requests'}"
+            if report["peak_day"] else "N/A"
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -639,11 +661,13 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
+<p>Busiest observed day (UTC): {peak_day_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
+<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th></tr>{method_rows}</table>

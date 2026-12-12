@@ -126,6 +126,8 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.create_visualizations(), {})
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], [])
         self.assertIsNone(analyzer.generate_traffic_report()["peak_hour"])
+        self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], [])
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_day"])
         self.assertEqual(analyzer.generate_traffic_report()["response_size_coverage"], 0.0)
 
     def test_unknown_response_size_is_distinct_from_known_zero(self):
@@ -243,6 +245,25 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         self.assertEqual(analyzer.generate_traffic_report()["peak_hour"]["hour_start_utc"],
                          "2000-10-10T20:00:00Z")
+
+    def test_daily_traffic_summarizes_observed_utc_dates(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="100"),
+            log_line(status=404, size="200").replace("13:55:36", "13:56:36"),
+            log_line(status=500, size="300").replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        expected = [
+            {"date_utc": "2000-10-10", "requests": 2, "errors": 1, "bytes": 300},
+            {"date_utc": "2000-10-11", "requests": 1, "errors": 1, "bytes": 300},
+        ]
+        self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], expected)
+        self.assertEqual(analyzer.generate_traffic_report()["peak_day"], expected[0])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("Busiest observed day (UTC): 2000-10-10 · 2 requests",
+                          path.read_text(encoding="utf-8"))
 
     def test_encoded_attacks_and_frequency(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)

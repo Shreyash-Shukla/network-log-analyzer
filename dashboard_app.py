@@ -339,6 +339,12 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 f"({report['peak_hour']['requests']:,} "
                                 f"{'request' if report['peak_hour']['requests'] == 1 else 'requests'})"
                                 if report["peak_hour"] else "Busiest Hour (UTC): N/A"
+                            ),
+                            html.P(
+                                f"Busiest Day (UTC): {report['peak_day']['date_utc']} "
+                                f"({report['peak_day']['requests']:,} "
+                                f"{'request' if report['peak_day']['requests'] == 1 else 'requests'})"
+                                if report["peak_day"] else "Busiest Day (UTC): N/A"
                             )
                         ])
                     ])
@@ -389,6 +395,19 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(item["last_request_utc"] or "N/A"),
                             html.Td(format_bytes(item["total_bytes"]))
                         ]) for item in report["source_summaries"]
+                    ])
+                ], className="table table-striped"),
+                html.H4("Daily Traffic (UTC)"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Date"), html.Th("Requests"),
+                        html.Th("Errors"), html.Th("Response bytes")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(item["date_utc"]), html.Td(item["requests"]),
+                            html.Td(item["errors"]), html.Td(format_bytes(item["bytes"]))
+                        ]) for item in report["daily_traffic"]
                     ])
                 ], className="table table-striped"),
                 html.H5("Malformed Line Reasons"),

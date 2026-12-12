@@ -84,6 +84,9 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Request Protocols: HTTP/1.1 1", self.visible_text(content))
         self.assertIn("Busiest Hour (UTC): 2000-10-10T20:00:00Z (1 request)",
                       self.visible_text(content))
+        self.assertIn("Busiest Day (UTC): 2000-10-10 (1 request)",
+                      self.visible_text(content))
+        self.assertIn("Daily Traffic (UTC)", self.visible_text(content))
 
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
         data = "\n".join([
