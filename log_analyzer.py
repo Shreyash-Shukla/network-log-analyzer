@@ -675,7 +675,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
                     start_date=None, end_date=None, is_error=None, is_bot=None,
-                    source_file=None, path=None):
+                    source_file=None, path=None, protocol=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -704,6 +704,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 filtered_df = filtered_df[filtered_df["method"].isin(methods)]
             else:
                 filtered_df = filtered_df[filtered_df["method"] == str(method).upper()]
+
+        if protocol is not None:
+            filtered_df = filtered_df[
+                filtered_df["protocol"].str.casefold() == str(protocol).casefold()
+            ]
 
         if url_pattern is not None:
             filtered_df = filtered_df[filtered_df["url"].str.contains(url_pattern, regex=True, na=False)]

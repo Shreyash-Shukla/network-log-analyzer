@@ -168,7 +168,7 @@ class DashboardTests(unittest.TestCase):
             "download-json-button", "download-json", "download-csv-button", "download-csv",
             "filter-start", "filter-end", "filter-url", "filter-bots",
             "filter-status-end",
-            "filter-source", "filter-path",
+            "filter-source", "filter-path", "filter-protocol",
             "download-anomalies-button", "download-anomalies"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
@@ -247,6 +247,16 @@ class DashboardTests(unittest.TestCase):
                                      False, path="/search")
         self.assertEqual(json.loads(json_data["content"])["summary"]["total_bytes"], 300)
         self.assertEqual(len(list(csv.DictReader(StringIO(csv_data["content"])))), 2)
+
+    def test_dashboard_protocol_filter_matches_download(self):
+        data = "\n".join([log_line(), log_line().replace("HTTP/1.1", "HTTP/2")])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content = update_output(upload, "access.log", protocol="http/2")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertIn("Request Protocols: HTTP/2 1", self.visible_text(content))
+        downloaded = download_json_report(1, upload, "access.log", None, None, None,
+                                          False, protocol="HTTP/2")
+        self.assertEqual(json.loads(downloaded["content"])["summary"]["total_requests"], 1)
 
     def test_dashboard_csv_download_matches_filters_and_escapes_formulas(self):
         data = "\n".join([

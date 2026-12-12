@@ -33,6 +33,7 @@ def main():
     status_filters.add_argument('--filter-status-range', nargs=2, type=int, metavar=('START', 'END'),
                                 help='Filter logs by inclusive HTTP status range')
     parser.add_argument('--filter-method', default=None, help='Filter logs by HTTP method (GET, POST, etc.)')
+    parser.add_argument('--filter-protocol', default=None, help='Filter by exact request protocol, such as HTTP/2')
     parser.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
     parser.add_argument('--filter-path', default=None, help='Filter by exact URL path, ignoring query strings')
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
@@ -94,12 +95,14 @@ def main():
             else:
                 analyzer.load_log_files(paths)
         if any([args.filter_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
+                args.filter_protocol,
                 args.filter_url, args.filter_path, args.start_date, args.end_date, args.errors_only, args.bots_only]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 source_file=args.filter_source,
                 status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
                 method=args.filter_method,
+                protocol=args.filter_protocol,
                 url_pattern=args.filter_url,
                 path=args.filter_path,
                 start_date=args.start_date,
