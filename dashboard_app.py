@@ -350,6 +350,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         ]) for item in report["source_summaries"]
                     ])
                 ], className="table table-striped"),
+                html.H5("Malformed Line Reasons"),
+                html.Ul([
+                    html.Li(f"{reason}: {count:,}")
+                    for reason, count in report["malformed_reason_distribution"].items()
+                ]) if report["malformed_reason_distribution"] else html.P("No malformed lines found."),
                 html.H5("Malformed Line Locations"),
                 html.Table([
                     html.Thead(html.Tr([

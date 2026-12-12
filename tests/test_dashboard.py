@@ -155,6 +155,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Input Sources", display)
         self.assertIn("access.log.1.gz", display)
         self.assertIn("Malformed Line Locations", display)
+        self.assertIn("Malformed Line Reasons", display)
+        self.assertIn("Invalid log format: 1", display)
         self.assertIn("Invalid log format", display)
 
         status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)

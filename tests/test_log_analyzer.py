@@ -379,6 +379,29 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Malformed Line Locations", html)
         self.assertNotIn("bad-secret", html)
 
+    def test_malformed_reason_counts_include_lines_beyond_samples(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join(["bad"] * 25)),
+            ("second.log", "\n".join([
+                log_line().replace(STAMP, "invalid"),
+                log_line(status=600),
+            ])),
+        ])
+        expected = {"Invalid log format": 25, "Invalid timestamp": 1,
+                    "Invalid HTTP status": 1}
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["malformed_reason_distribution"], expected)
+        self.assertEqual(report["malformed_lines"], 27)
+        self.assertEqual(len(report["malformed_samples"]), 20)
+        self.assertEqual(analyzer.filter_logs(status=200).generate_traffic_report()
+                         ["malformed_reason_distribution"], {})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("<td>Invalid log format</td><td>25</td>",
+                          path.read_text(encoding="utf-8"))
+
     def test_combined_in_memory_sources_preserve_names(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

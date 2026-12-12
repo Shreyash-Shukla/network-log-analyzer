@@ -1,6 +1,7 @@
 """Parse Apache/Nginx access logs and summarize suspicious traffic."""
 
 import bz2
+from collections import Counter
 import csv
 from datetime import datetime, timezone, timedelta
 import gzip
@@ -114,6 +115,7 @@ class NetworkLogAnalyzer:
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
+        self.malformed_reasons = Counter()
         self.anomalies = []
         self.source_files = []
         self.source_malformed = {}
@@ -140,19 +142,21 @@ class NetworkLogAnalyzer:
         records = []
         malformed = 0
         malformed_samples = []
+        malformed_reasons = Counter()
         source_malformed = {}
         for path in paths:
             opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
             with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
-                file_records, file_malformed, file_samples = self._parse_lines(stream, str(path))
+                file_records, file_malformed, file_samples, file_reasons = self._parse_lines(stream, str(path))
             records.extend(file_records)
             malformed += file_malformed
             malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
+            malformed_reasons.update(file_reasons)
             source_malformed[str(path)] = source_malformed.get(str(path), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(path) for path in paths]
         self.source_malformed = source_malformed
-        return self._set_records(records, malformed, malformed_samples)
+        return self._set_records(records, malformed, malformed_samples, malformed_reasons)
 
     def load_log_text(self, text):
         """Load uploaded log text without creating a temporary file."""
@@ -177,29 +181,33 @@ class NetworkLogAnalyzer:
         records = []
         malformed = 0
         malformed_samples = []
+        malformed_reasons = Counter()
         source_malformed = {}
         for name, text in sources:
-            file_records, file_malformed, file_samples = self._parse_lines(text.splitlines(), str(name))
+            file_records, file_malformed, file_samples, file_reasons = self._parse_lines(text.splitlines(), str(name))
             records.extend(file_records)
             malformed += file_malformed
             malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
+            malformed_reasons.update(file_reasons)
             source_malformed[str(name)] = source_malformed.get(str(name), 0) + file_malformed
         self.log_file_path = None
         self.source_files = [str(name) for name, _ in sources]
         self.source_malformed = source_malformed
-        return self._set_records(records, malformed, malformed_samples)
+        return self._set_records(records, malformed, malformed_samples, malformed_reasons)
 
     def _load_lines(self, lines, source_file=None):
-        records, malformed, samples = self._parse_lines(lines, source_file)
-        return self._set_records(records, malformed, samples)
+        records, malformed, samples, reasons = self._parse_lines(lines, source_file)
+        return self._set_records(records, malformed, samples, reasons)
 
     def _parse_lines(self, lines, source_file):
         records = []
         malformed = 0
         samples = []
+        reasons = Counter()
         def skip(line_number, reason):
             nonlocal malformed
             malformed += 1
+            reasons[reason] += 1
             if len(samples) < MAX_MALFORMED_SAMPLES:
                 samples.append({"source_file": source_file, "line_number": line_number,
                                 "reason": reason})
@@ -231,11 +239,12 @@ class NetworkLogAnalyzer:
             record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
             records.append(record)
 
-        return records, malformed, samples
+        return records, malformed, samples, reasons
 
-    def _set_records(self, records, malformed, samples):
+    def _set_records(self, records, malformed, samples, reasons):
         self.malformed_lines = malformed
         self.malformed_samples = samples
+        self.malformed_reasons = reasons
         self.anomalies = []
         self.df = pd.DataFrame.from_records(records, columns=[
             "line_number", "ip", "timestamp", "datetime", "method", "url",
@@ -422,6 +431,7 @@ class NetworkLogAnalyzer:
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
+            "malformed_reason_distribution": dict(self.malformed_reasons),
             "malformed_samples": self.malformed_samples,
             "source_summaries": source_summaries,
             "hourly_traffic": hourly_traffic,
@@ -541,6 +551,10 @@ class NetworkLogAnalyzer:
             f"<td>{item['line_number']:,}</td><td>{escape(item['reason'])}</td></tr>"
             for item in report["malformed_samples"]
         )
+        malformed_reason_rows = "".join(
+            f"<tr><td>{escape(reason)}</td><td>{count:,}</td></tr>"
+            for reason, count in report["malformed_reason_distribution"].items()
+        )
         status_rows = "".join(
             f"<tr><td>{status}</td><td>{count:,}</td></tr>"
             for status, count in report["status_distribution"].items()
@@ -581,6 +595,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
+<h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
@@ -726,6 +741,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         new_analyzer.source_malformed = {}
         new_analyzer.malformed_lines = 0
         new_analyzer.malformed_samples = []
+        new_analyzer.malformed_reasons = Counter()
         new_analyzer.anomalies = []
         return new_analyzer
 
