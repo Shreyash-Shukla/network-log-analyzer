@@ -1017,6 +1017,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("Applied filters", result.stderr)
             self.assertFalse((Path(directory) / "log_analysis_report.html").exists())
 
+    def test_cli_streams_one_csv_report_to_standard_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = [sys.executable, str(REPO_ROOT / "main.py"), "-", "--no-html"]
+            lines = log_line(status=200) + "\n" + log_line(url="/.env", status=404)
+            rows_result = subprocess.run(base + ["--errors-only", "--csv", "-"],
+                                         input=lines, capture_output=True, text=True,
+                                         cwd=directory)
+            self.assertEqual(rows_result.returncode, 0, rows_result.stderr)
+            rows = list(csv.DictReader(rows_result.stdout.splitlines()))
+            self.assertEqual([row["status"] for row in rows], ["404"])
+            self.assertIn("Applied filters", rows_result.stderr)
+            findings_result = subprocess.run(base + ["--anomalies-csv", "-"],
+                                             input=lines, capture_output=True, text=True,
+                                             cwd=directory)
+            self.assertEqual(findings_result.returncode, 0, findings_result.stderr)
+            findings = list(csv.DictReader(findings_result.stdout.splitlines()))
+            self.assertTrue(any(row["type"] == "Sensitive file probing" for row in findings))
+            conflict = subprocess.run(base + ["--json", "-", "--csv", "-"],
+                                      input=lines, capture_output=True, text=True,
+                                      cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("only one report can use standard output", conflict.stderr)
+
     def test_cli_can_signal_anomalies_after_exporting_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

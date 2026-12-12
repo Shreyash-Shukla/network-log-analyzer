@@ -28,6 +28,7 @@ python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-0
 python main.py access.log --anomalies-csv findings.csv
 cat access.log | python main.py - --json piped_report.json
 cat access.log | python main.py - --no-html --json - > piped_report.json
+cat access.log | python main.py - --no-html --csv - > piped_rows.csv
 python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
@@ -50,8 +51,8 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).
 - `--no-html`: Skip HTML output; useful for console, JSON, or CSV only runs. Cannot be combined with `--output`.
 - `--json`: Export structured analysis results to JSON (e.g. `--json report.json`), or use `--json -` for standard output. Progress messages go to standard error in that mode.
-- `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`).
-- `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`).
+- `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`), or use `--csv -` for standard output.
+- `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`), or use `--anomalies-csv -` for standard output. Only one report can target standard output at a time; progress goes to standard error.
 - `--fail-on-anomaly`: Exit with status 2 if findings are detected, after writing requested reports. Default exit status remains 0 for successful analysis.
 - `--filter-source`: Keep requests from an exact input source path after loading multiple files.
 

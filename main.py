@@ -24,8 +24,8 @@ def main():
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
-    parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV')
-    parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV')
+    parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV, or - for standard output')
+    parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV, or - for standard output')
     parser.add_argument('--fail-on-anomaly', action='store_true', help='Exit with status 2 when findings are detected, after writing requested reports')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
     parser.add_argument('--filter-source', default=None, help='Filter by exact input source path')
@@ -47,6 +47,8 @@ def main():
     args = parser.parse_args()
     if args.no_html and args.output is not None:
         parser.error('--no-html cannot be used with --output')
+    if sum(value == '-' for value in (args.json, args.csv, args.anomalies_csv)) > 1:
+        parser.error('only one report can use standard output')
     
     if args.generate_sample:
         from sample_data_generator import generate_sample_logs, generate_anomaly_logs
@@ -70,7 +72,8 @@ def main():
     
     # Run analysis
     try:
-        progress_stream = sys.stderr if args.json == '-' else sys.stdout
+        stdout_report = '-' in (args.json, args.csv, args.anomalies_csv)
+        progress_stream = sys.stderr if stdout_report else sys.stdout
         analyzer = NetworkLogAnalyzer(
             high_frequency_threshold=args.threshold,
             auth_failure_threshold=args.auth_threshold,
@@ -137,11 +140,13 @@ def main():
                 analyzer.export_json(args.json)
                 print(f"JSON report written to: {args.json}", file=progress_stream)
         if args.csv:
-            analyzer.export_csv(args.csv)
-            print(f"Parsed logs exported to CSV: {args.csv}", file=progress_stream)
+            if args.csv != '-':
+                analyzer.export_csv(args.csv)
+                print(f"Parsed logs exported to CSV: {args.csv}", file=progress_stream)
         if args.anomalies_csv:
-            analyzer.export_csv(args.anomalies_csv, only_anomalies=True)
-            print(f"Anomalies exported to CSV: {args.anomalies_csv}", file=progress_stream)
+            if args.anomalies_csv != '-':
+                analyzer.export_csv(args.anomalies_csv, only_anomalies=True)
+                print(f"Anomalies exported to CSV: {args.anomalies_csv}", file=progress_stream)
         print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}", file=progress_stream)
         print(f"Known response bytes: {report['total_bytes_formatted']}; "
               f"unknown-size responses: {report['unknown_size_responses']}", file=progress_stream)
@@ -149,10 +154,14 @@ def main():
         print(f"Total anomalies detected: {len(analyzer.anomalies)}", file=progress_stream)
         if args.json == '-':
             print(analyzer.to_json())
+        elif args.csv == '-':
+            print(analyzer.to_csv(), end='')
+        elif args.anomalies_csv == '-':
+            print(analyzer.to_csv(only_anomalies=True), end='')
         if args.fail_on_anomaly and analyzer.anomalies:
             sys.exit(2)
     except Exception as e:
-        print(f"Error: {e}", file=sys.stderr if args.json == '-' else sys.stdout)
+        print(f"Error: {e}", file=sys.stderr if stdout_report else sys.stdout)
         sys.exit(1)
 
 if __name__ == "__main__":
