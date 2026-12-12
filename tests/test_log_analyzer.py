@@ -412,6 +412,10 @@ class AnalyzerTests(unittest.TestCase):
                     "Invalid HTTP status": 1}
         report = analyzer.generate_traffic_report()
         self.assertEqual(report["malformed_reason_distribution"], expected)
+        self.assertEqual(report["source_malformed_reason_distribution"], {
+            "first.log": {"Invalid log format": 25},
+            "second.log": {"Invalid timestamp": 1, "Invalid HTTP status": 1},
+        })
         self.assertEqual(report["malformed_lines"], 27)
         self.assertEqual(len(report["malformed_samples"]), 20)
         self.assertEqual(analyzer.filter_logs(status=200).generate_traffic_report()
@@ -420,6 +424,8 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             self.assertIn("<td>Invalid log format</td><td>25</td>",
+                          path.read_text(encoding="utf-8"))
+            self.assertIn("<td>first.log</td><td>Invalid log format</td><td>25</td>",
                           path.read_text(encoding="utf-8"))
 
     def test_combined_in_memory_sources_preserve_names(self):

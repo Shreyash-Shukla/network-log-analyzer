@@ -356,6 +356,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Li(f"{reason}: {count:,}")
                     for reason, count in report["malformed_reason_distribution"].items()
                 ]) if report["malformed_reason_distribution"] else html.P("No malformed lines found."),
+                html.H5("Malformed Reasons by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Reason"), html.Th("Lines")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(reason), html.Td(count)])
+                        for name, reasons in report["source_malformed_reason_distribution"].items()
+                        for reason, count in reasons.items()
+                    ])
+                ], className="table table-striped"),
                 html.H5("Malformed Line Locations"),
                 html.Table([
                     html.Thead(html.Tr([

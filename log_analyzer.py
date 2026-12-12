@@ -119,6 +119,7 @@ class NetworkLogAnalyzer:
         self.anomalies = []
         self.source_files = []
         self.source_malformed = {}
+        self.source_malformed_reasons = {}
 
     def load_log_file(self, file_path=None):
         """Load a UTF-8 access log, including .gz, .bz2, and .xz files."""
@@ -132,6 +133,7 @@ class NetworkLogAnalyzer:
             result = self._load_lines(stream, source_file=str(path))
         self.source_files = [str(path)]
         self.source_malformed = {str(path): self.malformed_lines}
+        self.source_malformed_reasons = {str(path): self.malformed_reasons.copy()}
         return result
 
     def load_log_files(self, paths):
@@ -144,6 +146,7 @@ class NetworkLogAnalyzer:
         malformed_samples = []
         malformed_reasons = Counter()
         source_malformed = {}
+        source_malformed_reasons = {}
         for path in paths:
             opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
             with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
@@ -153,9 +156,11 @@ class NetworkLogAnalyzer:
             malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
             malformed_reasons.update(file_reasons)
             source_malformed[str(path)] = source_malformed.get(str(path), 0) + file_malformed
+            source_malformed_reasons.setdefault(str(path), Counter()).update(file_reasons)
         self.log_file_path = None
         self.source_files = [str(path) for path in paths]
         self.source_malformed = source_malformed
+        self.source_malformed_reasons = source_malformed_reasons
         return self._set_records(records, malformed, malformed_samples, malformed_reasons)
 
     def load_log_text(self, text):
@@ -163,6 +168,7 @@ class NetworkLogAnalyzer:
         result = self._load_lines(text.splitlines())
         self.source_files = []
         self.source_malformed = {}
+        self.source_malformed_reasons = {}
         return result
 
     def load_log_stream(self, lines, source_name="<stdin>"):
@@ -171,6 +177,7 @@ class NetworkLogAnalyzer:
         self.log_file_path = None
         self.source_files = [source_name]
         self.source_malformed = {source_name: self.malformed_lines}
+        self.source_malformed_reasons = {source_name: self.malformed_reasons.copy()}
         return result
 
     def load_log_texts(self, sources):
@@ -183,6 +190,7 @@ class NetworkLogAnalyzer:
         malformed_samples = []
         malformed_reasons = Counter()
         source_malformed = {}
+        source_malformed_reasons = {}
         for name, text in sources:
             file_records, file_malformed, file_samples, file_reasons = self._parse_lines(text.splitlines(), str(name))
             records.extend(file_records)
@@ -190,9 +198,11 @@ class NetworkLogAnalyzer:
             malformed_samples.extend(file_samples[:MAX_MALFORMED_SAMPLES - len(malformed_samples)])
             malformed_reasons.update(file_reasons)
             source_malformed[str(name)] = source_malformed.get(str(name), 0) + file_malformed
+            source_malformed_reasons.setdefault(str(name), Counter()).update(file_reasons)
         self.log_file_path = None
         self.source_files = [str(name) for name, _ in sources]
         self.source_malformed = source_malformed
+        self.source_malformed_reasons = source_malformed_reasons
         return self._set_records(records, malformed, malformed_samples, malformed_reasons)
 
     def _load_lines(self, lines, source_file=None):
@@ -435,6 +445,10 @@ class NetworkLogAnalyzer:
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
             "malformed_reason_distribution": dict(self.malformed_reasons),
+            "source_malformed_reason_distribution": {
+                name: dict(self.source_malformed_reasons.get(name, {}))
+                for name in dict.fromkeys(self.source_files)
+            },
             "malformed_samples": self.malformed_samples,
             "source_summaries": source_summaries,
             "hourly_traffic": hourly_traffic,
@@ -558,6 +572,11 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(reason)}</td><td>{count:,}</td></tr>"
             for reason, count in report["malformed_reason_distribution"].items()
         )
+        source_reason_rows = "".join(
+            f"<tr><td>{escape(name)}</td><td>{escape(reason)}</td><td>{count:,}</td></tr>"
+            for name, reasons in report["source_malformed_reason_distribution"].items()
+            for reason, count in reasons.items()
+        )
         status_rows = "".join(
             f"<tr><td>{status}</td><td>{count:,}</td></tr>"
             for status, count in report["status_distribution"].items()
@@ -599,6 +618,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
+<h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
 <h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
@@ -752,6 +772,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()
         new_analyzer.source_malformed = {}
+        new_analyzer.source_malformed_reasons = {}
         new_analyzer.malformed_lines = 0
         new_analyzer.malformed_samples = []
         new_analyzer.malformed_reasons = Counter()
