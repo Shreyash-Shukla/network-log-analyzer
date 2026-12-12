@@ -63,6 +63,12 @@ def request_path(target):
         return target.partition("?")[0]
 
 
+def report_url(target):
+    """Keep request targets useful in reports without exposing query text."""
+    path, separator, _ = target.partition("?")
+    return path + ("?[redacted]" if separator else "")
+
+
 def safe_csv_cell(value):
     """Keep untrusted text from being interpreted as a spreadsheet formula."""
     if isinstance(value, str):
@@ -348,7 +354,8 @@ class NetworkLogAnalyzer:
         if not large_transfers.empty:
             for _, row in large_transfers.nlargest(10, "size").iterrows():
                 self.anomalies.append({
-                    "type": "Potential Data Exfiltration", "ip": row["ip"], "url": row["url"],
+                    "type": "Potential Data Exfiltration", "ip": row["ip"],
+                    "url": report_url(row["url"]),
                     "bytes": int(row["size"]), "formatted": format_bytes(row["size"]),
                     "source_file": row["source_file"] or "<memory>",
                     "line_number": int(row["line_number"]),
@@ -374,8 +381,9 @@ class NetworkLogAnalyzer:
             self.df.groupby("ip")["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
         )
+        report_urls = self.df["url"].map(report_url)
         top_bandwidth_urls = (
-            self.df.groupby("url")["size"].sum().nlargest(10).to_dict()
+            self.df.groupby(report_urls)["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
         )
         request_counts = self.df["ip"].value_counts()
@@ -495,7 +503,7 @@ class NetworkLogAnalyzer:
             "top_error_ips": top_error_ips,
             "top_error_paths": top_error_paths,
             "top_paths": top_paths,
-            "top_urls": self.df["url"].value_counts().head(10).to_dict(),
+            "top_urls": report_urls.value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
             "top_bandwidth_paths": top_bandwidth_paths,

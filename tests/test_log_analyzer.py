@@ -658,6 +658,26 @@ class AnalyzerTests(unittest.TestCase):
         self.assertNotIn("token=one", html)
         self.assertEqual(data["summary"]["top_bandwidth_paths"]["/api"]["bytes"], 3000)
 
+    def test_reports_redact_query_text_but_rows_keep_original_url(self):
+        analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
+        analyzer.load_log_text("\n".join([
+            log_line(url="/download?token=secret-one", size="200"),
+            log_line(url="/download?token=secret-two", size="300"),
+        ]))
+        summary = analyzer.generate_traffic_report()
+        self.assertEqual(summary["top_urls"], {"/download?[redacted]": 2})
+        self.assertEqual(summary["top_bandwidth_urls"], {"/download?[redacted]": 500})
+        self.assertEqual(analyzer.detect_anomalies()[-1]["url"], "/download?[redacted]")
+        report_json = analyzer.to_json()
+        self.assertNotIn("secret-one", report_json)
+        self.assertNotIn("secret-two", report_json)
+        self.assertIn("secret-one", analyzer.to_csv())
+        self.assertNotIn("secret-one", analyzer.to_csv(only_anomalies=True))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertNotIn("secret-one", path.read_text(encoding="utf-8"))
+
     def test_top_error_ips_include_denominators_and_escaped_html(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
