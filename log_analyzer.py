@@ -331,6 +331,9 @@ class NetworkLogAnalyzer:
                 self.anomalies.append({
                     "type": "Potential Data Exfiltration", "ip": row["ip"], "url": row["url"],
                     "bytes": int(row["size"]), "formatted": format_bytes(row["size"]),
+                    "source_file": row["source_file"] or "<memory>",
+                    "line_number": int(row["line_number"]),
+                    "timestamp_utc": row["datetime"].isoformat().replace("+00:00", "Z"),
                     "severity": "High",
                 })
         return self.anomalies

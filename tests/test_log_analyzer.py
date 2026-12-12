@@ -856,6 +856,26 @@ class AnalyzerTests(unittest.TestCase):
                          [number * 100 for number in range(12, 2, -1)])
         self.assertEqual(findings[0]["url"], "/download/12")
 
+    def test_large_response_findings_include_source_location(self):
+        analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
+        analyzer.load_log_texts([
+            ("first.log", log_line(size="10")),
+            ("second.log", log_line(size="10") + "\n" + log_line(size="200")),
+        ])
+        finding = next(item for item in analyzer.detect_anomalies()
+                       if item["type"] == "Potential Data Exfiltration")
+        self.assertEqual(finding["source_file"], "second.log")
+        self.assertEqual(finding["line_number"], 2)
+        self.assertEqual(finding["timestamp_utc"], "2000-10-10T20:55:36Z")
+        with tempfile.TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "findings.csv"
+            analyzer.export_csv(csv_path, only_anomalies=True)
+            with csv_path.open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+        exported = next(row for row in rows if row["type"] == "Potential Data Exfiltration")
+        self.assertEqual(exported["source_file"], "second.log")
+        self.assertEqual(exported["line_number"], "2")
+
     def test_suspicious_request_findings_identify_client_ips(self):
         analyzer = NetworkLogAnalyzer()
         lines = [
