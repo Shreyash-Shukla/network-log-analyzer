@@ -163,6 +163,27 @@ class DashboardTests(unittest.TestCase):
         status, _ = update_output([contents[0], "data:text/plain;base64,invalid"], names)
         self.assertIn("Error analyzing file", status.children)
 
+    def test_duplicate_upload_names_remain_separate_sources(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=200).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=503).encode()).decode()
+        contents = [first, second]
+        names = ["access.log", "access.log"]
+        status, content = update_output(contents, names)
+        self.assertIn("Successfully analyzed 2 files", status.children)
+        self.assertIn("access.log (2)", self.visible_text(content))
+        download = download_json_report(1, contents, names, None, None, None, False)
+        report = json.loads(download["content"])
+        self.assertEqual(report["metadata"]["source_files"],
+                         ["access.log", "access.log (2)"])
+        filtered, _ = update_output(contents, names, source_file="access.log (2)")
+        self.assertIn("Showing 1 of 2 valid requests", filtered.children)
+        selected = download_json_report(1, contents, names, None, None, None, False,
+                                        source_file="access.log (2)")
+        self.assertEqual(json.loads(selected["content"])["summary"]["status_distribution"],
+                         {"503": 1})
+
     def test_dashboard_filters_recompute_all_results(self):
         self.assertTrue({
             "filter-ip", "filter-status", "filter-method", "filter-errors", "apply-filters",

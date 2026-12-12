@@ -194,6 +194,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     if not names or len(uploads) != len(names):
         raise ValueError("Upload contents and filenames do not match")
     sources = []
+    display_names = []
+    used_names = set()
     total_bytes = 0
     for content, name in zip(uploads, names):
         _, content_string = content.split(',', 1)
@@ -213,7 +215,15 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
         total_bytes += len(decoded)
         if total_bytes > MAX_UPLOAD_BYTES:
             raise ValueError("Dashboard uploads exceed the 20 MiB limit")
-        sources.append((name, decoded.decode('utf-8-sig')))
+        base_name = name or "<unnamed>"
+        display_name = base_name
+        suffix_number = 2
+        while display_name in used_names:
+            display_name = f"{base_name} ({suffix_number})"
+            suffix_number += 1
+        used_names.add(display_name)
+        display_names.append(display_name)
+        sources.append((display_name, decoded.decode('utf-8-sig')))
     analyzer = NetworkLogAnalyzer()
     analyzer.load_log_texts(sources)
     original_requests = len(analyzer.df)
@@ -240,7 +250,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             path=path.strip() if path and path.strip() else None,
             protocol=protocol.strip() if protocol and protocol.strip() else None,
         )
-    return analyzer, names, original_requests
+    return analyzer, display_names, original_requests
 
 
 def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False,
