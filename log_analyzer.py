@@ -240,7 +240,7 @@ class NetworkLogAnalyzer:
                 samples.append({"source_file": source_file, "line_number": line_number,
                                 "reason": reason})
         for line_number, line in enumerate(lines, 1):
-            line = line.strip()
+            line = line.strip().lstrip("\ufeff")
             if not line:
                 continue
             match = LOG_PATTERN.fullmatch(line)

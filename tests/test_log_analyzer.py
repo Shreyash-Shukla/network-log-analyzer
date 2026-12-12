@@ -358,6 +358,20 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["malformed_lines"], 1)
         self.assertEqual(report["total_bytes"], 123)
 
+    def test_utf8_bom_does_not_spoil_first_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            plain = Path(directory) / "access.log"
+            compressed = Path(directory) / "access.log.gz"
+            plain.write_text("\ufeff" + log_line(), encoding="utf-8")
+            with gzip.open(compressed, "wt", encoding="utf-8") as stream:
+                stream.write("\ufeff" + log_line())
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([plain, compressed])
+            self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 2)
+            self.assertEqual(analyzer.malformed_lines, 0)
+            analyzer.load_log_stream(["\ufeff" + log_line()])
+            self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 1)
+
     def test_bz2_and_xz_log_files(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = []
