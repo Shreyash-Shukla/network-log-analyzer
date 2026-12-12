@@ -500,6 +500,31 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
 
+    def test_literal_url_filter_keeps_regex_option_distinct(self):
+        lines = "\n".join([
+            log_line(url="/items?token=x.y"),
+            log_line(url="/items?token=xzy"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(url_text="x.y").generate_traffic_report()
+                         ["total_requests"], 1)
+        self.assertEqual(analyzer.filter_logs(url_pattern="x.y").generate_traffic_report()
+                         ["total_requests"], 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            command = [sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                       "--no-html", "--json", "-"]
+            literal = subprocess.run(command + ["--filter-url-text", "x.y"],
+                                     capture_output=True, text=True, cwd=directory)
+            self.assertEqual(literal.returncode, 0, literal.stderr)
+            self.assertEqual(json.loads(literal.stdout)["summary"]["total_requests"], 1)
+            conflict = subprocess.run(command + ["--filter-url-text", "x.y",
+                                                 "--filter-url", "x.y"],
+                                      capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+
     def test_suspicious_user_agent(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

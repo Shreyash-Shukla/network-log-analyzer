@@ -3,7 +3,6 @@ import binascii
 import bz2
 import gzip
 import lzma
-import re
 from io import BytesIO
 
 import dash
@@ -235,7 +234,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             is_error=True if errors_only else None,
             start_date=start_date or None,
             end_date=end_date or None,
-            url_pattern=re.escape(url_text.strip()) if url_text and url_text.strip() else None,
+            url_text=url_text.strip() if url_text and url_text.strip() else None,
             is_bot=True if bot_only else None,
             source_file=source_file.strip() if source_file and source_file.strip() else None,
             path=path.strip() if path and path.strip() else None,

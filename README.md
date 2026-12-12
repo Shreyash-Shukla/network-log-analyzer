@@ -32,6 +32,7 @@ python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json
+python main.py access.log --filter-url-text 'token=x.y' --no-html --json matched_report.json
 python main.py access.log --bots-only --no-html --json bot_traffic.json
 python main.py access.log --no-html --json report.json --fail-on-anomaly
 python main.py --dashboard
@@ -65,6 +66,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--filter-protocol`: Filter by exact request protocol (case insensitive), such as `HTTP/2`.
 - `--filter-url`: Filter logs matching a URL regex pattern.
+- `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
 - `--filter-path`: Filter by exact URL path, ignoring query strings.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
