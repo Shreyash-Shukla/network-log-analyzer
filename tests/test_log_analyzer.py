@@ -174,6 +174,34 @@ class AnalyzerTests(unittest.TestCase):
         analyzer.load_log_text("")
         self.assertEqual(analyzer.generate_traffic_report()["query_request_rate"], 0.0)
 
+    def test_filter_requests_by_query_presence(self):
+        lines = "\n".join([
+            log_line(url="/search?q=one"),
+            log_line(url="/home"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(has_query=True).generate_traffic_report()
+                         ["total_requests"], 1)
+        self.assertEqual(analyzer.filter_logs(has_query=False).generate_traffic_report()
+                         ["top_urls"], {"/home": 1})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            base = [sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                    "--no-html", "--json", "-"]
+            with_query = subprocess.run(base + ["--with-query"],
+                                        capture_output=True, text=True, cwd=directory)
+            without_query = subprocess.run(base + ["--without-query"],
+                                           capture_output=True, text=True, cwd=directory)
+            self.assertEqual(with_query.returncode, 0, with_query.stderr)
+            self.assertEqual(without_query.returncode, 0, without_query.stderr)
+            self.assertEqual(json.loads(with_query.stdout)["summary"]["query_requests"], 1)
+            self.assertEqual(json.loads(without_query.stdout)["summary"]["query_requests"], 0)
+            conflict = subprocess.run(base + ["--with-query", "--without-query"],
+                                      capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+
     def test_request_protocol_distribution_in_reports(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

@@ -44,6 +44,9 @@ def main():
     parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
     parser.add_argument('--bots-only', action='store_true', help='Include only likely bot user agents')
+    query_filters = parser.add_mutually_exclusive_group()
+    query_filters.add_argument('--with-query', action='store_true', help='Include only URLs with a query string')
+    query_filters.add_argument('--without-query', action='store_true', help='Include only URLs without a query string')
     
     args = parser.parse_args()
     if args.no_html and args.output is not None:
@@ -113,7 +116,8 @@ def main():
         if any([args.filter_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path,
-                args.start_date, args.end_date, args.errors_only, args.bots_only]):
+                args.start_date, args.end_date, args.errors_only, args.bots_only,
+                args.with_query, args.without_query]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 source_file=args.filter_source,
@@ -127,6 +131,7 @@ def main():
                 end_date=args.end_date,
                 is_error=True if args.errors_only else None,
                 is_bot=True if args.bots_only else None,
+                has_query=True if args.with_query else False if args.without_query else None,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}", file=progress_stream)
         analyzer.detect_anomalies()

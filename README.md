@@ -36,6 +36,7 @@ python main.py access.log --filter-path /api/items --no-html --json path_report.
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json
 python main.py access.log --filter-url-text 'token=x.y' --no-html --json matched_report.json
 python main.py access.log --bots-only --no-html --json bot_traffic.json
+python main.py access.log --with-query --no-html --json query_traffic.json
 python main.py access.log --no-html --json report.json --fail-on-anomaly
 python main.py access.log --no-html --json report.json --fail-on-malformed
 python main.py --dashboard
@@ -43,7 +44,7 @@ python main.py --dashboard
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
 HTML and JSON reports include observed hourly and daily request, error, and response-byte totals in UTC, the busiest observed hour and day, HTTP status-family and request-protocol counts, error rates by HTTP method, and the count and share of requests with query parameters. URL summaries and large-response findings replace query text with `?[redacted]`; parsed-row CSV retains original URLs for investigation. HTML also shows exact status codes, the busiest URL paths, and the highest-bandwidth paths.
-The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It gives uploads with duplicate filenames distinct source labels such as `access.log (2)` and warns when an upload has malformed lines or no valid requests. It shows a per-source breakdown with error counts, rates, response-size coverage, and first and last valid request times in UTC, plus traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source label, exact URL path (ignoring query values), request protocol, an exact status or inclusive status range, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the last applied filters without writing an intermediate file on the server. Editing a filter field without pressing **Apply filters** leaves the visible analysis and downloads on the previously applied view. Error paths exclude query strings when grouping requests.
+The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It gives uploads with duplicate filenames distinct source labels such as `access.log (2)` and warns when an upload has malformed lines or no valid requests. It shows a per-source breakdown with error counts, rates, response-size coverage, and first and last valid request times in UTC, plus traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source label, exact URL path (ignoring query values), request protocol, an exact status or inclusive status range, method, errors-only, bots-only, query presence, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the last applied filters without writing an intermediate file on the server. Editing a filter field without pressing **Apply filters** leaves the visible analysis and downloads on the previously applied view. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options
 
@@ -75,6 +76,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
 - `--bots-only`: Keep only requests with a user agent containing `bot`, `crawler`, or `spider` (case insensitive).
+- `--with-query`, `--without-query`: Keep only URLs with or without a query string. These options are mutually exclusive.
 
 CSV exports prefix text that begins like a spreadsheet formula with an apostrophe. This keeps cells as text when opened in spreadsheet apps; the exported value will include that prefix.
 

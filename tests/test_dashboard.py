@@ -150,6 +150,19 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Requests with Query Parameters: 1 (50.00%)",
                       self.visible_text(content))
 
+    def test_dashboard_filters_query_presence_in_view_and_download(self):
+        data = "\n".join([
+            log_line(url="/search?q=one"),
+            log_line(url="/home"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _ = update_output(upload, "access.log", query_filter="with")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, query_filter="without")
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/home": 1})
+
     def test_dashboard_shows_source_size_coverage(self):
         data = "\n".join([log_line(size="-"), log_line(size="100")])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
@@ -262,7 +275,7 @@ class DashboardTests(unittest.TestCase):
             "download-json-button", "download-json", "download-csv-button", "download-csv",
             "filter-start", "filter-end", "filter-url", "filter-bots",
             "filter-status-end",
-            "filter-source", "filter-path", "filter-protocol",
+            "filter-source", "filter-path", "filter-protocol", "filter-query",
             "download-anomalies-button", "download-anomalies"
         }.issubset(self.component_ids(app.layout)))
         data = "\n".join([
