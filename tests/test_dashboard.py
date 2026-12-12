@@ -161,6 +161,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Malformed Lines: 1", display)
         self.assertIn("579 B", display)
         self.assertIn("Input Sources", display)
+        self.assertIn("First request UTC", display)
+        self.assertIn("Last request UTC", display)
         self.assertIn("access.log.1.gz", display)
         self.assertIn("Malformed Line Locations", display)
         self.assertIn("Malformed Line Reasons", display)

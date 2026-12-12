@@ -355,7 +355,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Th("Source"), html.Th("Valid requests"),
                         html.Th("Malformed lines"), html.Th("Errors"),
                         html.Th("Error rate"), html.Th("Unknown sizes"),
-                        html.Th("Size coverage"), html.Th("Response bytes")
+                        html.Th("Size coverage"), html.Th("First request UTC"),
+                        html.Th("Last request UTC"), html.Th("Response bytes")
                     ])),
                     html.Tbody([
                         html.Tr([
@@ -364,6 +365,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(item["unknown_size_responses"]),
                             html.Td(f'{item["response_size_coverage"]:.2%}'),
+                            html.Td(item["first_request_utc"] or "N/A"),
+                            html.Td(item["last_request_utc"] or "N/A"),
                             html.Td(format_bytes(item["total_bytes"]))
                         ]) for item in report["source_summaries"]
                     ])

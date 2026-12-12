@@ -416,7 +416,8 @@ class NetworkLogAnalyzer:
         }
         source_counts = self.df.groupby("source_file").agg(
             requests=("status", "count"), bytes=("size", "sum"),
-            errors=("is_error", "sum"), known_sizes=("size_known", "sum")
+            errors=("is_error", "sum"), known_sizes=("size_known", "sum"),
+            first_request=("datetime", "min"), last_request=("datetime", "max")
         )
         source_summaries = [
             {
@@ -433,6 +434,10 @@ class NetworkLogAnalyzer:
                 if name in source_counts.index else 0,
                 "response_size_coverage": float(source_counts.loc[name, "known_sizes"] / source_counts.loc[name, "requests"])
                 if name in source_counts.index else 0.0,
+                "first_request_utc": source_counts.loc[name, "first_request"].isoformat().replace("+00:00", "Z")
+                if name in source_counts.index else None,
+                "last_request_utc": source_counts.loc[name, "last_request"].isoformat().replace("+00:00", "Z")
+                if name in source_counts.index else None,
             }
             for name in dict.fromkeys(self.source_files)
         ]
@@ -564,6 +569,8 @@ class NetworkLogAnalyzer:
             f"<td>{item['malformed_lines']:,}</td><td>{item['errors']:,}</td>"
             f"<td>{item['error_rate']:.2%}</td><td>{item['unknown_size_responses']:,}</td>"
             f"<td>{item['response_size_coverage']:.2%}</td>"
+            f"<td>{item['first_request_utc'] or 'N/A'}</td>"
+            f"<td>{item['last_request_utc'] or 'N/A'}</td>"
             f"<td>{format_bytes(item['total_bytes'])}</td></tr>"
             for item in report["source_summaries"]
         )
@@ -624,7 +631,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>

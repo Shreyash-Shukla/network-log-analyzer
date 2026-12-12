@@ -355,7 +355,8 @@ class AnalyzerTests(unittest.TestCase):
             compressed = Path(directory) / "access.log.1.gz"
             plain.write_text(log_line(ip="192.0.2.1") + "\nbad\n", encoding="utf-8")
             with gzip.open(compressed, "wt", encoding="utf-8") as stream:
-                stream.write(log_line(ip="192.0.2.2", status=500, size="456") + "\n")
+                stream.write(log_line(ip="192.0.2.2", status=500, size="456")
+                             .replace("13:55:36", "14:55:36") + "\n")
             analyzer = NetworkLogAnalyzer()
             analyzer.load_log_files([plain, compressed])
             report = analyzer.generate_traffic_report()
@@ -369,11 +370,15 @@ class AnalyzerTests(unittest.TestCase):
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
                  "total_bytes": 123, "errors": 0, "error_rate": 0.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
-                 "response_size_coverage": 1.0},
+                 "response_size_coverage": 1.0,
+                 "first_request_utc": "2000-10-10T20:55:36Z",
+                 "last_request_utc": "2000-10-10T20:55:36Z"},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
                  "total_bytes": 456, "errors": 1, "error_rate": 1.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
-                 "response_size_coverage": 1.0},
+                 "response_size_coverage": 1.0,
+                 "first_request_utc": "2000-10-10T21:55:36Z",
+                 "last_request_utc": "2000-10-10T21:55:36Z"},
             ])
             self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
             self.assertEqual(analyzer.df["source_file"].tolist(), [str(plain), str(compressed)])
@@ -454,11 +459,14 @@ class AnalyzerTests(unittest.TestCase):
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
              "total_bytes": 0, "errors": 0, "error_rate": 0.0,
              "known_size_responses": 0, "unknown_size_responses": 0,
-             "response_size_coverage": 0.0},
+             "response_size_coverage": 0.0,
+             "first_request_utc": None, "last_request_utc": None},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
              "total_bytes": 123, "errors": 0, "error_rate": 0.0,
              "known_size_responses": 1, "unknown_size_responses": 0,
-             "response_size_coverage": 1.0},
+             "response_size_coverage": 1.0,
+             "first_request_utc": "2000-10-10T20:55:36Z",
+             "last_request_utc": "2000-10-10T20:55:36Z"},
         ])
 
     def test_source_filter_selects_one_input_in_api_and_cli(self):
