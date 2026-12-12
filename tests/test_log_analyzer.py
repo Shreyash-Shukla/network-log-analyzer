@@ -1075,6 +1075,25 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(flagged.returncode, 2, flagged.stderr + flagged.stdout)
             self.assertTrue(json.loads(report_path.read_text(encoding="utf-8"))["anomalies"])
 
+    def test_cli_can_signal_malformed_original_input_after_filtering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "access.log"
+            report_path = root / "report.json"
+            command = [sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                       "--filter-status", "200", "--no-html", "--json", str(report_path),
+                       "--fail-on-malformed"]
+            path.write_text(log_line(status=200), encoding="utf-8")
+            clean = subprocess.run(command, capture_output=True, text=True, cwd=directory)
+            self.assertEqual(clean.returncode, 0, clean.stderr + clean.stdout)
+            path.write_text(log_line(status=200) + "\nbad line\n", encoding="utf-8")
+            malformed = subprocess.run(command, capture_output=True, text=True,
+                                       cwd=directory)
+            self.assertEqual(malformed.returncode, 3, malformed.stderr + malformed.stdout)
+            self.assertIn("Malformed lines in original input: 1", malformed.stdout)
+            self.assertEqual(json.loads(report_path.read_text(encoding="utf-8"))
+                             ["summary"]["total_requests"], 1)
+
     def test_cli_inclusive_status_range(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"

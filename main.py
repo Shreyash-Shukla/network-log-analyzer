@@ -27,6 +27,7 @@ def main():
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV, or - for standard output')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV, or - for standard output')
     parser.add_argument('--fail-on-anomaly', action='store_true', help='Exit with status 2 when findings are detected, after writing requested reports')
+    parser.add_argument('--fail-on-malformed', action='store_true', help='Exit with status 3 when input has malformed lines, after writing requested reports')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
     parser.add_argument('--filter-source', default=None, help='Filter by exact input source path')
     status_filters = parser.add_mutually_exclusive_group()
@@ -108,6 +109,7 @@ def main():
                 analyzer.load_log_file(paths[0])
             else:
                 analyzer.load_log_files(paths)
+        input_malformed = analyzer.malformed_lines
         if any([args.filter_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path,
@@ -152,12 +154,16 @@ def main():
               f"unknown-size responses: {report['unknown_size_responses']}", file=progress_stream)
         print(f"Likely bot requests: {report['bot_requests']}", file=progress_stream)
         print(f"Total anomalies detected: {len(analyzer.anomalies)}", file=progress_stream)
+        if args.fail_on_malformed:
+            print(f"Malformed lines in original input: {input_malformed}", file=progress_stream)
         if args.json == '-':
             print(analyzer.to_json())
         elif args.csv == '-':
             print(analyzer.to_csv(), end='')
         elif args.anomalies_csv == '-':
             print(analyzer.to_csv(only_anomalies=True), end='')
+        if args.fail_on_malformed and input_malformed:
+            sys.exit(3)
         if args.fail_on_anomaly and analyzer.anomalies:
             sys.exit(2)
     except Exception as e:

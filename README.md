@@ -36,6 +36,7 @@ python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report
 python main.py access.log --filter-url-text 'token=x.y' --no-html --json matched_report.json
 python main.py access.log --bots-only --no-html --json bot_traffic.json
 python main.py access.log --no-html --json report.json --fail-on-anomaly
+python main.py access.log --no-html --json report.json --fail-on-malformed
 python main.py --dashboard
 ```
 
@@ -54,6 +55,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 - `--csv`: Export parsed logs to CSV (e.g. `--csv parsed.csv`), or use `--csv -` for standard output.
 - `--anomalies-csv`: Export detected anomaly records to CSV (default filename: `anomalies.csv`), or use `--anomalies-csv -` for standard output. Only one report can target standard output at a time; progress goes to standard error.
 - `--fail-on-anomaly`: Exit with status 2 if findings are detected, after writing requested reports. Default exit status remains 0 for successful analysis.
+- `--fail-on-malformed`: Exit with status 3 if the original input contains malformed lines, after writing requested reports. This checks the input before request filters; status 3 takes precedence when both failure flags apply.
 - `--filter-source`: Keep requests from an exact input source path after loading multiple files.
 
 - `--threshold`: High frequency IP request threshold (default: 100).
