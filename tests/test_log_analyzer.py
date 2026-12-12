@@ -1130,6 +1130,25 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(missing.returncode, 0)
             self.assertIn("no log files match pattern", missing.stdout)
 
+    def test_cli_recursive_glob_loads_nested_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            nested = root / "archive" / "older"
+            nested.mkdir(parents=True)
+            current = root / "access.log"
+            older = nested / "access.log"
+            current.write_text(log_line(status=200), encoding="utf-8")
+            older.write_text(log_line(status=500), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(root / "**" / "access.log"),
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["summary"]["total_requests"], 2)
+            self.assertEqual(set(report["metadata"]["source_files"]),
+                             {str(current), str(older)})
+
     def test_cli_streams_clean_json_to_standard_output(self):
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run([

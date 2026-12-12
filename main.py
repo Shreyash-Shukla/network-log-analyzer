@@ -91,7 +91,7 @@ def main():
             paths = []
             for source in args.log_file:
                 if glob.has_magic(source):
-                    matches = sorted(glob.glob(source))
+                    matches = sorted(glob.glob(source, recursive=True))
                     if not matches:
                         raise ValueError(f"no log files match pattern: {source}")
                     paths.extend(matches)

@@ -23,6 +23,7 @@ python main.py access.log.gz --json compressed_report.json
 python main.py access.log.bz2 access.log.xz --no-html --json archive_report.json
 python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
 python main.py "access.log*" --no-html --json rotated_report.json
+python main.py "logs/**/access.log*" --no-html --json nested_report.json
 python main.py access.log access.log.1.gz --filter-source access.log.1.gz --no-html --json rotated_only.json
 python main.py access.log --start-date 2026-12-01T00:00:00Z --end-date 2026-12-02T00:00:00Z --errors-only
 python main.py access.log --anomalies-csv findings.csv
@@ -46,7 +47,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 
 ### Command Line Options
 
-- `log_file`: One or more plain, `.gz`, `.bz2`, or `.xz` log files or wildcard patterns to analyze together, or `-` alone for standard input. Patterns expand in sorted order; unmatched patterns fail. Overlapping paths are read once, in first-listed order.
+- `log_file`: One or more plain, `.gz`, `.bz2`, or `.xz` log files or wildcard patterns to analyze together, or `-` alone for standard input. `**` searches nested folders; patterns expand in sorted order and unmatched patterns fail. Overlapping paths are read once, in first-listed order.
 - `--generate-sample`: Generate sample and anomaly test log files.
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).
