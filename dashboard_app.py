@@ -366,8 +366,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         dbc.CardBody([
                             html.H5("Top Methods", className="card-title"),
                             html.Ul([
-                                html.Li(f"{method}: {count:,}") 
-                                for method, count in list(report.get('method_distribution', {}).items())[:5]
+                                html.Li(f"{method}: {stats['errors']:,}/{stats['requests']:,} "
+                                        f"failed ({stats['error_rate']:.2%})")
+                                for method, stats in list(report['method_error_rates'].items())[:5]
                             ])
                         ])
                     ])

@@ -105,6 +105,18 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Potential Data Exfiltration", display)
         self.assertIn("url: /large", display)
 
+    def test_dashboard_shows_error_rates_by_method(self):
+        data = "\n".join([
+            log_line(status=200),
+            log_line(status=500),
+            log_line(status=404).replace('"GET ', '"POST '),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("GET: 1/2 failed (50.00%)", display)
+        self.assertIn("POST: 1/1 failed (100.00%)", display)
+
     def test_dashboard_groups_error_paths(self):
         data = "\n".join([
             log_line(url="/checkout?cart=one", status=500),

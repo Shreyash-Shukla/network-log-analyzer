@@ -191,6 +191,24 @@ class AnalyzerTests(unittest.TestCase):
         analyzer.load_log_text("")
         self.assertEqual(analyzer.generate_traffic_report()["protocol_distribution"], {})
 
+    def test_method_error_rates_show_request_denominators(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200),
+            log_line(status=500),
+            log_line(status=404).replace('"GET ', '"POST '),
+        ]))
+        expected = {
+            "GET": {"requests": 2, "errors": 1, "error_rate": 0.5},
+            "POST": {"requests": 1, "errors": 1, "error_rate": 1.0},
+        }
+        self.assertEqual(analyzer.generate_traffic_report()["method_error_rates"], expected)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("<td>GET</td><td>2</td><td>1</td><td>50.00%</td>",
+                          path.read_text(encoding="utf-8"))
+
     def test_protocol_filter_is_exact_and_case_insensitive(self):
         lines = "\n".join([
             log_line(),

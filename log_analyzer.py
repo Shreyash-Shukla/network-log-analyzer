@@ -377,6 +377,13 @@ class NetworkLogAnalyzer:
         bot_requests = len(bot_rows)
         bot_bytes = int(bot_rows["size"].sum())
         query_requests = int(self.df["has_query_params"].sum())
+        method_distribution = self.df["method"].value_counts().to_dict()
+        method_errors = self.df.loc[self.df["is_error"], "method"].value_counts()
+        method_error_rates = {
+            method: {"requests": int(count), "errors": int(method_errors.get(method, 0)),
+                     "error_rate": float(method_errors.get(method, 0) / count)}
+            for method, count in method_distribution.items()
+        }
         top_bandwidth_ips = (
             self.df.groupby("ip")["size"].sum().nlargest(10).to_dict()
             if not self.df.empty else {}
@@ -519,7 +526,8 @@ class NetworkLogAnalyzer:
             "top_bandwidth_ips": top_bandwidth_ips,
             "top_bandwidth_urls": top_bandwidth_urls,
             "top_bandwidth_paths": top_bandwidth_paths,
-            "method_distribution": self.df["method"].value_counts().to_dict(),
+            "method_distribution": method_distribution,
+            "method_error_rates": method_error_rates,
             "protocol_distribution": self.df["protocol"].value_counts().to_dict(),
         }
 
@@ -627,8 +635,9 @@ class NetworkLogAnalyzer:
             for family, count in report["status_family_distribution"].items()
         )
         method_rows = "".join(
-            f"<tr><td>{escape(str(method))}</td><td>{count:,}</td></tr>"
-            for method, count in report["method_distribution"].items()
+            f"<tr><td>{escape(str(method))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            for method, stats in report["method_error_rates"].items()
         )
         protocol_rows = "".join(
             f"<tr><td>{escape(str(protocol))}</td><td>{count:,}</td></tr>"
@@ -670,7 +679,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
-<h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th></tr>{method_rows}</table>
+<h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th></tr>{protocol_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
