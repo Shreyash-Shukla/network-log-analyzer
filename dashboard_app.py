@@ -128,7 +128,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                          status_end=None, source_file=None, path=None, protocol=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
+    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
                                      start_date, end_date, url_text, bot_only, status_end,
                                      source_file, path, protocol)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
@@ -151,7 +151,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                       status_end=None, source_file=None, path=None, protocol=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
+    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
                                      start_date, end_date, url_text, bot_only, status_end,
                                      source_file, path, protocol)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
@@ -174,7 +174,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                            status_end=None, source_file=None, path=None, protocol=None):
     if not clicks or contents is None:
         raise PreventUpdate
-    analyzer, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
+    analyzer, _, _, _ = analyze_uploads(contents, filename, ip, status, method, errors_only,
                                      start_date, end_date, url_text, bot_only, status_end,
                                      source_file, path, protocol)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
@@ -223,6 +223,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     analyzer = NetworkLogAnalyzer()
     analyzer.load_log_texts(sources)
     original_requests = len(analyzer.df)
+    original_malformed = analyzer.malformed_lines
     if any([ip, status is not None, method, errors_only, start_date, end_date,
             url_text, bot_only, status_end is not None, source_file, path, protocol]):
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
@@ -246,7 +247,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             path=path.strip() if path and path.strip() else None,
             protocol=protocol.strip() if protocol and protocol.strip() else None,
         )
-    return analyzer, display_names, original_requests
+    return analyzer, display_names, original_requests, original_malformed
 
 
 def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False,
@@ -256,7 +257,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
     try:
-        analyzer, names, original_requests = analyze_uploads(
+        analyzer, names, original_requests, original_malformed = analyze_uploads(
             contents, filename, ip, status, method, errors_only, start_date, end_date,
             url_text, bot_only, status_end, source_file, path, protocol
         )
@@ -269,10 +270,20 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
         
         # Create dashboard content
         label = names[0] if len(names) == 1 else f"{len(names)} files"
-        upload_status = dbc.Alert(
-            f"Successfully analyzed {label}. Showing {report['total_requests']:,} "
-            f"of {original_requests:,} valid requests.", color="success"
-        )
+        malformed_label = f"{original_malformed:,} malformed {'line' if original_malformed == 1 else 'lines'}"
+        if not original_requests:
+            message = (f"No valid requests in {label}. Skipped {malformed_label}."
+                       if original_malformed else f"No requests found in {label}.")
+            color = "warning"
+        elif original_malformed:
+            message = (f"Analyzed {label} with {malformed_label}. "
+                       f"Showing {report['total_requests']:,} of {original_requests:,} valid requests.")
+            color = "warning"
+        else:
+            message = (f"Successfully analyzed {label}. Showing {report['total_requests']:,} "
+                       f"of {original_requests:,} valid requests.")
+            color = "success"
+        upload_status = dbc.Alert(message, color=color)
         
         analysis_content = [
             # Summary Statistics
