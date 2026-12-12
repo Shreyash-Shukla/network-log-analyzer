@@ -109,7 +109,7 @@ The parser accepts Apache/Nginx Common and Combined Log Format lines, including 
 
 Detection flags:
 
-- **High Frequency IP**: IPs with at least `high_frequency_threshold` requests across the whole file (default: 100).
+- **High Frequency IP**: IPs with at least `high_frequency_threshold` requests across the whole file (default: 100). Findings include the first and last UTC request times for that IP.
 - **Request Burst IP**: IPs with at least 100 requests inside any rolling 60-second window by default. The finding includes the busiest window's count and UTC start/end times; both limits are configurable.
 - **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP.

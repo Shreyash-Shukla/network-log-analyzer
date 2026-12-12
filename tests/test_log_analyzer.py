@@ -296,6 +296,19 @@ class AnalyzerTests(unittest.TestCase):
             "Cross-site scripting", "SQL injection",
         }.issubset(types))
 
+    def test_high_frequency_finding_includes_utc_span(self):
+        analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.9").replace("13:55:36", "14:55:36"),
+            log_line(ip="192.0.2.9"),
+            log_line(ip="198.51.100.2"),
+        ]))
+        finding = next(item for item in analyzer.detect_anomalies()
+                       if item["type"] == "High Frequency IP")
+        self.assertEqual(finding["ip"], "192.0.2.9")
+        self.assertEqual(finding["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(finding["end_utc"], "2000-10-10T21:55:36Z")
+
     def test_request_burst_uses_rolling_window_and_cli_settings(self):
         lines = "\n".join([
             log_line(ip="192.0.2.1"),

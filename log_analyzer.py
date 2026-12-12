@@ -301,10 +301,14 @@ class NetworkLogAnalyzer:
         self.anomalies = []
         if self.df.empty:
             return self.anomalies
+        ip_time_ranges = self.df.groupby("ip")["datetime"].agg(["min", "max"])
         for ip, count in self.df["ip"].value_counts().items():
             if count >= self.high_frequency_threshold:
+                ip_times = ip_time_ranges.loc[ip]
                 self.anomalies.append({
                     "type": "High Frequency IP", "ip": ip, "count": int(count),
+                    "start_utc": ip_times["min"].isoformat().replace("+00:00", "Z"),
+                    "end_utc": ip_times["max"].isoformat().replace("+00:00", "Z"),
                     "severity": "High" if count >= 2 * self.high_frequency_threshold else "Medium",
                 })
         for ip, group in self.df.groupby("ip"):
