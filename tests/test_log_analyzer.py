@@ -508,6 +508,15 @@ class AnalyzerTests(unittest.TestCase):
              "last_request_utc": "2000-10-10T20:55:36Z"},
         ])
 
+    def test_in_memory_sources_require_distinct_names(self):
+        analyzer = NetworkLogAnalyzer()
+        with self.assertRaisesRegex(ValueError, "source names must be unique"):
+            analyzer.load_log_texts([
+                ("same.log", log_line(status=200)),
+                ("same.log", log_line(status=500)),
+            ])
+        self.assertIsNone(analyzer.df)
+
     def test_source_filter_selects_one_input_in_api_and_cli(self):
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.log"

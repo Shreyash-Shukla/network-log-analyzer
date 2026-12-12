@@ -100,6 +100,8 @@ server_errors = analyzer.filter_logs(status=(500, 599))
 print(f"Server errors: {server_errors.generate_traffic_report()['total_requests']}")
 ```
 
+For in-memory batches, `load_log_texts([(name, text), ...])` requires a distinct name for each source so per-source counts remain unambiguous.
+
 ## Input and Detection
 
 The parser accepts Apache/Nginx Common and Combined Log Format lines, including escaped quotes and backslashes in combined-log referer and user-agent fields, with a numeric response size or `-` and an HTTP status from 100 to 599. Plain UTF-8 and gzip (`.gz`), bzip2 (`.bz2`), and xz (`.xz`) compressed files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Reports count all malformed lines by reason and by input source, and show the source, line number, and reason for the first 20 malformed nonempty lines without retaining their raw contents. A `-` response size is retained as `size_known=False`; byte totals include only known sizes, and the average uses only known-size requests. Times in reports are converted to UTC. Empty files produce a zero count report.

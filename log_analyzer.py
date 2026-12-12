@@ -200,6 +200,9 @@ class NetworkLogAnalyzer:
         sources = list(sources)
         if not sources:
             raise ValueError("Please provide at least one log source")
+        names = [str(name) for name, _ in sources]
+        if len(names) != len(set(names)):
+            raise ValueError("In-memory log source names must be unique")
         records = []
         malformed = 0
         malformed_samples = []
