@@ -94,10 +94,7 @@ app.layout = dbc.Container([
      Output('analysis-content', 'children')],
     [Input('upload-data', 'contents'),
      Input('upload-data', 'filename'),
-     Input('apply-filters', 'n_clicks'),
-     Input('download-json-button', 'n_clicks'),
-     Input('download-csv-button', 'n_clicks'),
-     Input('download-anomalies-button', 'n_clicks')],
+     Input('apply-filters', 'n_clicks')],
     [State('filter-ip', 'value'), State('filter-status', 'value'),
      State('filter-method', 'value'), State('filter-errors', 'value'),
      State('filter-start', 'value'), State('filter-end', 'value'),
@@ -105,9 +102,8 @@ app.layout = dbc.Container([
      State('filter-status-end', 'value'), State('filter-source', 'value'),
      State('filter-path', 'value'), State('filter-protocol', 'value')]
 )
-def refresh_dashboard(contents, filename, _clicks, _json_clicks, _csv_clicks,
-                      _anomalies_clicks,
-                      ip, status, method, errors_only, start_date=None, end_date=None,
+def refresh_dashboard(contents, filename, _clicks, ip, status, method,
+                      errors_only, start_date=None, end_date=None,
                       url_text=None, bot_only=False, status_end=None, source_file=None,
                       path=None, protocol=None):
     return update_output(contents, filename, ip, status, method, errors_only,

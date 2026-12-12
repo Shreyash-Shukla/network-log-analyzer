@@ -24,6 +24,13 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_download_clicks_do_not_refresh_analysis(self):
+        dependencies = app.server.test_client().get("/_dash-dependencies").json
+        refresh = next(item for item in dependencies
+                       if "upload-status.children" in item["output"])
+        self.assertEqual([item["id"] for item in refresh["inputs"]],
+                         ["upload-data", "upload-data", "apply-filters"])
+
     @staticmethod
     def visible_text(component):
         if isinstance(component, (list, tuple)):
@@ -200,7 +207,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, content = refresh_dashboard(upload, "access.log", 1, None, None, None,
+        status, content = refresh_dashboard(upload, "access.log", 1,
                                             "192.0.2.1", 404, "get", True)
         self.assertIn("Showing 1 of 3 valid requests", status.children)
         display = self.visible_text(content)
@@ -220,7 +227,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, _ = refresh_dashboard(upload, "access.log", None, 1, None, None,
+        status, _ = refresh_dashboard(upload, "access.log", None,
                                       "192.0.2.1", 404, "GET", True)
         download = download_json_report(1, upload, "access.log", "192.0.2.1", 404, "GET", True)
         report = json.loads(download["content"])
@@ -287,7 +294,7 @@ class DashboardTests(unittest.TestCase):
         ])
         encoded = base64.b64encode(data.encode()).decode()
         upload = f"data:text/plain;base64,{encoded}"
-        status, _ = refresh_dashboard(upload, "access.log", None, None, 1, None,
+        status, _ = refresh_dashboard(upload, "access.log", None,
                                       "=1+1", 404, "GET", True)
         download = download_csv_rows(1, upload, "access.log", "=1+1", 404, "GET", True)
         rows = list(csv.DictReader(StringIO(download["content"])))
@@ -363,7 +370,7 @@ class DashboardTests(unittest.TestCase):
             log_line(ip="198.51.100.2", url="/normal", status=200),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
-        status, _ = refresh_dashboard(upload, "access.log", None, None, None, 1,
+        status, _ = refresh_dashboard(upload, "access.log", None,
                                       "=1+1", None, None, False)
         download = download_anomalies_csv(1, upload, "access.log", "=1+1",
                                           None, None, False)
