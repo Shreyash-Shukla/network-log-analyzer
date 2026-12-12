@@ -91,7 +91,7 @@ print(f"Total bandwidth: {report['total_bytes_formatted']}")
 analyzer.export_json("report.json")
 analyzer.export_csv("parsed_logs.csv")
 
-# Combine rotated files; CSV rows retain source_file and line_number
+# Combine rotated files; duplicate paths are read once, and CSV rows retain source_file and line_number
 analyzer.load_log_files(["access.log", "access.log.1.gz"])
 print(analyzer.generate_traffic_report()["source_summaries"])
 

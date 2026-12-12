@@ -9,6 +9,7 @@ from html import escape
 from io import StringIO
 import json
 import lzma
+import os
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -141,6 +142,14 @@ class NetworkLogAnalyzer:
         paths = list(paths)
         if not paths:
             raise ValueError("Please provide at least one log file path")
+        unique_paths = []
+        seen_paths = set()
+        for path in paths:
+            resolved = os.path.normcase(os.path.realpath(path))
+            if resolved not in seen_paths:
+                seen_paths.add(resolved)
+                unique_paths.append(path)
+        paths = unique_paths
         records = []
         malformed = 0
         malformed_samples = []

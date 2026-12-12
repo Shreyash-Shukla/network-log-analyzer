@@ -338,6 +338,17 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
 
+    def test_api_deduplicates_repeated_file_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line() + "\nbad line\n", encoding="utf-8")
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([path, path, path])
+            report = analyzer.generate_traffic_report()
+            self.assertEqual(report["total_requests"], 1)
+            self.assertEqual(report["malformed_lines"], 1)
+            self.assertEqual(analyzer.source_files, [str(path)])
+
     def test_combined_plain_and_gzip_files_with_source_rows(self):
         with tempfile.TemporaryDirectory() as directory:
             plain = Path(directory) / "access.log"
