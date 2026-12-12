@@ -20,6 +20,7 @@ python main.py sample_access.log
 python main.py anomaly_access.log --json report.json --csv parsed.csv
 python main.py access.log --filter-status 500 --json server_errors.json
 python main.py access.log.gz --json compressed_report.json
+python main.py access.log.bz2 access.log.xz --no-html --json archive_report.json
 python main.py access.log access.log.1.gz --json combined_report.json --csv combined_rows.csv
 python main.py "access.log*" --no-html --json rotated_report.json
 python main.py access.log access.log.1.gz --filter-source access.log.1.gz --no-html --json rotated_only.json
@@ -37,11 +38,11 @@ python main.py --dashboard
 
 The command line analysis writes `log_analysis_report.html` to the current directory by default. The dashboard is available at [http://127.0.0.1:8050](http://127.0.0.1:8050). Dashboard uploads are analyzed in memory and do not create a report file. The dashboard binds to localhost.
 HTML and JSON reports include observed hourly request, error, and response-byte totals in UTC, the busiest observed hour, HTTP status-family and request-protocol counts, and the count and share of requests with query parameters. HTML also shows exact status codes, HTTP methods, the busiest URL paths, and the highest-bandwidth paths, with query values excluded from path grouping.
-The dashboard accepts multiple plain UTF-8 or `.gz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It shows a per-source breakdown with error counts, rates, and response-size coverage, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source filename, exact URL path (ignoring query values), an exact status or inclusive status range, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the current filtered analysis without writing an intermediate file on the server. Error paths exclude query strings when grouping requests.
+The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in one analysis, up to 20 MiB per compressed upload and 20 MiB of total uncompressed content. It shows a per-source breakdown with error counts, rates, and response-size coverage, traffic and bandwidth timelines, error-heavy IPs and URL paths, and anomaly details. Apply IP, exact uploaded source filename, exact URL path (ignoring query values), an exact status or inclusive status range, method, errors-only, bots-only, inclusive UTC date/time bounds, or a literal URL substring to investigate matching requests. Download JSON, parsed-row CSV, or anomaly CSV for the current filtered analysis without writing an intermediate file on the server. Error paths exclude query strings when grouping requests.
 
 ### Command Line Options
 
-- `log_file`: One or more plain or `.gz` log files or wildcard patterns to analyze together, or `-` alone for standard input. Patterns expand in sorted order; unmatched patterns fail.
+- `log_file`: One or more plain, `.gz`, `.bz2`, or `.xz` log files or wildcard patterns to analyze together, or `-` alone for standard input. Patterns expand in sorted order; unmatched patterns fail.
 - `--generate-sample`: Generate sample and anomaly test log files.
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).
@@ -94,7 +95,7 @@ print(f"Server errors: {server_errors.generate_traffic_report()['total_requests'
 
 ## Input and Detection
 
-The parser accepts Apache/Nginx Common and Combined Log Format lines, including escaped quotes and backslashes in combined-log referer and user-agent fields, with a numeric response size or `-` and an HTTP status from 100 to 599. Plain UTF-8 and gzip-compressed (`.gz`) files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Reports show the source, line number, and reason for the first 20 malformed nonempty lines, without retaining their raw contents. A `-` response size is retained as `size_known=False`; byte totals include only known sizes, and the average uses only known-size requests. Times in reports are converted to UTC. Empty files produce a zero count report.
+The parser accepts Apache/Nginx Common and Combined Log Format lines, including escaped quotes and backslashes in combined-log referer and user-agent fields, with a numeric response size or `-` and an HTTP status from 100 to 599. Plain UTF-8 and gzip (`.gz`), bzip2 (`.bz2`), and xz (`.xz`) compressed files are supported. Timestamps must include a numeric UTC offset. Only valid requests appear in traffic counts; skipped nonempty lines appear in `malformed_lines`. Reports show the source, line number, and reason for the first 20 malformed nonempty lines, without retaining their raw contents. A `-` response size is retained as `size_known=False`; byte totals include only known sizes, and the average uses only known-size requests. Times in reports are converted to UTC. Empty files produce a zero count report.
 
 Detection flags:
 

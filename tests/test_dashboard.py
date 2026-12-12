@@ -1,6 +1,8 @@
 import base64
+import bz2
 import csv
 import gzip
+import lzma
 from io import StringIO
 import json
 from pathlib import Path
@@ -114,6 +116,14 @@ class DashboardTests(unittest.TestCase):
         invalid = base64.b64encode(b"not gzip").decode("ascii")
         status, _ = update_output(f"data:application/gzip;base64,{invalid}", "bad.log.gz")
         self.assertIn("Error analyzing file", status.children)
+
+    def test_bz2_and_xz_uploads(self):
+        for suffix, compressor in [("bz2", bz2.compress), ("xz", lzma.compress)]:
+            encoded = base64.b64encode(compressor(log_line().encode())).decode("ascii")
+            status, content = update_output(
+                f"data:application/octet-stream;base64,{encoded}", f"access.log.{suffix}")
+            self.assertIn("Successfully analyzed", status.children)
+            self.assertIn("Total Requests: 1", self.visible_text(content))
 
     def test_upload_limit_checks_plain_gzip_and_combined_sizes(self):
         def upload(data, name):

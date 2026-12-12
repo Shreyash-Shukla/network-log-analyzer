@@ -1,6 +1,8 @@
 import base64
 import binascii
+import bz2
 import gzip
+import lzma
 import re
 from io import BytesIO
 
@@ -200,8 +202,13 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
         decoded = base64.b64decode(content_string, validate=True)
         if len(decoded) > MAX_UPLOAD_BYTES:
             raise ValueError("Dashboard uploads exceed the 20 MiB limit")
-        if name and name.lower().endswith('.gz'):
-            with gzip.GzipFile(fileobj=BytesIO(decoded)) as stream:
+        suffix = name.lower().rsplit('.', 1)[-1] if name else ''
+        compressed_stream = {
+            'gz': lambda data: gzip.GzipFile(fileobj=data),
+            'bz2': bz2.BZ2File, 'xz': lzma.LZMAFile,
+        }.get(suffix)
+        if compressed_stream:
+            with compressed_stream(BytesIO(decoded)) as stream:
                 decoded = stream.read(MAX_UPLOAD_BYTES - total_bytes + 1)
         total_bytes += len(decoded)
         if total_bytes > MAX_UPLOAD_BYTES:

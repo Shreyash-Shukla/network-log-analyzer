@@ -1,6 +1,8 @@
 import json
 import csv
+import bz2
 import gzip
+import lzma
 from pathlib import Path
 import subprocess
 import sys
@@ -296,6 +298,25 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["total_requests"], 1)
         self.assertEqual(report["malformed_lines"], 1)
         self.assertEqual(report["total_bytes"], 123)
+
+    def test_bz2_and_xz_log_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            for suffix, module, status in [("bz2", bz2, 200), ("xz", lzma, 503)]:
+                path = Path(directory) / f"access.log.{suffix}"
+                with module.open(path, "wt", encoding="utf-8") as stream:
+                    stream.write(log_line(status=status) + "\n")
+                paths.append(path)
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files(paths)
+            self.assertEqual(analyzer.generate_traffic_report()["status_distribution"],
+                             {200: 1, 503: 1})
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), *(str(path) for path in paths),
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
 
     def test_combined_plain_and_gzip_files_with_source_rows(self):
         with tempfile.TemporaryDirectory() as directory:

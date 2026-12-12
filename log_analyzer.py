@@ -1,11 +1,13 @@
 """Parse Apache/Nginx access logs and summarize suspicious traffic."""
 
+import bz2
 import csv
 from datetime import datetime, timezone, timedelta
 import gzip
 from html import escape
 from io import StringIO
 import json
+import lzma
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -33,6 +35,7 @@ SUSPICIOUS_PATTERNS = {
     ),
 }
 MAX_MALFORMED_SAMPLES = 20
+COMPRESSED_OPENERS = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}
 
 
 def format_bytes(num_bytes):
@@ -116,13 +119,13 @@ class NetworkLogAnalyzer:
         self.source_malformed = {}
 
     def load_log_file(self, file_path=None):
-        """Load a UTF-8 access log, including gzip-compressed .gz files."""
+        """Load a UTF-8 access log, including .gz, .bz2, and .xz files."""
         if file_path is not None:
             self.log_file_path = file_path
         if not self.log_file_path:
             raise ValueError("Please provide a log file path")
         path = self.log_file_path
-        opener = gzip.open if str(path).lower().endswith(".gz") else open
+        opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
         with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
             result = self._load_lines(stream, source_file=str(path))
         self.source_files = [str(path)]
@@ -139,7 +142,7 @@ class NetworkLogAnalyzer:
         malformed_samples = []
         source_malformed = {}
         for path in paths:
-            opener = gzip.open if str(path).lower().endswith(".gz") else open
+            opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
             with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
                 file_records, file_malformed, file_samples = self._parse_lines(stream, str(path))
             records.extend(file_records)
