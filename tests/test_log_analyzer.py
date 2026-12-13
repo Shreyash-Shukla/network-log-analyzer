@@ -61,6 +61,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["date_range"]["start"], "2000-10-10 20:55:36 UTC")
         self.assertEqual(analyzer.df.iloc[0]["size"], 0)
 
+    def test_missing_request_field_still_counts_http_responses(self):
+        combined = log_line(status=400, size="0").replace('"GET / HTTP/1.1"', '"-"')
+        common = log_line(status=502, combined=False, size="-")
+        common = common.replace('"GET / HTTP/1.1"', '"-"')
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(combined + "\n" + common)
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["total_requests"], 2)
+        self.assertEqual(report["malformed_lines"], 0)
+        self.assertEqual(report["status_distribution"], {400: 1, 502: 1})
+        self.assertEqual(report["error_rate"], 1.0)
+        self.assertEqual(report["method_distribution"], {"-": 2})
+        self.assertEqual(report["protocol_distribution"], {"-": 2})
+        self.assertEqual(analyzer.df["url"].tolist(), ["-", "-"])
+        self.assertEqual([row["method"] for row in csv.DictReader(analyzer.to_csv().splitlines())],
+                         ["-", "-"])
+
     def test_http_status_range_and_positive_exfiltration_threshold(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

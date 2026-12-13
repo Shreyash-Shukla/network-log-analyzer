@@ -21,7 +21,7 @@ import plotly.express as px
 # Accept common and combined log formats, including "-" response sizes.
 LOG_PATTERN = re.compile(
     r'^(?P<ip>\S+) \S+ \S+ \[(?P<timestamp>[^]]+)\] '
-    r'"(?P<method>\S+) (?P<url>\S+) (?P<protocol>\S+)" '
+    r'"(?:(?P<method>\S+) (?P<url>\S+) (?P<protocol>\S+)|-)" '
     r'(?P<status>\d{3}) (?P<size>\d+|-)'
     r'(?: "(?P<referer>(?:\\.|[^"\\])*)" "(?P<user_agent>(?:\\.|[^"\\])*)")?$'
 )
@@ -266,6 +266,8 @@ class NetworkLogAnalyzer:
                 skip(line_number, "Invalid log format")
                 continue
             record = match.groupdict()
+            if record["method"] is None:
+                record["method"] = record["url"] = record["protocol"] = "-"
             try:
                 record["datetime"] = datetime.strptime(
                     record["timestamp"], "%d/%b/%Y:%H:%M:%S %z"
