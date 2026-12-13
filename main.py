@@ -47,6 +47,9 @@ def main():
     query_filters = parser.add_mutually_exclusive_group()
     query_filters.add_argument('--with-query', action='store_true', help='Include only URLs with a query string')
     query_filters.add_argument('--without-query', action='store_true', help='Include only URLs without a query string')
+    size_filters = parser.add_mutually_exclusive_group()
+    size_filters.add_argument('--known-size-only', action='store_true', help='Include only requests with a known response size')
+    size_filters.add_argument('--unknown-size-only', action='store_true', help='Include only requests with an unknown response size')
     
     args = parser.parse_args()
     if args.no_html and args.output is not None:
@@ -131,7 +134,8 @@ def main():
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
-                args.with_query, args.without_query]):
+                args.with_query, args.without_query, args.known_size_only,
+                args.unknown_size_only]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 source_file=args.filter_source,
@@ -146,6 +150,7 @@ def main():
                 is_error=True if args.errors_only else None,
                 is_bot=True if args.bots_only else None,
                 has_query=True if args.with_query else False if args.without_query else None,
+                size_known=True if args.known_size_only else False if args.unknown_size_only else None,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}", file=progress_stream)
         analyzer.detect_anomalies()

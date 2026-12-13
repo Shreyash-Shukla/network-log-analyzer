@@ -144,6 +144,8 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["total_bytes"], 100)
         self.assertEqual(report["avg_bytes_per_request"], 50)
         self.assertEqual(report["avg_bytes_per_known_request"], 50)
+        self.assertEqual(analyzer.filter_logs(size_known=True).df["size"].tolist(), [0, 100])
+        self.assertEqual(analyzer.filter_logs(size_known=False).df["size_known"].tolist(), [False])
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
             csv_path = Path(directory) / "rows.csv"
@@ -1394,6 +1396,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("report output would overwrite an input log file", result.stdout)
             self.assertEqual(default_output.read_text(encoding="utf-8"), original)
+
+    def test_cli_filters_known_and_unknown_response_sizes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text("\n".join([
+                log_line(url="/unknown", size="-"),
+                log_line(url="/zero", size="0"),
+                log_line(url="/positive", size="100"),
+            ]), encoding="utf-8")
+            for option, expected in (("--known-size-only", 2),
+                                     ("--unknown-size-only", 1)):
+                result = subprocess.run([
+                    sys.executable, str(REPO_ROOT / "main.py"), str(path), option,
+                    "--no-html", "--json", "-",
+                ], capture_output=True, text=True, cwd=directory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], expected)
+            conflict = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--known-size-only", "--unknown-size-only", "--no-html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("not allowed with argument", conflict.stderr)
 
 
 if __name__ == "__main__":

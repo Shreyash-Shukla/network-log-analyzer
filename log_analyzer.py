@@ -763,7 +763,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
                     start_date=None, end_date=None, is_error=None, is_bot=None,
                     source_file=None, path=None, protocol=None, url_text=None,
-                    has_query=None):
+                    has_query=None, size_known=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -827,6 +827,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if has_query is not None:
             filtered_df = filtered_df[filtered_df["has_query_params"] == bool(has_query)]
+
+        if size_known is not None:
+            filtered_df = filtered_df[filtered_df["size_known"] == bool(size_known)]
 
         new_analyzer = NetworkLogAnalyzer(
             log_file_path=self.log_file_path,

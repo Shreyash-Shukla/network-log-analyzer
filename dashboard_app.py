@@ -16,7 +16,7 @@ import dash_bootstrap_components as dbc
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date",
                "url_text", "bot_only", "status_end", "source_file", "path", "protocol",
-               "query_filter")
+               "query_filter", "size_filter")
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -77,6 +77,13 @@ app.layout = dbc.Container([
                             {'label': 'Without query', 'value': 'without'},
                         ]), md=3),
                     ], className='g-2 mt-2'),
+                    dbc.Row([
+                        dbc.Col(dcc.Dropdown(id='filter-size', clearable=False, value='all', options=[
+                            {'label': 'All response sizes', 'value': 'all'},
+                            {'label': 'Known size', 'value': 'known'},
+                            {'label': 'Unknown size', 'value': 'unknown'},
+                        ]), md=3),
+                    ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
                     dbc.Button('Download CSV rows', id='download-csv-button',
@@ -112,14 +119,15 @@ app.layout = dbc.Container([
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
      State('filter-path', 'value'), State('filter-protocol', 'value'),
-     State('filter-query', 'value')]
+     State('filter-query', 'value'), State('filter-size', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
                       url_text=None, bot_only=False, status_end=None, source_file=None,
-                      path=None, protocol=None, query_filter=None):
+                      path=None, protocol=None, query_filter=None, size_filter=None):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
-              bot_only, status_end, source_file, path, protocol, query_filter)
+              bot_only, status_end, source_file, path, protocol, query_filter,
+              size_filter)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
@@ -149,18 +157,19 @@ def analyze_for_download(contents, filename, values):
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
      State('filter-path', 'value'), State('filter-protocol', 'value'),
-     State('filter-query', 'value'), State('applied-filters', 'data')],
+     State('filter-query', 'value'), State('filter-size', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_json_report(clicks, contents, filename, ip, status, method, errors_only,
                          start_date=None, end_date=None, url_text=None, bot_only=False,
                          status_end=None, source_file=None, path=None, protocol=None,
-                         query_filter=None, applied_filters=None):
+                         query_filter=None, size_filter=None, applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
-                                source_file, path, protocol, query_filter))
+                                source_file, path, protocol, query_filter, size_filter))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
@@ -175,18 +184,19 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
      State('filter-path', 'value'), State('filter-protocol', 'value'),
-     State('filter-query', 'value'), State('applied-filters', 'data')],
+     State('filter-query', 'value'), State('filter-size', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_csv_rows(clicks, contents, filename, ip, status, method, errors_only,
                       start_date=None, end_date=None, url_text=None, bot_only=False,
                       status_end=None, source_file=None, path=None, protocol=None,
-                      query_filter=None, applied_filters=None):
+                      query_filter=None, size_filter=None, applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
-                                source_file, path, protocol, query_filter))
+                                source_file, path, protocol, query_filter, size_filter))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
@@ -201,18 +211,19 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
      State('filter-url', 'value'), State('filter-bots', 'value'),
      State('filter-status-end', 'value'), State('filter-source', 'value'),
      State('filter-path', 'value'), State('filter-protocol', 'value'),
-     State('filter-query', 'value'), State('applied-filters', 'data')],
+     State('filter-query', 'value'), State('filter-size', 'value'),
+     State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
 def download_anomalies_csv(clicks, contents, filename, ip, status, method, errors_only,
                            start_date=None, end_date=None, url_text=None, bot_only=False,
                            status_end=None, source_file=None, path=None, protocol=None,
-                           query_filter=None, applied_filters=None):
+                           query_filter=None, size_filter=None, applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
                                 start_date, end_date, url_text, bot_only, status_end,
-                                source_file, path, protocol, query_filter))
+                                source_file, path, protocol, query_filter, size_filter))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
@@ -221,7 +232,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
 def analyze_uploads(contents, filename, ip=None, status=None, method=None, errors_only=False,
                     start_date=None, end_date=None, url_text=None, bot_only=False,
                     status_end=None, source_file=None, path=None, protocol=None,
-                    query_filter=None):
+                    query_filter=None, size_filter=None):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -264,7 +275,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     original_malformed = analyzer.malformed_lines
     if any([ip, status is not None, method, errors_only, start_date, end_date,
             url_text, bot_only, status_end is not None, source_file, path, protocol,
-            query_filter in ('with', 'without')]):
+            query_filter in ('with', 'without'), size_filter in ('known', 'unknown')]):
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
             raise ValueError("HTTP status must be an integer from 100 to 599")
         if status_end is not None:
@@ -286,6 +297,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             path=path.strip() if path and path.strip() else None,
             protocol=protocol.strip() if protocol and protocol.strip() else None,
             has_query={'with': True, 'without': False}.get(query_filter),
+            size_known={'known': True, 'unknown': False}.get(size_filter),
         )
     return analyzer, display_names, original_requests, original_malformed
 
@@ -293,7 +305,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
 def update_output(contents, filename, ip=None, status=None, method=None, errors_only=False,
                   start_date=None, end_date=None, url_text=None, bot_only=False,
                   status_end=None, source_file=None, path=None, protocol=None,
-                  query_filter=None):
+                  query_filter=None, size_filter=None):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -301,7 +313,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
         analyzer, names, original_requests, original_malformed = analyze_uploads(
             contents, filename, ip, status, method, errors_only, start_date, end_date,
             url_text, bot_only, status_end, source_file, path, protocol,
-            query_filter
+            query_filter, size_filter
         )
         analyzer.detect_anomalies()
         

@@ -172,6 +172,19 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Size coverage", display)
         self.assertIn("50.00%", display)
 
+    def test_dashboard_filters_known_and_unknown_response_sizes(self):
+        data = "\n".join([
+            log_line(url="/unknown", size="-"),
+            log_line(url="/zero", size="0"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _ = update_output(upload, "access.log", size_filter="unknown")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, size_filter="known")
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/zero": 1})
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)
