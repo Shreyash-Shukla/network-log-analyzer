@@ -255,6 +255,21 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(report["content"])["summary"]["top_ips"],
                          {"198.51.100.2": 1})
 
+    def test_dashboard_filters_exact_referrer_host(self):
+        data = "\n".join([
+            log_line(url="/match").replace('"-" "', '"https://example.com/a?q=secret" "'),
+            log_line(url="/other").replace('"-" "', '"https://elsewhere.test/b" "'),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False,
+                                               referrer_host_filter="EXAMPLE.COM")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/match": 1})
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)
