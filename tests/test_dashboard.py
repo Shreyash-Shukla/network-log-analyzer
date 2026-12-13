@@ -89,7 +89,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 8)
+        self.assertEqual(len(content), 9)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
@@ -112,6 +112,15 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top User Agents", display)
         self.assertIn("ExampleBot/1.0", display)
+
+    def test_dashboard_shows_referrer_hosts_without_query_values(self):
+        line = log_line().replace('"-" "', '"https://example.com/path?token=secret" "')
+        upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Referrer Hosts", display)
+        self.assertIn("example.com", display)
+        self.assertNotIn("token=secret", display)
 
     def test_dashboard_user_agent_search_matches_view_and_download(self):
         data = "\n".join([

@@ -70,6 +70,16 @@ def report_url(target):
     return path + ("?[redacted]" if separator else "")
 
 
+def referrer_host(referer):
+    """Return a referrer host without exposing URL paths or query values."""
+    if referer == "-":
+        return "(none)"
+    try:
+        return urlsplit(referer).hostname or "(no host)"
+    except ValueError:
+        return "(no host)"
+
+
 def safe_csv_cell(value):
     """Keep untrusted text from being interpreted as a spreadsheet formula."""
     if isinstance(value, str):
@@ -553,6 +563,7 @@ class NetworkLogAnalyzer:
             "method_error_rates": method_error_rates,
             "protocol_distribution": self.df["protocol"].value_counts().to_dict(),
             "top_user_agents": self.df["user_agent"].value_counts().head(10).to_dict(),
+            "top_referrer_hosts": self.df["referer"].map(referrer_host).value_counts().head(10).to_dict(),
         }
 
     def create_visualizations(self):
@@ -671,6 +682,10 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(agent))}</td><td>{count:,}</td></tr>"
             for agent, count in report["top_user_agents"].items()
         )
+        referrer_rows = "".join(
+            f"<tr><td>{escape(str(host))}</td><td>{count:,}</td></tr>"
+            for host, count in report["top_referrer_hosts"].items()
+        )
         path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
             f"<td>{format_bytes(stats['bytes'])}</td></tr>"
@@ -711,6 +726,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th></tr>{agent_rows}</table>
+<h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>

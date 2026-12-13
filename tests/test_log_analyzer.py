@@ -724,6 +724,29 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Example &lt;crawler&gt; &amp; scanner", html)
         self.assertNotIn(agent, html)
 
+    def test_top_referrer_hosts_hide_paths_and_query_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line().replace('"-" "', '"https://EXAMPLE.com/first?token=secret" "'),
+            log_line().replace('"-" "', '"https://example.com/second?token=private" "'),
+            log_line().replace('"-" "', '"https://evil<host>/path?token=hidden" "'),
+            log_line().replace('"-" "', '"not-a-url" "'),
+            log_line(),
+        ]))
+        expected = {"example.com": 2, "evil<host>": 1,
+                    "(no host)": 1, "(none)": 1}
+        self.assertEqual(analyzer.generate_traffic_report()["top_referrer_hosts"], expected)
+        payload = analyzer.to_json()
+        self.assertEqual(json.loads(payload)["summary"]["top_referrer_hosts"], expected)
+        self.assertNotIn("token=secret", payload)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Top Referrer Hosts", html)
+        self.assertIn("evil&lt;host&gt;", html)
+        self.assertNotIn("token=secret", html)
+
     def test_user_agent_text_filter_is_literal_and_case_insensitive(self):
         lines = "\n".join([
             log_line(url="/match").replace(AGENT, "Scanner.X/1.0"),

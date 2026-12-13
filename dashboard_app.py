@@ -638,6 +638,16 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for agent, count in report["top_user_agents"].items()
                     ]),
                 ], className="table table-striped")
+            ])),
+            dbc.Row(dbc.Col([
+                html.H4("Top Referrer Hosts"),
+                html.Table([
+                    html.Thead(html.Tr([html.Th("Host"), html.Th("Requests")])),
+                    html.Tbody([
+                        html.Tr([html.Td(host), html.Td(count)])
+                        for host, count in report["top_referrer_hosts"].items()
+                    ]),
+                ], className="table table-striped")
             ]))
         ]
         
