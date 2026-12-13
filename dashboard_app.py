@@ -668,6 +668,23 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Top 5xx Paths"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("URL path"), html.Th("5xx requests"),
+                        html.Th("Unique IPs")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(path), html.Td(stats["requests"]),
+                            html.Td(stats["unique_ips"])
+                        ]) for path, stats in report["top_server_error_paths"].items()
+                    ]),
+                ], className="table table-striped") if report["top_server_error_paths"]
+                else html.P("No HTTP 5xx responses found.")
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Anomaly Details"),
                 html.Table([
                     html.Thead(html.Tr([

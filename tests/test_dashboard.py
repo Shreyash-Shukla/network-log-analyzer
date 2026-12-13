@@ -89,7 +89,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 11)
+        self.assertEqual(len(content), 12)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
@@ -102,6 +102,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Daily Traffic (UTC)", self.visible_text(content))
         self.assertIn("Hourly Error Rate", self.visible_text(content))
         self.assertIn("No HTTP 404 responses found.", self.visible_text(content))
+        self.assertIn("No HTTP 5xx responses found.", self.visible_text(content))
 
     def test_dashboard_shows_top_user_agents(self):
         data = "\n".join([
@@ -192,6 +193,18 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top 404 Paths", display)
         self.assertIn("/missing", display)
+        self.assertNotIn("token=one", display)
+
+    def test_dashboard_shows_top_5xx_paths(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", url="/api?token=one", status=500),
+            log_line(ip="198.51.100.2", url="/api?token=two", status=503),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top 5xx Paths", display)
+        self.assertIn("/api", display)
         self.assertNotIn("token=one", display)
 
     def test_dashboard_summarizes_query_request_share(self):
