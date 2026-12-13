@@ -1369,6 +1369,32 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(conflict.returncode, 0)
             self.assertIn("cannot be used with --output", conflict.stderr)
 
+    def test_cli_refuses_report_paths_that_overwrite_inputs_or_each_other(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "access.log"
+            original = log_line()
+            path.write_text(original, encoding="utf-8")
+            for extra in (("--no-html", "--json", str(path)),
+                          ("--output", str(path)),
+                          ("--no-html", "--json", "report.json", "--csv", "report.json")):
+                result = subprocess.run([
+                    sys.executable, str(REPO_ROOT / "main.py"), str(path), *extra,
+                ], capture_output=True, text=True, cwd=directory)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Error:", result.stdout)
+                self.assertEqual(path.read_text(encoding="utf-8"), original)
+            self.assertFalse((root / "report.json").exists())
+
+            default_output = root / "log_analysis_report.html"
+            default_output.write_text(original, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(default_output),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("report output would overwrite an input log file", result.stdout)
+            self.assertEqual(default_output.read_text(encoding="utf-8"), original)
+
 
 if __name__ == "__main__":
     unittest.main()
