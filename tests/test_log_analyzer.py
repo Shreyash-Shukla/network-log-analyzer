@@ -129,6 +129,8 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], [])
         self.assertIsNone(analyzer.generate_traffic_report()["peak_day"])
         self.assertEqual(analyzer.generate_traffic_report()["response_size_coverage"], 0.0)
+        self.assertIsNone(analyzer.generate_traffic_report()["p50_response_bytes"])
+        self.assertIsNone(analyzer.generate_traffic_report()["p95_response_bytes"])
 
     def test_unknown_response_size_is_distinct_from_known_zero(self):
         analyzer = NetworkLogAnalyzer()
@@ -156,6 +158,23 @@ class AnalyzerTests(unittest.TestCase):
                 rows = list(csv.DictReader(stream))
         self.assertIn("Unknown-size responses: 1", html)
         self.assertEqual([row["size_known"] for row in rows], ["False", "True", "True"])
+
+    def test_known_response_size_percentiles_use_nearest_rank(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join(
+            [log_line(size="-")] + [log_line(size=str(size)) for size in range(20)]
+        ))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["p50_response_bytes"], 9)
+        self.assertEqual(report["p95_response_bytes"], 18)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["p95_response_bytes"], 18)
+        self.assertEqual(analyzer.filter_logs(min_response_bytes=10)
+                         .generate_traffic_report()["p50_response_bytes"], 14)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("Known response size P50 / P95: 9 B / 18 B",
+                          path.read_text(encoding="utf-8"))
 
     def test_query_parameter_traffic_is_summarized_without_values(self):
         analyzer = NetworkLogAnalyzer()

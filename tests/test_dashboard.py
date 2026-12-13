@@ -197,6 +197,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Unknown sizes", display)
         self.assertIn("Size coverage", display)
         self.assertIn("50.00%", display)
+        self.assertIn("Known Response Size P50 / P95: 100 B / 100 B", display)
 
     def test_dashboard_filters_known_and_unknown_response_sizes(self):
         data = "\n".join([

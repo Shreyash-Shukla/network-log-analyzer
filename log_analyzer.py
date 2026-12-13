@@ -391,6 +391,9 @@ class NetworkLogAnalyzer:
         known_size_responses = len(known_sizes)
         unknown_size_responses = len(self.df) - known_size_responses
         avg_bytes = float(known_sizes["size"].mean()) if known_size_responses else 0.0
+        ordered_sizes = sorted(known_sizes["size"].tolist())
+        p50_bytes = ordered_sizes[(known_size_responses * 50 + 99) // 100 - 1] if ordered_sizes else None
+        p95_bytes = ordered_sizes[(known_size_responses * 95 + 99) // 100 - 1] if ordered_sizes else None
         bot_rows = self.df[self.df["is_bot"]]
         bot_requests = len(bot_rows)
         bot_bytes = int(bot_rows["size"].sum())
@@ -521,6 +524,8 @@ class NetworkLogAnalyzer:
             "avg_bytes_per_request": avg_bytes,
             "avg_bytes_per_known_request": avg_bytes,
             "avg_bytes_formatted": format_bytes(avg_bytes),
+            "p50_response_bytes": int(p50_bytes) if p50_bytes is not None else None,
+            "p95_response_bytes": int(p95_bytes) if p95_bytes is not None else None,
             "bot_requests": bot_requests,
             "bot_request_rate": bot_requests / len(self.df) if len(self.df) else 0.0,
             "bot_bytes": bot_bytes,
@@ -689,6 +694,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
 · Unique IPs: {report['unique_ips']:,} · Known response bytes: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/known-size req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
+<p>Known response size P50 / P95: {format_bytes(report['p50_response_bytes']) if report['p50_response_bytes'] is not None else 'N/A'} / {format_bytes(report['p95_response_bytes']) if report['p95_response_bytes'] is not None else 'N/A'}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>

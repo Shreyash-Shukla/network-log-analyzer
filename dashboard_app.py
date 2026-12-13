@@ -392,6 +392,10 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                    "(known response sizes)"),
                             html.P(f"Response Size Coverage: {report['response_size_coverage']:.2%}; "
                                    f"Unknown Sizes: {report['unknown_size_responses']:,}"),
+                            html.P("Known Response Size P50 / P95: " +
+                                   (f"{format_bytes(report['p50_response_bytes'])} / "
+                                    f"{format_bytes(report['p95_response_bytes'])}"
+                                    if report['p50_response_bytes'] is not None else "N/A")),
                             html.P(f"Malformed Lines: {report['malformed_lines']:,}"),
                             html.P(f"Unique IPs: {report['unique_ips']:,}"),
                             html.P(f"Error Rate: {report.get('error_rate', 0):.2%}"),
