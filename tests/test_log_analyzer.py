@@ -1171,6 +1171,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.df.iloc[0]["ip"], "=1+1")
         self.assertEqual(next(item for item in anomalies if item["type"] == "High Frequency IP")["ip"], "'=1+1")
 
+    def test_high_error_rate_finding_includes_count_and_utc_span(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=500).replace("13:55:36", "13:56:36"),
+            log_line(status=200),
+        ]))
+        finding = next(item for item in analyzer.detect_anomalies()
+                       if item["type"] == "High Error Rate")
+        self.assertEqual(finding["errors"], 1)
+        self.assertEqual(finding["requests"], 2)
+        self.assertEqual(finding["error_rate"], 0.5)
+        self.assertEqual(finding["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(finding["end_utc"], "2000-10-10T20:56:36Z")
+        exported = json.loads(analyzer.to_json())["anomalies"]
+        self.assertEqual(next(item for item in exported if item["type"] == "High Error Rate")
+                         ["requests"], 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("errors: 1, requests: 2", path.read_text(encoding="utf-8"))
+
     def test_advanced_security_anomalies(self):
         # 1. Test Sensitive file probing
         analyzer = NetworkLogAnalyzer()

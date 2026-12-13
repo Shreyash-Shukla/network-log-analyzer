@@ -357,6 +357,10 @@ class NetworkLogAnalyzer:
         if error_rate > 0.1:
             self.anomalies.append({
                 "type": "High Error Rate", "error_rate": error_rate,
+                "errors": int(self.df["is_error"].sum()),
+                "requests": len(self.df),
+                "start_utc": self.df["datetime"].min().isoformat().replace("+00:00", "Z"),
+                "end_utc": self.df["datetime"].max().isoformat().replace("+00:00", "Z"),
                 "severity": "High" if error_rate > 0.2 else "Medium",
             })
         urls = self.df["url"].map(lambda url: unquote(unquote(url)))
