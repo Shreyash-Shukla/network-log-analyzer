@@ -126,7 +126,7 @@ Detection flags:
 - **Sensitive File Probing**: Scanning decoded URL paths for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`), including paths followed by query strings. Findings include the same time span and example source location.
 - **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from one IP within a rolling 10-minute window by default. Findings include the busiest window's UTC start/end times.
 - **Potential Data Exfiltration**: The ten largest HTTP responses exceeding the size threshold (default: 10 MiB), ordered by response bytes. Findings include source file, line number, and UTC time for locating the request.
-- **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP.
+- **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP with the first and last UTC match and one example source location.
 
 These are heuristics for triage, not proof of an attack. The high frequency rule counts the entire file, so choose a threshold that fits the log's time span.
 

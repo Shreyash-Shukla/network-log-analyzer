@@ -382,10 +382,18 @@ class NetworkLogAnalyzer:
         short_agent_rows = self.df[
             self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(20)
         ]
+        agent_groups = {ip: group for ip, group in short_agent_rows.groupby("ip")}
         for ip, count in short_agent_rows["ip"].value_counts().items():
+            group = agent_groups[ip]
+            example = group.iloc[0]
             self.anomalies.append({
                 "type": "Suspicious User Agent", "ip": ip,
                 "count": int(count), "severity": "Medium",
+                "start_utc": group["datetime"].min().isoformat().replace("+00:00", "Z"),
+                "end_utc": group["datetime"].max().isoformat().replace("+00:00", "Z"),
+                "source_file": example["source_file"] or "<memory>",
+                "line_number": int(example["line_number"]),
+                "timestamp_utc": example["datetime"].isoformat().replace("+00:00", "Z"),
             })
         auth_failures = self.df[self.df["status"].isin([401, 403])]
         if not auth_failures.empty:

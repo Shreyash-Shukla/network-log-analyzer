@@ -795,6 +795,30 @@ class AnalyzerTests(unittest.TestCase):
         anomalies = analyzer.detect_anomalies()
         self.assertIn("Suspicious User Agent", {a["type"] for a in anomalies})
 
+    def test_suspicious_user_agent_finding_has_span_and_source_location(self):
+        later = log_line().replace(AGENT, "curl/8.0").replace("13:55:36", "13:56:36")
+        earlier = log_line().replace(AGENT, "curl/8.0")
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", log_line() + "\n" + later),
+            ("second.log", earlier),
+        ])
+        finding = next(item for item in analyzer.detect_anomalies()
+                       if item["type"] == "Suspicious User Agent")
+        self.assertEqual(finding["count"], 2)
+        self.assertEqual(finding["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(finding["end_utc"], "2000-10-10T20:56:36Z")
+        self.assertEqual(finding["source_file"], "first.log")
+        self.assertEqual(finding["line_number"], 2)
+        self.assertEqual(finding["timestamp_utc"], "2000-10-10T20:56:36Z")
+        rows = list(csv.DictReader(analyzer.to_csv(only_anomalies=True).splitlines()))
+        exported = next(row for row in rows if row["type"] == "Suspicious User Agent")
+        self.assertEqual(exported["source_file"], "first.log")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("source_file: first.log", path.read_text(encoding="utf-8"))
+
     def test_top_user_agents_appear_in_json_and_escaped_html(self):
         agent = "Example <crawler> & scanner"
         analyzer = NetworkLogAnalyzer()

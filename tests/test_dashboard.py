@@ -116,6 +116,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top User Agents", display)
         self.assertIn("ExampleBot/1.0", display)
 
+    def test_dashboard_shows_suspicious_agent_source_location(self):
+        line = log_line().replace("Mozilla/5.0 (Example Browser)", "curl/8.0")
+        upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Suspicious User Agent", display)
+        self.assertIn("source_file: access.log", display)
+        self.assertIn("line_number: 1", display)
+
     def test_dashboard_shows_referrer_hosts_without_query_values(self):
         line = log_line().replace('"-" "', '"https://example.com/path?token=secret" "')
         upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
