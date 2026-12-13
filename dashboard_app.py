@@ -505,12 +505,15 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("Date"), html.Th("Requests"),
-                        html.Th("Errors"), html.Th("Response bytes")
+                        html.Th("Errors"), html.Th("Error rate"),
+                        html.Th("Response bytes")
                     ])),
                     html.Tbody([
                         html.Tr([
                             html.Td(item["date_utc"]), html.Td(item["requests"]),
-                            html.Td(item["errors"]), html.Td(format_bytes(item["bytes"]))
+                            html.Td(item["errors"]),
+                            html.Td(f'{item["error_rate"]:.2%}'),
+                            html.Td(format_bytes(item["bytes"]))
                         ]) for item in report["daily_traffic"]
                     ])
                 ], className="table table-striped"),
@@ -592,6 +595,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     else html.P("No HTTP errors found.")
                 ], width=6)
             ], className="mb-4"),
+
+            dbc.Row(dbc.Col([
+                html.H4("Hourly Error Rate"),
+                dcc.Graph(figure=figs.get('error_rate_timeline', {}))
+            ]), className="mb-4"),
 
             dbc.Row([
                 dbc.Col([

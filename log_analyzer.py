@@ -507,6 +507,7 @@ class NetworkLogAnalyzer:
                 "hour_start_utc": hour.isoformat().replace("+00:00", "Z"),
                 "requests": int(row["requests"]),
                 "errors": int(row["errors"]),
+                "error_rate": float(row["errors"] / row["requests"]),
                 "bytes": int(row["bytes"]),
             }
             for hour, row in hourly.iterrows()
@@ -518,7 +519,9 @@ class NetworkLogAnalyzer:
         )
         daily_traffic = [
             {"date_utc": day.date().isoformat(), "requests": int(row["requests"]),
-             "errors": int(row["errors"]), "bytes": int(row["bytes"])}
+             "errors": int(row["errors"]),
+             "error_rate": float(row["errors"] / row["requests"]),
+             "bytes": int(row["bytes"])}
             for day, row in daily.iterrows()
         ]
         peak_day = max(daily_traffic, key=lambda item: item["requests"]) if daily_traffic else None
@@ -586,7 +589,8 @@ class NetworkLogAnalyzer:
         # Keep only observed hours so sparse logs do not allocate every hour
         # between distant timestamps (potentially years apart).
         hourly = self.df.groupby(self.df["datetime"].dt.floor("h")).agg(
-            requests=("status", "count"), bytes=("size", "sum")
+            requests=("status", "count"), errors=("is_error", "sum"),
+            bytes=("size", "sum")
         )
         status = self.df["status"].value_counts()
         ips = self.df["ip"].value_counts().head(15)
@@ -598,6 +602,11 @@ class NetworkLogAnalyzer:
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
+            "error_rate_timeline": px.scatter(x=hourly.index,
+                                               y=hourly["errors"] / hourly["requests"],
+                                               title="Error Rate Over Time (Hourly)",
+                                               labels={"x": "Time (UTC)", "y": "Error Rate"})
+                                     .update_yaxes(tickformat=".0%"),
             "status_distribution": px.pie(values=status.values, names=status.index,
                                            title="HTTP Status Codes"),
             "top_ips": px.bar(x=ips.values, y=ips.index, orientation="h",
@@ -656,12 +665,14 @@ class NetworkLogAnalyzer:
         )
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
-            f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
+            f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
+            f"<td>{format_bytes(item['bytes'])}</td></tr>"
             for item in report["hourly_traffic"]
         )
         daily_rows = "".join(
             f"<tr><td>{item['date_utc']}</td><td>{item['requests']:,}</td>"
-            f"<td>{item['errors']:,}</td><td>{format_bytes(item['bytes'])}</td></tr>"
+            f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
+            f"<td>{format_bytes(item['bytes'])}</td></tr>"
             for item in report["daily_traffic"]
         )
         malformed_rows = "".join(
@@ -736,8 +747,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
-<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{hourly_rows}</table>
-<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Errors</th><th>Response bytes</th></tr>{daily_rows}</table>
+<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th></tr>{hourly_rows}</table>
+<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{method_rows}</table>
