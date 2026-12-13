@@ -881,6 +881,27 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             self.assertNotIn("secret-one", path.read_text(encoding="utf-8"))
 
+    def test_reports_redact_absolute_url_credentials_and_fragments(self):
+        target = "https://alice:password@example.com/download?token=secret#session-key"
+        analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
+        analyzer.load_log_text(log_line(url=target, size="200"))
+        expected = "https://example.com/download?[redacted]#[redacted]"
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["top_urls"], {expected: 1})
+        self.assertEqual(report["top_bandwidth_urls"], {expected: 200})
+        self.assertEqual([item["url"] for item in analyzer.detect_anomalies()
+                          if item["type"] == "Potential Data Exfiltration"], [expected])
+        payload = analyzer.to_json()
+        for secret in ("alice", "password", "token=secret", "session-key"):
+            self.assertNotIn(secret, payload)
+        self.assertIn(target, analyzer.to_csv())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertNotIn("password", html)
+        self.assertNotIn("session-key", html)
+
     def test_top_error_ips_include_denominators_and_escaped_html(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

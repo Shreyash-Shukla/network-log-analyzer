@@ -65,9 +65,12 @@ def request_path(target):
 
 
 def report_url(target):
-    """Keep request targets useful in reports without exposing query text."""
-    path, separator, _ = target.partition("?")
-    return path + ("?[redacted]" if separator else "")
+    """Keep request targets useful without exposing credentials, queries, or fragments."""
+    before_fragment, fragment_separator, _ = target.partition("#")
+    path, query_separator, _ = before_fragment.partition("?")
+    path = re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/?#]*@", r"\1", path)
+    return (path + ("?[redacted]" if query_separator else "")
+            + ("#[redacted]" if fragment_separator else ""))
 
 
 def referrer_host(referer):
