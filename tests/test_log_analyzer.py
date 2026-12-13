@@ -800,6 +800,18 @@ class AnalyzerTests(unittest.TestCase):
             summary = json.loads(json_path.read_text(encoding="utf-8"))["summary"]
             self.assertEqual(summary["total_requests"], 2)
             self.assertEqual(summary["total_bytes"], 300)
+            excluded = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-bots", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(excluded.returncode, 0, excluded.stderr)
+            self.assertEqual(json.loads(excluded.stdout)["summary"]["total_bytes"], 300)
+            self.assertEqual(json.loads(excluded.stdout)["summary"]["bot_requests"], 0)
+            conflict = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--bots-only", "--exclude-bots", "--no-html",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
 
     def test_format_bytes(self):
         self.assertEqual(format_bytes(0), "0 B")

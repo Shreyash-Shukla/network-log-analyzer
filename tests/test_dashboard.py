@@ -554,6 +554,23 @@ class DashboardTests(unittest.TestCase):
         rows = list(csv.DictReader(StringIO(csv_data["content"])))
         self.assertEqual([row["url"] for row in rows], ["/bot"])
 
+    def test_dashboard_excludes_bots_in_view_and_download(self):
+        data = "\n".join([
+            log_line(url="/bot").replace("Mozilla/5.0 (Example Browser)", "Googlebot/2.1"),
+            log_line(url="/human"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False, exclude_bots=True)
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/human": 1})
+        invalid, _ = update_output(upload, "access.log", bot_only=True,
+                                   exclude_bots=True)
+        self.assertIn("cannot both be selected", invalid.children)
+
     def test_dashboard_anomaly_csv_download_uses_current_filter(self):
         data = "\n".join([
             log_line(ip="=1+1", url="/.env", status=404),
