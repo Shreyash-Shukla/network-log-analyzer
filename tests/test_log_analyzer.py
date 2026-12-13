@@ -540,6 +540,22 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("<td>first.log</td><td>Invalid log format</td><td>25</td>",
                           path.read_text(encoding="utf-8"))
 
+    def test_oversized_response_sizes_are_malformed_without_stopping_analysis(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/too-large", size=str(1 << 63)),
+            log_line(url="/enormous", size="9" * 5000),
+            log_line(url="/valid", size="100"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["total_requests"], 1)
+        self.assertEqual(report["top_urls"], {"/valid": 1})
+        self.assertEqual(report["total_bytes"], 100)
+        self.assertEqual(report["malformed_reason_distribution"],
+                         {"Invalid response size": 2})
+        self.assertEqual([item["line_number"] for item in report["malformed_samples"]],
+                         [1, 2])
+
     def test_combined_in_memory_sources_preserve_names(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

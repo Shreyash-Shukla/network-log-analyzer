@@ -37,6 +37,7 @@ SUSPICIOUS_PATTERNS = {
     ),
 }
 MAX_MALFORMED_SAMPLES = 20
+MAX_RESPONSE_BYTES = (1 << 63) - 1
 COMPRESSED_OPENERS = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}
 
 
@@ -262,7 +263,17 @@ class NetworkLogAnalyzer:
                 skip(line_number, "Invalid HTTP status")
                 continue
             record["size_known"] = record["size"] != "-"
-            record["size"] = 0 if record["size"] == "-" else int(record["size"])
+            if record["size_known"]:
+                try:
+                    record["size"] = int(record["size"])
+                except ValueError:
+                    skip(line_number, "Invalid response size")
+                    continue
+                if record["size"] > MAX_RESPONSE_BYTES:
+                    skip(line_number, "Invalid response size")
+                    continue
+            else:
+                record["size"] = 0
             record["referer"] = re.sub(r'\\(["\\])', r'\1', record["referer"] or "-")
             record["user_agent"] = re.sub(r'\\(["\\])', r'\1', record["user_agent"] or "-")
             records.append(record)
