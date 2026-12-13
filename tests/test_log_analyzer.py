@@ -1241,6 +1241,35 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             self.assertIn("errors: 1, requests: 2", path.read_text(encoding="utf-8"))
 
+    def test_high_error_rate_threshold_is_configurable_in_api_and_cli(self):
+        lines = log_line(status=200) + "\n" + log_line(status=500)
+        for invalid in (-0.1, 1.1, float("nan"), True):
+            with self.assertRaisesRegex(ValueError, "high_error_rate_threshold"):
+                NetworkLogAnalyzer(high_error_rate_threshold=invalid)
+        analyzer = NetworkLogAnalyzer(high_error_rate_threshold=0.5)
+        analyzer.load_log_text(lines)
+        self.assertNotIn("High Error Rate", {item["type"] for item in analyzer.detect_anomalies()})
+        self.assertEqual(analyzer.filter_logs(status=(200, 599)).high_error_rate_threshold, 0.5)
+        analyzer = NetworkLogAnalyzer(high_error_rate_threshold=0.4)
+        analyzer.load_log_text(lines)
+        self.assertIn("High Error Rate", {item["type"] for item in analyzer.detect_anomalies()})
+        self.assertEqual(json.loads(analyzer.to_json())["metadata"]["high_error_rate_threshold"],
+                         0.4)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            for threshold, expected in (("0.4", True), ("0.5", False)):
+                result = subprocess.run([
+                    sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                    "--error-rate-threshold", threshold, "--no-html", "--json", "-",
+                ], capture_output=True, text=True, cwd=directory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                payload = json.loads(result.stdout)
+                self.assertEqual(payload["metadata"]["high_error_rate_threshold"],
+                                 float(threshold))
+                self.assertEqual("High Error Rate" in {item["type"] for item in
+                                                       payload["anomalies"]}, expected)
+
     def test_advanced_security_anomalies(self):
         # 1. Test Sensitive file probing
         analyzer = NetworkLogAnalyzer()

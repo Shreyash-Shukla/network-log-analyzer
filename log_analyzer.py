@@ -113,7 +113,8 @@ def busiest_window(timestamps, window_seconds):
 class NetworkLogAnalyzer:
     def __init__(self, log_file_path=None, high_frequency_threshold=100,
                  auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024,
-                 burst_threshold=100, burst_window_seconds=60, auth_window_seconds=600):
+                 burst_threshold=100, burst_window_seconds=60, auth_window_seconds=600,
+                 high_error_rate_threshold=0.1):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -134,6 +135,11 @@ class NetworkLogAnalyzer:
             raise ValueError("burst threshold and window must be positive")
         self.burst_threshold = burst_threshold
         self.burst_window_seconds = burst_window_seconds
+        if (isinstance(high_error_rate_threshold, bool)
+                or not isinstance(high_error_rate_threshold, (int, float))
+                or not 0 <= high_error_rate_threshold <= 1):
+            raise ValueError("high_error_rate_threshold must be between 0 and 1")
+        self.high_error_rate_threshold = float(high_error_rate_threshold)
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
@@ -354,7 +360,7 @@ class NetworkLogAnalyzer:
                     "severity": "High" if best_count >= 2 * self.burst_threshold else "Medium",
                 })
         error_rate = float(self.df["is_error"].mean())
-        if error_rate > 0.1:
+        if error_rate > self.high_error_rate_threshold:
             self.anomalies.append({
                 "type": "High Error Rate", "error_rate": error_rate,
                 "errors": int(self.df["is_error"].sum()),
@@ -842,6 +848,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "log_file": str(self.log_file_path) if self.log_file_path else None,
                 "source_files": self.source_files,
                 "high_frequency_threshold": self.high_frequency_threshold,
+                "high_error_rate_threshold": self.high_error_rate_threshold,
                 "burst_threshold": self.burst_threshold,
                 "burst_window_seconds": self.burst_window_seconds,
                 "auth_window_seconds": self.auth_window_seconds,
@@ -1001,6 +1008,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             burst_threshold=self.burst_threshold,
             burst_window_seconds=self.burst_window_seconds,
             auth_window_seconds=self.auth_window_seconds,
+            high_error_rate_threshold=self.high_error_rate_threshold,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

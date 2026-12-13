@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--generate-sample', action='store_true', help='Generate sample log files')
     parser.add_argument('--dashboard', action='store_true', help='Launch interactive dashboard')
     parser.add_argument('--threshold', type=int, default=100, help='High frequency IP request threshold (default: 100)')
+    parser.add_argument('--error-rate-threshold', type=float, default=0.1, help='High error rate finding threshold as a fraction from 0 to 1 (default: 0.1)')
     parser.add_argument('--auth-threshold', type=int, default=None, help='Failed authentication attempt threshold')
     parser.add_argument('--auth-window', type=int, default=600, help='Rolling authentication failure window in seconds (default: 600)')
     parser.add_argument('--exfil-threshold', type=int, default=10 * 1024 * 1024, help='Data exfiltration size threshold in bytes (default: 10485760)')
@@ -91,6 +92,7 @@ def main():
         progress_stream = sys.stderr if stdout_report else sys.stdout
         analyzer = NetworkLogAnalyzer(
             high_frequency_threshold=args.threshold,
+            high_error_rate_threshold=args.error_rate_threshold,
             auth_failure_threshold=args.auth_threshold,
             auth_window_seconds=args.auth_window,
             exfiltration_threshold=args.exfil_threshold,

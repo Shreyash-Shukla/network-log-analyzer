@@ -62,6 +62,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 - `--filter-source`: Keep requests from an exact input source path after loading multiple files.
 
 - `--threshold`: High frequency IP request threshold (default: 100).
+- `--error-rate-threshold`: High Error Rate finding threshold as a fraction from 0 to 1 (default: `0.1`, meaning strictly above 10%).
 - `--auth-threshold`: Failed authentication attempt threshold for brute-force detection.
 - `--auth-window`: Rolling window in seconds for authentication-failure detection (default: 600).
 - `--exfil-threshold`: Data exfiltration response size threshold in bytes (default: 10485760).
@@ -121,7 +122,7 @@ Detection flags:
 
 - **High Frequency IP**: IPs with at least `high_frequency_threshold` requests across the whole file (default: 100). Findings include the first and last UTC request times for that IP.
 - **Request Burst IP**: IPs with at least 100 requests inside any rolling 60-second window by default. The finding includes the busiest window's count and UTC start/end times; both limits are configurable.
-- **High Error Rate**: Files with more than 10% HTTP 4xx/5xx responses. Findings include the error and request counts plus the first and last UTC request times.
+- **High Error Rate**: Files whose HTTP 4xx/5xx share exceeds the configurable threshold (default: 10%). Findings include the error and request counts plus the first and last UTC request times.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP, the first and last UTC match, and one source file, line number, and UTC timestamp for investigation.
 - **Sensitive File Probing**: Scanning decoded URL paths for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`), including paths followed by query strings. Findings include the same time span and example source location.
 - **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from one IP within a rolling 10-minute window by default. Findings include the busiest window's UTC start/end times.
