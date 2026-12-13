@@ -578,6 +578,16 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     ])
                 ], className="table table-striped") if anomalies
                 else html.P("No anomalies detected.")
+            ])),
+            dbc.Row(dbc.Col([
+                html.H4("Top User Agents"),
+                html.Table([
+                    html.Thead(html.Tr([html.Th("User agent"), html.Th("Requests")])),
+                    html.Tbody([
+                        html.Tr([html.Td(agent), html.Td(count)])
+                        for agent, count in report["top_user_agents"].items()
+                    ]),
+                ], className="table table-striped")
             ]))
         ]
         

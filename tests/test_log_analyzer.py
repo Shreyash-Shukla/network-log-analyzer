@@ -669,6 +669,26 @@ class AnalyzerTests(unittest.TestCase):
         anomalies = analyzer.detect_anomalies()
         self.assertIn("Suspicious User Agent", {a["type"] for a in anomalies})
 
+    def test_top_user_agents_appear_in_json_and_escaped_html(self):
+        agent = "Example <crawler> & scanner"
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line().replace(AGENT, agent),
+            log_line().replace(AGENT, agent),
+            log_line(combined=False),
+        ]))
+        self.assertEqual(analyzer.generate_traffic_report()["top_user_agents"],
+                         {agent: 2, "-": 1})
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_user_agents"],
+                         {agent: 2, "-": 1})
+        with tempfile.TemporaryDirectory() as directory:
+            report_path = Path(directory) / "report.html"
+            analyzer.export_report(report_path)
+            html = report_path.read_text(encoding="utf-8")
+        self.assertIn("Top User Agents", html)
+        self.assertIn("Example &lt;crawler&gt; &amp; scanner", html)
+        self.assertNotIn(agent, html)
+
     def test_bot_traffic_report_and_cli_filter(self):
         lines = "\n".join([
             log_line(size="100").replace(AGENT, "Googlebot/2.1"),
