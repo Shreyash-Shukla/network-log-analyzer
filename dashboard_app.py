@@ -509,7 +509,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Thead(html.Tr([
                         html.Th("Source"), html.Th("Valid requests"),
                         html.Th("Malformed lines"), html.Th("Malformed rate"),
-                        html.Th("Errors"),
+                        html.Th("Errors"), html.Th("4xx"), html.Th("5xx"),
                         html.Th("Error rate"), html.Th("Unknown sizes"),
                         html.Th("Size coverage"), html.Th("First request UTC"),
                         html.Th("Last request UTC"), html.Th("Response bytes")
@@ -520,6 +520,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(item["malformed_lines"]),
                             html.Td(f'{item["malformed_rate"]:.2%}'),
                             html.Td(item["errors"]),
+                            html.Td(item["client_errors"]),
+                            html.Td(item["server_errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(item["unknown_size_responses"]),
                             html.Td(f'{item["response_size_coverage"]:.2%}'),

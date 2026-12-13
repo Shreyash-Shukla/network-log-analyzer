@@ -362,6 +362,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Malformed rate", display)
         self.assertIn("579 B", display)
         self.assertIn("Input Sources", display)
+        self.assertIn("4xx", display)
+        self.assertIn("5xx", display)
         self.assertIn("First request UTC", display)
         self.assertIn("Last request UTC", display)
         self.assertIn("access.log.1.gz", display)
