@@ -411,7 +411,8 @@ class NetworkLogAnalyzer:
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
         dates = self.df["datetime"]
-        total_bytes = int(self.df["size"].sum()) if not self.df.empty else 0
+        sized = self.df.assign(size_sum=self.df["size"].astype(object))
+        total_bytes = int(sized["size_sum"].sum())
         known_sizes = self.df[self.df["size_known"]]
         known_size_responses = len(known_sizes)
         unknown_size_responses = len(self.df) - known_size_responses
@@ -419,9 +420,9 @@ class NetworkLogAnalyzer:
         ordered_sizes = sorted(known_sizes["size"].tolist())
         p50_bytes = ordered_sizes[(known_size_responses * 50 + 99) // 100 - 1] if ordered_sizes else None
         p95_bytes = ordered_sizes[(known_size_responses * 95 + 99) // 100 - 1] if ordered_sizes else None
-        bot_rows = self.df[self.df["is_bot"]]
+        bot_rows = sized[sized["is_bot"]]
         bot_requests = len(bot_rows)
-        bot_bytes = int(bot_rows["size"].sum())
+        bot_bytes = int(bot_rows["size_sum"].sum())
         query_requests = int(self.df["has_query_params"].sum())
         method_distribution = self.df["method"].value_counts().to_dict()
         method_errors = self.df.loc[self.df["is_error"], "method"].value_counts()
@@ -431,12 +432,12 @@ class NetworkLogAnalyzer:
             for method, count in method_distribution.items()
         }
         top_bandwidth_ips = (
-            self.df.groupby("ip")["size"].sum().nlargest(10).to_dict()
+            sized.groupby("ip")["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
             if not self.df.empty else {}
         )
         report_urls = self.df["url"].map(report_url)
         top_bandwidth_urls = (
-            self.df.groupby(report_urls)["size"].sum().nlargest(10).to_dict()
+            sized.groupby(report_urls)["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
             if not self.df.empty else {}
         )
         request_counts = self.df["ip"].value_counts()
@@ -449,9 +450,9 @@ class NetworkLogAnalyzer:
             }
             for ip, count in error_counts.items()
         }
-        paths = self.df.assign(path=self.df["url"].map(request_path))
+        paths = sized.assign(path=self.df["url"].map(request_path))
         path_totals = paths.groupby("path").agg(
-            requests=("status", "count"), bytes=("size", "sum"),
+            requests=("status", "count"), bytes=("size_sum", "sum"),
         )
         busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
         top_paths = {
@@ -491,8 +492,8 @@ class NetworkLogAnalyzer:
                    "unique_ips": int(stats["unique_ips"])}
             for path, stats in server_errors.iterrows()
         }
-        source_counts = self.df.groupby("source_file").agg(
-            requests=("status", "count"), bytes=("size", "sum"),
+        source_counts = sized.groupby("source_file").agg(
+            requests=("status", "count"), bytes=("size_sum", "sum"),
             errors=("is_error", "sum"), known_sizes=("size_known", "sum"),
             first_request=("datetime", "min"), last_request=("datetime", "max")
         )
@@ -518,9 +519,9 @@ class NetworkLogAnalyzer:
             }
             for name in dict.fromkeys(self.source_files)
         ]
-        hourly = self.df.groupby(self.df["datetime"].dt.floor("h")).agg(
+        hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
-            bytes=("size", "sum"),
+            bytes=("size_sum", "sum"),
         )
         hourly_traffic = [
             {
@@ -533,9 +534,9 @@ class NetworkLogAnalyzer:
             for hour, row in hourly.iterrows()
         ]
         peak_hour = max(hourly_traffic, key=lambda item: item["requests"]) if hourly_traffic else None
-        daily = self.df.groupby(self.df["datetime"].dt.floor("D")).agg(
+        daily = sized.groupby(self.df["datetime"].dt.floor("D")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
-            bytes=("size", "sum"),
+            bytes=("size_sum", "sum"),
         )
         daily_traffic = [
             {"date_utc": day.date().isoformat(), "requests": int(row["requests"]),
@@ -609,9 +610,10 @@ class NetworkLogAnalyzer:
             return {}
         # Keep only observed hours so sparse logs do not allocate every hour
         # between distant timestamps (potentially years apart).
-        hourly = self.df.groupby(self.df["datetime"].dt.floor("h")).agg(
+        sized = self.df.assign(size_sum=self.df["size"].astype(object))
+        hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
-            bytes=("size", "sum")
+            bytes=("size_sum", "sum")
         )
         status = self.df["status"].value_counts()
         ips = self.df["ip"].value_counts().head(15)

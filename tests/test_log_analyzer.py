@@ -870,13 +870,36 @@ class AnalyzerTests(unittest.TestCase):
 
         figs = analyzer.create_visualizations()
         self.assertIn("bandwidth_timeline", figs)
-
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             content = path.read_text(encoding="utf-8")
         self.assertIn("Top Bandwidth Consumers", content)
         self.assertIn("3.42 KiB", content)
+
+    def test_aggregate_byte_counts_do_not_overflow_int64(self):
+        large = 1 << 62
+        total = (1 << 63) + 1
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([("large.log", "\n".join([
+            log_line(ip="192.0.2.1", url="/large", size=str(large))
+                .replace(AGENT, "Googlebot/2.1"),
+            log_line(ip="192.0.2.1", url="/large", size=str(large))
+                .replace(AGENT, "Googlebot/2.1"),
+            log_line(ip="198.51.100.2", url="/small", size="1"),
+        ]))])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["total_bytes"], total)
+        self.assertEqual(report["bot_bytes"], 1 << 63)
+        self.assertEqual(report["top_bandwidth_ips"]["192.0.2.1"], 1 << 63)
+        self.assertEqual(report["top_bandwidth_urls"]["/large"], 1 << 63)
+        self.assertEqual(report["top_bandwidth_paths"]["/large"]["bytes"], 1 << 63)
+        self.assertEqual(report["source_summaries"][0]["total_bytes"], total)
+        self.assertEqual(report["hourly_traffic"][0]["bytes"], total)
+        self.assertEqual(report["daily_traffic"][0]["bytes"], total)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["total_bytes"], total)
+        figure = analyzer.create_visualizations()["bandwidth_timeline"]
+        self.assertEqual(int(figure.data[0].y[0]), total)
 
     def test_bandwidth_paths_combine_query_variants(self):
         analyzer = NetworkLogAnalyzer()
