@@ -113,6 +113,20 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top User Agents", display)
         self.assertIn("ExampleBot/1.0", display)
 
+    def test_dashboard_user_agent_search_matches_view_and_download(self):
+        data = "\n".join([
+            log_line(url="/match").replace("Mozilla/5.0 (Example Browser)", "Scanner.X/1.0"),
+            log_line(url="/other").replace("Mozilla/5.0 (Example Browser)", "Scanner-X/1.0"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False, user_agent_text="scanner.x")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/match": 1})
+
     def test_dashboard_shows_error_ips_and_anomaly_details(self):
         data = "\n".join([
             log_line(ip="192.0.2.5", url="/.env", status=404),

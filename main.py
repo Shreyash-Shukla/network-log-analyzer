@@ -40,6 +40,7 @@ def main():
     url_filters.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
     url_filters.add_argument('--filter-url-text', default=None, help='Filter logs containing literal URL text')
     parser.add_argument('--filter-path', default=None, help='Filter by exact URL path, ignoring query strings')
+    parser.add_argument('--filter-user-agent-text', default=None, help='Filter by a literal user-agent substring, ignoring case')
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
@@ -135,7 +136,7 @@ def main():
                 args.filter_url, args.filter_url_text, args.filter_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
                 args.with_query, args.without_query, args.known_size_only,
-                args.unknown_size_only]):
+                args.unknown_size_only, args.filter_user_agent_text is not None]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 source_file=args.filter_source,
@@ -151,6 +152,7 @@ def main():
                 is_bot=True if args.bots_only else None,
                 has_query=True if args.with_query else False if args.without_query else None,
                 size_known=True if args.known_size_only else False if args.unknown_size_only else None,
+                user_agent_text=args.filter_user_agent_text,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}", file=progress_stream)
         analyzer.detect_anomalies()

@@ -689,6 +689,26 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Example &lt;crawler&gt; &amp; scanner", html)
         self.assertNotIn(agent, html)
 
+    def test_user_agent_text_filter_is_literal_and_case_insensitive(self):
+        lines = "\n".join([
+            log_line(url="/match").replace(AGENT, "Scanner.X/1.0"),
+            log_line(url="/other").replace(AGENT, "Scanner-X/1.0"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(user_agent_text="scanner.x").df["url"].tolist(),
+                         ["/match"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--filter-user-agent-text", "scanner.x", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["top_urls"],
+                             {"/match": 1})
+
     def test_bot_traffic_report_and_cli_filter(self):
         lines = "\n".join([
             log_line(size="100").replace(AGENT, "Googlebot/2.1"),
