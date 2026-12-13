@@ -525,6 +525,9 @@ class NetworkLogAnalyzer:
             }
             for name in dict.fromkeys(self.source_files)
         ]
+        for source in source_summaries:
+            source_lines = source["valid_requests"] + source["malformed_lines"]
+            source["malformed_rate"] = source["malformed_lines"] / source_lines if source_lines else 0.0
         hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             bytes=("size_sum", "sum"),
@@ -555,6 +558,8 @@ class NetworkLogAnalyzer:
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
+            "malformed_rate": (self.malformed_lines / (len(self.df) + self.malformed_lines)
+                               if len(self.df) + self.malformed_lines else 0.0),
             "malformed_reason_distribution": dict(self.malformed_reasons),
             "source_malformed_reason_distribution": {
                 name: dict(self.source_malformed_reasons.get(name, {}))
@@ -689,7 +694,8 @@ class NetworkLogAnalyzer:
         )
         source_rows = "".join(
             f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
-            f"<td>{item['malformed_lines']:,}</td><td>{item['errors']:,}</td>"
+            f"<td>{item['malformed_lines']:,}</td><td>{item['malformed_rate']:.2%}</td>"
+            f"<td>{item['errors']:,}</td>"
             f"<td>{item['error_rate']:.2%}</td><td>{item['unknown_size_responses']:,}</td>"
             f"<td>{item['response_size_coverage']:.2%}</td>"
             f"<td>{item['first_request_utc'] or 'N/A'}</td>"
@@ -771,13 +777,14 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
 · Unique IPs: {report['unique_ips']:,} · Known response bytes: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/known-size req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
+<p>Malformed-line rate: {report['malformed_rate']:.2%} of valid and malformed nonempty lines</p>
 <p>Known response size P50 / P95: {format_bytes(report['p50_response_bytes']) if report['p50_response_bytes'] is not None else 'N/A'} / {format_bytes(report['p95_response_bytes']) if report['p95_response_bytes'] is not None else 'N/A'}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <p>Busiest observed day (UTC): {peak_day_text}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>

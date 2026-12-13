@@ -146,6 +146,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], [])
         self.assertIsNone(analyzer.generate_traffic_report()["peak_day"])
         self.assertEqual(analyzer.generate_traffic_report()["response_size_coverage"], 0.0)
+        self.assertEqual(analyzer.generate_traffic_report()["malformed_rate"], 0.0)
         self.assertIsNone(analyzer.generate_traffic_report()["p50_response_bytes"])
         self.assertIsNone(analyzer.generate_traffic_report()["p95_response_bytes"])
 
@@ -506,6 +507,7 @@ class AnalyzerTests(unittest.TestCase):
             report = analyzer.generate_traffic_report()
             self.assertEqual(report["total_requests"], 1)
             self.assertEqual(report["malformed_lines"], 1)
+            self.assertEqual(report["malformed_rate"], 0.5)
             self.assertEqual(analyzer.source_files, [str(path)])
 
     def test_combined_plain_and_gzip_files_with_source_rows(self):
@@ -521,19 +523,20 @@ class AnalyzerTests(unittest.TestCase):
             report = analyzer.generate_traffic_report()
             self.assertEqual(report["total_requests"], 2)
             self.assertEqual(report["malformed_lines"], 1)
+            self.assertAlmostEqual(report["malformed_rate"], 1 / 3)
             self.assertEqual(report["malformed_samples"], [
                 {"source_file": str(plain), "line_number": 2, "reason": "Invalid log format"},
             ])
             self.assertEqual(report["total_bytes"], 579)
             self.assertEqual(report["source_summaries"], [
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
-                 "total_bytes": 123, "errors": 0, "error_rate": 0.0,
+                 "malformed_rate": 0.5, "total_bytes": 123, "errors": 0, "error_rate": 0.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
                  "first_request_utc": "2000-10-10T20:55:36Z",
                  "last_request_utc": "2000-10-10T20:55:36Z"},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
-                 "total_bytes": 456, "errors": 1, "error_rate": 1.0,
+                 "malformed_rate": 0.0, "total_bytes": 456, "errors": 1, "error_rate": 1.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
                  "first_request_utc": "2000-10-10T21:55:36Z",
@@ -632,12 +635,12 @@ class AnalyzerTests(unittest.TestCase):
         filtered = analyzer.filter_logs(ip="198.51.100.2")
         self.assertEqual(filtered.generate_traffic_report()["source_summaries"], [
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
-             "total_bytes": 0, "errors": 0, "error_rate": 0.0,
+             "malformed_rate": 0.0, "total_bytes": 0, "errors": 0, "error_rate": 0.0,
              "known_size_responses": 0, "unknown_size_responses": 0,
              "response_size_coverage": 0.0,
              "first_request_utc": None, "last_request_utc": None},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
-             "total_bytes": 123, "errors": 0, "error_rate": 0.0,
+             "malformed_rate": 0.0, "total_bytes": 123, "errors": 0, "error_rate": 0.0,
              "known_size_responses": 1, "unknown_size_responses": 0,
              "response_size_coverage": 1.0,
              "first_request_utc": "2000-10-10T20:55:36Z",

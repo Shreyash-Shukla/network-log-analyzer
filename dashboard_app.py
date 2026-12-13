@@ -444,6 +444,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                     f"{format_bytes(report['p95_response_bytes'])}"
                                     if report['p50_response_bytes'] is not None else "N/A")),
                             html.P(f"Malformed Lines: {report['malformed_lines']:,}"),
+                            html.P(f"Malformed Rate: {report['malformed_rate']:.2%} "
+                                   "of nonempty lines"),
                             html.P(f"Unique IPs: {report['unique_ips']:,}"),
                             html.P(f"Error Rate: {report.get('error_rate', 0):.2%}"),
                             html.P(f"Requests with Query Parameters: {report['query_requests']:,} "
@@ -506,7 +508,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("Source"), html.Th("Valid requests"),
-                        html.Th("Malformed lines"), html.Th("Errors"),
+                        html.Th("Malformed lines"), html.Th("Malformed rate"),
+                        html.Th("Errors"),
                         html.Th("Error rate"), html.Th("Unknown sizes"),
                         html.Th("Size coverage"), html.Th("First request UTC"),
                         html.Th("Last request UTC"), html.Th("Response bytes")
@@ -514,7 +517,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Tbody([
                         html.Tr([
                             html.Td(item["source_file"]), html.Td(item["valid_requests"]),
-                            html.Td(item["malformed_lines"]), html.Td(item["errors"]),
+                            html.Td(item["malformed_lines"]),
+                            html.Td(f'{item["malformed_rate"]:.2%}'),
+                            html.Td(item["errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(item["unknown_size_responses"]),
                             html.Td(f'{item["response_size_coverage"]:.2%}'),

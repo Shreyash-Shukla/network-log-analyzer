@@ -358,6 +358,8 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Total Requests: 2", display)
         self.assertIn("Malformed Lines: 1", display)
+        self.assertIn("Malformed Rate: 33.33%", display)
+        self.assertIn("Malformed rate", display)
         self.assertIn("579 B", display)
         self.assertIn("Input Sources", display)
         self.assertIn("First request UTC", display)
@@ -379,6 +381,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Skipped 1 malformed line", status.children)
         self.assertEqual(status.color, "warning")
         self.assertIn("Malformed Lines: 1", self.visible_text(content))
+        self.assertIn("Malformed Rate: 100.00%", self.visible_text(content))
         empty = "data:text/plain;base64,"
         status, _ = update_output(empty, "empty.log")
         self.assertIn("No requests found in empty.log", status.children)
