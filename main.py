@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--fail-on-anomaly', action='store_true', help='Exit with status 2 when findings are detected, after writing requested reports')
     parser.add_argument('--fail-on-malformed', action='store_true', help='Exit with status 3 when input has malformed lines, after writing requested reports')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
+    parser.add_argument('--exclude-ip', default=None, help='Exclude requests from a specific IP address')
     parser.add_argument('--filter-source', default=None, help='Filter by exact input source path')
     status_filters = parser.add_mutually_exclusive_group()
     status_filters.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
@@ -133,7 +134,7 @@ def main():
             if normalized_inputs.intersection(normalized_outputs):
                 raise ValueError("report output would overwrite an input log file")
         input_malformed = analyzer.malformed_lines
-        if any([args.filter_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
+        if any([args.filter_ip, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
@@ -142,6 +143,7 @@ def main():
                 args.min_response_bytes is not None, args.max_response_bytes is not None]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
+                exclude_ip=args.exclude_ip,
                 source_file=args.filter_source,
                 status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
                 method=args.filter_method,

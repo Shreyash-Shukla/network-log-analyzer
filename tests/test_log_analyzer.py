@@ -1525,6 +1525,27 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["summary"]["top_urls"],
                              {"/zero": 1, "/middle": 1})
 
+    def test_exact_ip_exclusion_filters_api_and_cli(self):
+        lines = "\n".join([
+            log_line(ip="192.0.2.1", url="/health"),
+            log_line(ip="198.51.100.2", url="/real"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        excluded = analyzer.filter_logs(exclude_ip="192.0.2.1")
+        self.assertEqual(excluded.df["url"].tolist(), ["/real"])
+        self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-ip", "192.0.2.1", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["top_ips"],
+                             {"198.51.100.2": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

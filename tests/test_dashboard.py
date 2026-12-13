@@ -232,6 +232,20 @@ class DashboardTests(unittest.TestCase):
                                    max_response_bytes=100)
         self.assertIn("Error analyzing file", invalid.children)
 
+    def test_dashboard_excludes_exact_ip_in_view_and_download(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", url="/health"),
+            log_line(ip="198.51.100.2", url="/real"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False, exclude_ip="192.0.2.1")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_ips"],
+                         {"198.51.100.2": 1})
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)

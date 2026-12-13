@@ -787,7 +787,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     start_date=None, end_date=None, is_error=None, is_bot=None,
                     source_file=None, path=None, protocol=None, url_text=None,
                     has_query=None, size_known=None, user_agent_text=None,
-                    min_response_bytes=None, max_response_bytes=None):
+                    min_response_bytes=None, max_response_bytes=None,
+                    exclude_ip=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -796,6 +797,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] == str(ip)]
+
+        if exclude_ip is not None:
+            filtered_df = filtered_df[filtered_df["ip"] != str(exclude_ip)]
 
         if source_file is not None:
             filtered_df = filtered_df[filtered_df["source_file"] == str(source_file)]
