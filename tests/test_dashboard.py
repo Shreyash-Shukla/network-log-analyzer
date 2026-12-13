@@ -290,6 +290,15 @@ class DashboardTests(unittest.TestCase):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)
 
+    def test_upload_skips_invalid_utf8_lines_and_keeps_valid_requests(self):
+        raw = (log_line(url="/bad").encode().replace(b"/bad", b"/bad\xff")
+               + b"\n" + log_line(url="/good").encode())
+        upload = "data:text/plain;base64," + base64.b64encode(raw).decode()
+        status, content = update_output(upload, "access.log")
+        self.assertIn("1 malformed line", status.children)
+        self.assertIn("Showing 1 of 1 valid requests", status.children)
+        self.assertIn("Invalid UTF-8", self.visible_text(content))
+
     def test_gzip_upload(self):
         compressed = gzip.compress(log_line().encode("utf-8"))
         encoded = base64.b64encode(compressed).decode("ascii")

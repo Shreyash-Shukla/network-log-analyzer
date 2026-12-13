@@ -442,6 +442,25 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.load_log_stream(["\ufeff" + log_line()])
             self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 1)
 
+    def test_invalid_utf8_lines_are_skipped_in_plain_and_gzip_logs(self):
+        raw = (log_line(url="/bad").encode("utf-8").replace(b"/bad", b"/bad\xff")
+               + b"\n" + log_line(url="/good").encode("utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            plain = Path(directory) / "access.log"
+            compressed = Path(directory) / "access.log.gz"
+            plain.write_bytes(raw)
+            with gzip.open(compressed, "wb") as stream:
+                stream.write(raw)
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([plain, compressed])
+            report = analyzer.generate_traffic_report()
+        self.assertEqual(report["total_requests"], 2)
+        self.assertEqual(report["top_urls"], {"/good": 2})
+        self.assertEqual(report["malformed_lines"], 2)
+        self.assertEqual(report["malformed_reason_distribution"], {"Invalid UTF-8": 2})
+        self.assertEqual([item["line_number"] for item in report["malformed_samples"]],
+                         [1, 1])
+
     def test_bz2_and_xz_log_files(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = []

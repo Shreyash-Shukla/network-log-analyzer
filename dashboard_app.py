@@ -323,7 +323,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             suffix_number += 1
         used_names.add(display_name)
         display_names.append(display_name)
-        sources.append((display_name, decoded.decode('utf-8-sig')))
+        sources.append((display_name, decoded.decode('utf-8-sig', errors='surrogateescape')))
     analyzer = NetworkLogAnalyzer()
     analyzer.load_log_texts(sources)
     original_requests = len(analyzer.df)

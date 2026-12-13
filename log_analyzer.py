@@ -38,6 +38,7 @@ SUSPICIOUS_PATTERNS = {
 }
 MAX_MALFORMED_SAMPLES = 20
 MAX_RESPONSE_BYTES = (1 << 63) - 1
+INVALID_UTF8_PATTERN = re.compile(r"[\udc80-\udcff]")
 COMPRESSED_OPENERS = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}
 
 
@@ -150,7 +151,7 @@ class NetworkLogAnalyzer:
             raise ValueError("Please provide a log file path")
         path = self.log_file_path
         opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
-        with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
+        with opener(path, mode="rt", encoding="utf-8", errors="surrogateescape") as stream:
             result = self._load_lines(stream, source_file=str(path))
         self.source_files = [str(path)]
         self.source_malformed = {str(path): self.malformed_lines}
@@ -178,7 +179,7 @@ class NetworkLogAnalyzer:
         source_malformed_reasons = {}
         for path in paths:
             opener = COMPRESSED_OPENERS.get(Path(path).suffix.lower(), open)
-            with opener(path, mode="rt", encoding="utf-8", errors="replace") as stream:
+            with opener(path, mode="rt", encoding="utf-8", errors="surrogateescape") as stream:
                 file_records, file_malformed, file_samples, file_reasons = self._parse_lines(stream, str(path))
             records.extend(file_records)
             malformed += file_malformed
@@ -256,6 +257,9 @@ class NetworkLogAnalyzer:
         for line_number, line in enumerate(lines, 1):
             line = line.strip().lstrip("\ufeff")
             if not line:
+                continue
+            if INVALID_UTF8_PATTERN.search(line):
+                skip(line_number, "Invalid UTF-8")
                 continue
             match = LOG_PATTERN.fullmatch(line)
             if not match:
