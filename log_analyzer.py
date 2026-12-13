@@ -357,9 +357,17 @@ class NetworkLogAnalyzer:
         for name, pattern in SUSPICIOUS_PATTERNS.items():
             targets = urls.map(request_path) if name == "Sensitive file probing" else urls
             matches = self.df[targets.str.contains(pattern)]
+            groups = {ip: group for ip, group in matches.groupby("ip")}
             for ip, count in matches["ip"].value_counts().items():
+                group = groups[ip]
+                example = group.iloc[0]
                 self.anomalies.append({
                     "type": name, "ip": ip, "count": int(count), "severity": "High",
+                    "start_utc": group["datetime"].min().isoformat().replace("+00:00", "Z"),
+                    "end_utc": group["datetime"].max().isoformat().replace("+00:00", "Z"),
+                    "source_file": example["source_file"] or "<memory>",
+                    "line_number": int(example["line_number"]),
+                    "timestamp_utc": example["datetime"].isoformat().replace("+00:00", "Z"),
                 })
         short_agent_rows = self.df[
             self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(20)

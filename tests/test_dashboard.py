@@ -154,6 +154,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("ip: 192.0.2.5", display)
         self.assertIn("Potential Data Exfiltration", display)
         self.assertIn("url: /large", display)
+        self.assertIn("source_file: access.log", display)
+        self.assertIn("line_number: 1", display)
 
     def test_dashboard_shows_error_rates_by_method(self):
         data = "\n".join([

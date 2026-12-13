@@ -1231,6 +1231,33 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual([(item["ip"], item["count"]) for item in probes],
                          [("192.0.2.1", 2)])
 
+    def test_suspicious_url_findings_include_span_and_example_location(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "bad\n" + log_line(url="/.env?token=secret")
+             .replace("13:55:36", "13:56:36")),
+            ("second.log", log_line(url="/.git/config?token=private")),
+        ])
+        finding = next(item for item in analyzer.detect_anomalies()
+                       if item["type"] == "Sensitive file probing")
+        self.assertEqual(finding["count"], 2)
+        self.assertEqual(finding["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(finding["end_utc"], "2000-10-10T20:56:36Z")
+        self.assertEqual(finding["source_file"], "first.log")
+        self.assertEqual(finding["line_number"], 2)
+        self.assertEqual(finding["timestamp_utc"], "2000-10-10T20:56:36Z")
+        self.assertNotIn("token=secret", analyzer.to_json())
+        rows = list(csv.DictReader(analyzer.to_csv(only_anomalies=True).splitlines()))
+        exported = next(row for row in rows if row["type"] == "Sensitive file probing")
+        self.assertEqual(exported["source_file"], "first.log")
+        self.assertEqual(exported["line_number"], "2")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("source_file: first.log", html)
+        self.assertNotIn("token=secret", html)
+
     def test_filter_logs(self):
         with self.assertRaises(ValueError):
             NetworkLogAnalyzer().filter_logs(ip="127.0.0.1")
