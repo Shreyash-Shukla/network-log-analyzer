@@ -491,6 +491,21 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(json_data["content"])["summary"]["total_bytes"], 300)
         self.assertEqual(len(list(csv.DictReader(StringIO(csv_data["content"])))), 2)
 
+    def test_dashboard_excludes_exact_path_in_view_and_download(self):
+        data = "\n".join([
+            log_line(url="/health?probe=one"),
+            log_line(url="/health?probe=two"),
+            log_line(url="/real", status=500),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False, exclude_path="/health")
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/real": 1})
+
     def test_dashboard_protocol_filter_matches_download(self):
         data = "\n".join([log_line(), log_line().replace("HTTP/1.1", "HTTP/2")])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()

@@ -864,7 +864,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     source_file=None, path=None, protocol=None, url_text=None,
                     has_query=None, size_known=None, user_agent_text=None,
                     min_response_bytes=None, max_response_bytes=None,
-                    exclude_ip=None, referrer_host_filter=None):
+                    exclude_ip=None, referrer_host_filter=None, exclude_path=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -918,6 +918,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if path is not None:
             filtered_df = filtered_df[filtered_df["url"].map(request_path) == str(path)]
+
+        if exclude_path is not None:
+            filtered_df = filtered_df[filtered_df["url"].map(request_path) != str(exclude_path)]
 
         ts_start = pd.to_datetime(start_date, utc=True) if start_date is not None else None
         ts_end = pd.to_datetime(end_date, utc=True) if end_date is not None else None

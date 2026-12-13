@@ -709,6 +709,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
 
+    def test_exact_path_exclusion_ignores_query_values(self):
+        lines = "\n".join([
+            log_line(url="/health?probe=one"),
+            log_line(url="/health?probe=two"),
+            log_line(url="/real", status=500),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        excluded = analyzer.filter_logs(exclude_path="/health")
+        self.assertEqual(excluded.df["url"].tolist(), ["/real"])
+        self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 3)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-path", "/health", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["top_urls"],
+                             {"/real": 1})
+
     def test_literal_url_filter_keeps_regex_option_distinct(self):
         lines = "\n".join([
             log_line(url="/items?token=x.y"),
