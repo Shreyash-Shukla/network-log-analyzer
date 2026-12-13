@@ -946,6 +946,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
 
+    def test_top_404_paths_count_distinct_clients_and_hide_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/missing?token=one", status=404),
+            log_line(ip="198.51.100.2", url="/missing?token=two", status=404),
+            log_line(ip="192.0.2.1", url="/other", status=404),
+            log_line(ip="192.0.2.1", url="/missing", status=500),
+        ]))
+        expected = {"/missing": {"requests": 2, "unique_ips": 2},
+                    "/other": {"requests": 1, "unique_ips": 1}}
+        self.assertEqual(analyzer.generate_traffic_report()["top_not_found_paths"], expected)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_not_found_paths"],
+                         expected)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Top 404 Paths", html)
+        self.assertIn("<td>/missing</td><td>2</td><td>2</td>", html)
+        self.assertNotIn("token=one", html)
+
     def test_html_traffic_breakdown_groups_paths_and_escapes_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

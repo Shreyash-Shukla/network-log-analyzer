@@ -463,6 +463,14 @@ class NetworkLogAnalyzer:
             }
             for path, stats in path_counts.iterrows()
         }
+        not_found = paths[paths["status"] == 404].groupby("path").agg(
+            requests=("status", "count"), unique_ips=("ip", "nunique")
+        ).sort_values(["requests", "unique_ips"], ascending=False).head(10)
+        top_not_found_paths = {
+            path: {"requests": int(stats["requests"]),
+                   "unique_ips": int(stats["unique_ips"])}
+            for path, stats in not_found.iterrows()
+        }
         source_counts = self.df.groupby("source_file").agg(
             requests=("status", "count"), bytes=("size", "sum"),
             errors=("is_error", "sum"), known_sizes=("size_known", "sum"),
@@ -557,6 +565,7 @@ class NetworkLogAnalyzer:
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
             "top_error_ips": top_error_ips,
             "top_error_paths": top_error_paths,
+            "top_not_found_paths": top_not_found_paths,
             "top_paths": top_paths,
             "top_urls": report_urls.value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
@@ -629,6 +638,11 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(path))}</td><td>{stats['errors']:,}</td>"
             f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
             for path, stats in report["top_error_paths"].items()
+        )
+        not_found_rows = "".join(
+            f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['unique_ips']:,}</td></tr>"
+            for path, stats in report["top_not_found_paths"].items()
         )
         source_rows = "".join(
             f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
@@ -735,6 +749,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_path_rows}</table>
+<h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th></tr>{bw_path_rows}</table>
 </body></html>"""
