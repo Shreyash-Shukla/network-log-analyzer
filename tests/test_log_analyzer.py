@@ -1460,6 +1460,36 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(conflict.returncode, 0)
             self.assertIn("not allowed with argument", conflict.stderr)
 
+    def test_response_byte_range_filters_only_known_sizes(self):
+        lines = "\n".join([
+            log_line(url="/unknown", size="-"),
+            log_line(url="/zero", size="0"),
+            log_line(url="/middle", size="100"),
+            log_line(url="/large", size="200"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(min_response_bytes=0,
+                                              max_response_bytes=100).df["url"].tolist(),
+                         ["/zero", "/middle"])
+        self.assertEqual(analyzer.filter_logs(min_response_bytes=100).df["url"].tolist(),
+                         ["/middle", "/large"])
+        for bounds in ({"min_response_bytes": -1}, {"max_response_bytes": 1.5},
+                       {"min_response_bytes": 201, "max_response_bytes": 200}):
+            with self.assertRaises(ValueError):
+                analyzer.filter_logs(**bounds)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--min-response-bytes", "0", "--max-response-bytes", "100",
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["top_urls"],
+                             {"/zero": 1, "/middle": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -211,6 +211,26 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
                          {"/zero": 1})
 
+    def test_dashboard_filters_response_byte_range(self):
+        data = "\n".join([
+            log_line(url="/unknown", size="-"),
+            log_line(url="/zero", size="0"),
+            log_line(url="/middle", size="100"),
+            log_line(url="/large", size="200"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False, min_response_bytes=0,
+                                               max_response_bytes=100)
+        self.assertIn("Showing 2 of 4 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/zero": 1, "/middle": 1})
+        invalid, _ = update_output(upload, "access.log", min_response_bytes=101,
+                                   max_response_bytes=100)
+        self.assertIn("Error analyzing file", invalid.children)
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)

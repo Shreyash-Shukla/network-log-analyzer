@@ -51,6 +51,8 @@ def main():
     size_filters = parser.add_mutually_exclusive_group()
     size_filters.add_argument('--known-size-only', action='store_true', help='Include only requests with a known response size')
     size_filters.add_argument('--unknown-size-only', action='store_true', help='Include only requests with an unknown response size')
+    parser.add_argument('--min-response-bytes', type=int, default=None, help='Minimum known response size in bytes, inclusive')
+    parser.add_argument('--max-response-bytes', type=int, default=None, help='Maximum known response size in bytes, inclusive')
     
     args = parser.parse_args()
     if args.no_html and args.output is not None:
@@ -136,7 +138,8 @@ def main():
                 args.filter_url, args.filter_url_text, args.filter_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
                 args.with_query, args.without_query, args.known_size_only,
-                args.unknown_size_only, args.filter_user_agent_text is not None]):
+                args.unknown_size_only, args.filter_user_agent_text is not None,
+                args.min_response_bytes is not None, args.max_response_bytes is not None]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
                 source_file=args.filter_source,
@@ -153,6 +156,8 @@ def main():
                 has_query=True if args.with_query else False if args.without_query else None,
                 size_known=True if args.known_size_only else False if args.unknown_size_only else None,
                 user_agent_text=args.filter_user_agent_text,
+                min_response_bytes=args.min_response_bytes,
+                max_response_bytes=args.max_response_bytes,
             )
             print(f"Applied filters - matching requests: {len(analyzer.df)}", file=progress_stream)
         analyzer.detect_anomalies()

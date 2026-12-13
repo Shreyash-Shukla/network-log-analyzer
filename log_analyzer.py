@@ -769,7 +769,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
     def filter_logs(self, ip=None, status=None, method=None, url_pattern=None,
                     start_date=None, end_date=None, is_error=None, is_bot=None,
                     source_file=None, path=None, protocol=None, url_text=None,
-                    has_query=None, size_known=None, user_agent_text=None):
+                    has_query=None, size_known=None, user_agent_text=None,
+                    min_response_bytes=None, max_response_bytes=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -842,6 +843,21 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 filtered_df["user_agent"].str.contains(str(user_agent_text), case=False,
                                                         regex=False, na=False)
             ]
+
+        for name, value in (("min_response_bytes", min_response_bytes),
+                            ("max_response_bytes", max_response_bytes)):
+            if value is not None and (isinstance(value, bool) or not isinstance(value, int)
+                                      or value < 0):
+                raise ValueError(f"{name} must be a non-negative integer")
+        if (min_response_bytes is not None and max_response_bytes is not None
+                and min_response_bytes > max_response_bytes):
+            raise ValueError("min_response_bytes must be at or below max_response_bytes")
+        if min_response_bytes is not None or max_response_bytes is not None:
+            filtered_df = filtered_df[filtered_df["size_known"]]
+            if min_response_bytes is not None:
+                filtered_df = filtered_df[filtered_df["size"] >= min_response_bytes]
+            if max_response_bytes is not None:
+                filtered_df = filtered_df[filtered_df["size"] <= max_response_bytes]
 
         new_analyzer = NetworkLogAnalyzer(
             log_file_path=self.log_file_path,
