@@ -167,6 +167,27 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("source_file: access.log", display)
         self.assertIn("line_number: 1", display)
 
+    def test_dashboard_applies_high_error_rate_threshold_to_view_and_download(self):
+        data = "\n".join([log_line(status=200), log_line(status=500)])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content, applied = refresh_dashboard(upload, "access.log", 1,
+                                                     None, None, None, False,
+                                                     error_rate_threshold=0.5)
+        self.assertIn("Showing 2 of 2 valid requests", status.children)
+        self.assertIn("High Error Rate threshold: 50%", self.visible_text(content))
+        self.assertNotIn("High Error Rate -", self.visible_text(content))
+        current, current_content = update_output(upload, "access.log",
+                                                 error_rate_threshold=0.4)
+        self.assertIn("High Error Rate -", self.visible_text(current_content))
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, error_rate_threshold=0.4,
+                                      applied_filters=applied)
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["high_error_rate_threshold"], 0.5)
+        self.assertNotIn("High Error Rate", {item["type"] for item in payload["anomalies"]})
+        invalid, _ = update_output(upload, "access.log", error_rate_threshold=1.5)
+        self.assertIn("high_error_rate_threshold must be between 0 and 1", invalid.children)
+
     def test_dashboard_shows_error_rates_by_method(self):
         data = "\n".join([
             log_line(status=200),
