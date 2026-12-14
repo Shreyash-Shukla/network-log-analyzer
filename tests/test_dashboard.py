@@ -235,6 +235,30 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("404 Burst IP", display)
         self.assertIn("unique_paths: 20", display)
 
+    def test_dashboard_applies_404_burst_settings_to_view_and_download(self):
+        data = "\n".join(log_line(url=f"/missing/{index}", status=404)
+                         for index in range(3))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            not_found_threshold=3, not_found_window_seconds=60,
+        )
+        self.assertIn("404 burst: 3 responses in 60 seconds", self.visible_text(content))
+        self.assertIn("404 Burst IP", self.visible_text(content))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            not_found_threshold=4, not_found_window_seconds=10,
+            applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["not_found_threshold"], 3)
+        self.assertEqual(payload["metadata"]["not_found_window_seconds"], 60)
+        self.assertIn("404 Burst IP", {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log", not_found_threshold=4)
+        self.assertNotIn("404 Burst IP", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log", not_found_window_seconds=1.5)
+        self.assertIn("404 burst window must be a positive integer", invalid.children)
+
     def test_dashboard_shows_top_5xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/api?token=one", status=500),
