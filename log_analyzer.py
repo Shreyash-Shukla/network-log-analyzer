@@ -6,6 +6,7 @@ import csv
 from datetime import datetime, timezone, timedelta
 import gzip
 from html import escape
+import ipaddress
 from io import StringIO
 import json
 import lzma
@@ -899,7 +900,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     source_file=None, path=None, protocol=None, url_text=None,
                     has_query=None, size_known=None, user_agent_text=None,
                     min_response_bytes=None, max_response_bytes=None,
-                    exclude_ip=None, referrer_host_filter=None, exclude_path=None):
+                    exclude_ip=None, referrer_host_filter=None, exclude_path=None,
+                    ip_cidr=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -908,6 +910,20 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] == str(ip)]
+
+        if ip_cidr is not None:
+            try:
+                network = ipaddress.ip_network(str(ip_cidr), strict=False)
+            except ValueError as exc:
+                raise ValueError(f"invalid IP network: {ip_cidr}") from exc
+
+            def in_network(value):
+                try:
+                    return ipaddress.ip_address(value) in network
+                except ValueError:
+                    return False
+
+            filtered_df = filtered_df[filtered_df["ip"].map(in_network)]
 
         if exclude_ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] != str(exclude_ip)]

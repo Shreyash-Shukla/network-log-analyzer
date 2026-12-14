@@ -19,7 +19,7 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "query_filter", "size_filter", "user_agent_text",
                "min_response_bytes", "max_response_bytes", "exclude_ip",
                "referrer_host_filter", "exclude_bots", "exclude_path",
-               "error_rate_threshold")
+               "error_rate_threshold", "ip_cidr")
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -104,6 +104,10 @@ app.layout = dbc.Container([
                                           min=0, max=1, step=0.01, value=0.1,
                                           placeholder='High error rate threshold (0–1)'), md=4),
                     ], className='g-2 mt-2'),
+                    dbc.Row([
+                        dbc.Col(dbc.Input(id='filter-cidr',
+                                          placeholder='IP network, e.g. 192.0.2.0/24'), md=3),
+                    ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
                     dbc.Button('Download CSV rows', id='download-csv-button',
@@ -143,7 +147,8 @@ app.layout = dbc.Container([
      State('filter-user-agent', 'value'), State('filter-min-bytes', 'value'),
      State('filter-max-bytes', 'value'), State('exclude-ip', 'value'),
      State('filter-referrer-host', 'value'), State('exclude-bots', 'value'),
-     State('exclude-path', 'value'), State('error-rate-threshold', 'value')]
+     State('exclude-path', 'value'), State('error-rate-threshold', 'value'),
+     State('filter-cidr', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
@@ -152,12 +157,12 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       user_agent_text=None, min_response_bytes=None,
                       max_response_bytes=None, exclude_ip=None,
                       referrer_host_filter=None, exclude_bots=False,
-                      exclude_path=None, error_rate_threshold=None):
+                      exclude_path=None, error_rate_threshold=None, ip_cidr=None):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
               bot_only, status_end, source_file, path, protocol, query_filter,
               size_filter, user_agent_text, min_response_bytes,
               max_response_bytes, exclude_ip, referrer_host_filter,
-              exclude_bots, exclude_path, error_rate_threshold)
+              exclude_bots, exclude_path, error_rate_threshold, ip_cidr)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
@@ -194,6 +199,7 @@ def analyze_for_download(contents, filename, values):
      State('exclude-bots', 'value'),
      State('exclude-path', 'value'),
      State('error-rate-threshold', 'value'),
+     State('filter-cidr', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -204,7 +210,8 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                          min_response_bytes=None, max_response_bytes=None,
                          exclude_ip=None, referrer_host_filter=None,
                          exclude_bots=False, exclude_path=None,
-                         error_rate_threshold=None, applied_filters=None):
+                         error_rate_threshold=None, ip_cidr=None,
+                         applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
@@ -213,7 +220,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                                 user_agent_text, min_response_bytes,
                                 max_response_bytes, exclude_ip,
                                 referrer_host_filter, exclude_bots, exclude_path,
-                                error_rate_threshold))
+                                error_rate_threshold, ip_cidr))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
@@ -235,6 +242,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('exclude-bots', 'value'),
      State('exclude-path', 'value'),
      State('error-rate-threshold', 'value'),
+     State('filter-cidr', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -245,7 +253,8 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                       min_response_bytes=None, max_response_bytes=None,
                       exclude_ip=None, referrer_host_filter=None,
                       exclude_bots=False, exclude_path=None,
-                      error_rate_threshold=None, applied_filters=None):
+                      error_rate_threshold=None, ip_cidr=None,
+                      applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
@@ -254,7 +263,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                                 user_agent_text, min_response_bytes,
                                 max_response_bytes, exclude_ip,
                                 referrer_host_filter, exclude_bots, exclude_path,
-                                error_rate_threshold))
+                                error_rate_threshold, ip_cidr))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
@@ -276,6 +285,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
      State('exclude-bots', 'value'),
      State('exclude-path', 'value'),
      State('error-rate-threshold', 'value'),
+     State('filter-cidr', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -286,7 +296,8 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                            min_response_bytes=None, max_response_bytes=None,
                            exclude_ip=None, referrer_host_filter=None,
                            exclude_bots=False, exclude_path=None,
-                           error_rate_threshold=None, applied_filters=None):
+                           error_rate_threshold=None, ip_cidr=None,
+                           applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
     values = applied_filter_args(applied_filters, (ip, status, method, errors_only,
@@ -295,7 +306,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                                 user_agent_text, min_response_bytes,
                                 max_response_bytes, exclude_ip,
                                 referrer_host_filter, exclude_bots, exclude_path,
-                                error_rate_threshold))
+                                error_rate_threshold, ip_cidr))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
@@ -308,7 +319,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                     min_response_bytes=None, max_response_bytes=None,
                     exclude_ip=None, referrer_host_filter=None,
                     exclude_bots=False, exclude_path=None,
-                    error_rate_threshold=None):
+                    error_rate_threshold=None, ip_cidr=None):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -358,7 +369,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             min_response_bytes is not None, max_response_bytes is not None,
             bool(exclude_ip and exclude_ip.strip()),
             bool(referrer_host_filter and referrer_host_filter.strip()),
-            exclude_bots, bool(exclude_path and exclude_path.strip())]):
+            exclude_bots, bool(exclude_path and exclude_path.strip()),
+            bool(ip_cidr and ip_cidr.strip())]):
         if bot_only and exclude_bots:
             raise ValueError("Bots only and Exclude bots cannot both be selected")
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
@@ -374,6 +386,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                 raise ValueError(f"{name} must be a non-negative integer")
         analyzer = analyzer.filter_logs(
             ip=ip.strip() if ip else None,
+            ip_cidr=ip_cidr.strip() if ip_cidr and ip_cidr.strip() else None,
             status=(int(status), int(status_end)) if status_end is not None else
                    (int(status) if status is not None else None),
             method=method.strip() if method else None,
@@ -405,7 +418,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                   min_response_bytes=None, max_response_bytes=None,
                   exclude_ip=None, referrer_host_filter=None,
                   exclude_bots=False, exclude_path=None,
-                  error_rate_threshold=None):
+                  error_rate_threshold=None, ip_cidr=None):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -415,7 +428,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             url_text, bot_only, status_end, source_file, path, protocol,
             query_filter, size_filter, user_agent_text, min_response_bytes,
             max_response_bytes, exclude_ip, referrer_host_filter,
-            exclude_bots, exclude_path, error_rate_threshold
+            exclude_bots, exclude_path, error_rate_threshold, ip_cidr
         )
         analyzer.detect_anomalies()
         
