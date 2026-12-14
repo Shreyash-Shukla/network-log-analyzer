@@ -462,6 +462,47 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len([item for item in payload["anomalies"]
                                   if item["type"] == "404 Burst IP"]), 1)
 
+    def test_5xx_burst_uses_rolling_window_and_counts_distinct_paths(self):
+        lines = "\n".join([
+            log_line(ip="192.0.2.1", url="/api?x=one", status=500),
+            log_line(ip="192.0.2.1", url="/api?x=two", status=503)
+                .replace("13:55:36", "13:56:00"),
+            log_line(ip="192.0.2.1", url="/other", status=502)
+                .replace("13:55:36", "13:56:36"),
+            log_line(ip="192.0.2.1", url="/late", status=500)
+                .replace("13:55:36", "14:55:36"),
+            log_line(ip="192.0.2.1", url="/missing", status=404),
+            log_line(ip="198.51.100.2", url="/api", status=500),
+        ])
+        analyzer = NetworkLogAnalyzer(server_error_threshold=3,
+                                      server_error_window_seconds=60)
+        analyzer.load_log_text(lines)
+        findings = [item for item in analyzer.detect_anomalies()
+                    if item["type"] == "5xx Burst IP"]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["ip"], "192.0.2.1")
+        self.assertEqual(findings[0]["count"], 3)
+        self.assertEqual(findings[0]["unique_paths"], 2)
+        self.assertEqual(findings[0]["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(findings[0]["end_utc"], "2000-10-10T20:56:36Z")
+        self.assertEqual(analyzer.filter_logs(ip="192.0.2.1").server_error_threshold, 3)
+        with self.assertRaisesRegex(ValueError, "5xx burst threshold and window"):
+            NetworkLogAnalyzer(server_error_window_seconds=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--server-error-threshold", "3", "--server-error-window", "60",
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["metadata"]["server_error_threshold"], 3)
+            self.assertEqual(payload["metadata"]["server_error_window_seconds"], 60)
+            self.assertEqual(len([item for item in payload["anomalies"]
+                                  if item["type"] == "5xx Burst IP"]), 1)
+
     def test_report_escapes_log_values(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=1)
         analyzer.load_log_text(log_line(ip="<script>alert(1)</script>"))

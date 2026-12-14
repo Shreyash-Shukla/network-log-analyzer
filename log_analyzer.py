@@ -132,7 +132,8 @@ class NetworkLogAnalyzer:
                  auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024,
                  burst_threshold=100, burst_window_seconds=60, auth_window_seconds=600,
                  high_error_rate_threshold=0.1, not_found_threshold=20,
-                 not_found_window_seconds=300):
+                 not_found_window_seconds=300, server_error_threshold=10,
+                 server_error_window_seconds=300):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -162,6 +163,10 @@ class NetworkLogAnalyzer:
             raise ValueError("404 burst threshold and window must be positive")
         self.not_found_threshold = not_found_threshold
         self.not_found_window_seconds = not_found_window_seconds
+        if server_error_threshold < 1 or server_error_window_seconds < 1:
+            raise ValueError("5xx burst threshold and window must be positive")
+        self.server_error_threshold = server_error_threshold
+        self.server_error_window_seconds = server_error_window_seconds
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
@@ -387,6 +392,20 @@ class NetworkLogAnalyzer:
                     "start_utc": start.isoformat().replace("+00:00", "Z"),
                     "end_utc": end.isoformat().replace("+00:00", "Z"),
                     "severity": "High" if count >= 2 * self.not_found_threshold else "Medium",
+                })
+        for ip, group in self.df[self.df["status"].between(500, 599)].groupby("ip"):
+            count, start, end = busiest_window(group["datetime"],
+                                                self.server_error_window_seconds)
+            if count >= self.server_error_threshold:
+                window_rows = group[(group["datetime"] >= start) &
+                                    (group["datetime"] <= end)]
+                self.anomalies.append({
+                    "type": "5xx Burst IP", "ip": ip, "count": int(count),
+                    "unique_paths": int(window_rows["url"].map(request_path).nunique()),
+                    "window_seconds": self.server_error_window_seconds,
+                    "start_utc": start.isoformat().replace("+00:00", "Z"),
+                    "end_utc": end.isoformat().replace("+00:00", "Z"),
+                    "severity": "High" if count >= 2 * self.server_error_threshold else "Medium",
                 })
         error_rate = float(self.df["is_error"].mean())
         if error_rate > self.high_error_rate_threshold:
@@ -903,6 +922,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "burst_window_seconds": self.burst_window_seconds,
                 "not_found_threshold": self.not_found_threshold,
                 "not_found_window_seconds": self.not_found_window_seconds,
+                "server_error_threshold": self.server_error_threshold,
+                "server_error_window_seconds": self.server_error_window_seconds,
                 "auth_window_seconds": self.auth_window_seconds,
             },
             "summary": report,
@@ -1089,6 +1110,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             high_error_rate_threshold=self.high_error_rate_threshold,
             not_found_threshold=self.not_found_threshold,
             not_found_window_seconds=self.not_found_window_seconds,
+            server_error_threshold=self.server_error_threshold,
+            server_error_window_seconds=self.server_error_window_seconds,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

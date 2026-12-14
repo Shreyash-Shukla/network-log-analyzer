@@ -24,6 +24,8 @@ def main():
     parser.add_argument('--burst-window', type=int, default=60, help='Burst detection window in seconds (default: 60)')
     parser.add_argument('--not-found-threshold', type=int, default=20, help='HTTP 404 responses in a rolling window that trigger a finding (default: 20)')
     parser.add_argument('--not-found-window', type=int, default=300, help='404 burst window in seconds (default: 300)')
+    parser.add_argument('--server-error-threshold', type=int, default=10, help='HTTP 5xx responses in a rolling window that trigger a finding (default: 10)')
+    parser.add_argument('--server-error-window', type=int, default=300, help='5xx burst window in seconds (default: 300)')
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
@@ -106,6 +108,8 @@ def main():
             burst_window_seconds=args.burst_window,
             not_found_threshold=args.not_found_threshold,
             not_found_window_seconds=args.not_found_window,
+            server_error_threshold=args.server_error_threshold,
+            server_error_window_seconds=args.server_error_window,
         )
         if args.log_file == ['-']:
             analyzer.load_log_stream(sys.stdin)
