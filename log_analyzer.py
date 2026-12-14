@@ -952,7 +952,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     has_query=None, size_known=None, user_agent_text=None,
                     min_response_bytes=None, max_response_bytes=None,
                     exclude_ip=None, referrer_host_filter=None, exclude_path=None,
-                    ip_cidr=None):
+                    ip_cidr=None, exclude_cidr=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -962,11 +962,13 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] == str(ip)]
 
-        if ip_cidr is not None:
+        for network_value, exclude in ((ip_cidr, False), (exclude_cidr, True)):
+            if network_value is None:
+                continue
             try:
-                network = ipaddress.ip_network(str(ip_cidr), strict=False)
+                network = ipaddress.ip_network(str(network_value), strict=False)
             except ValueError as exc:
-                raise ValueError(f"invalid IP network: {ip_cidr}") from exc
+                raise ValueError(f"invalid IP network: {network_value}") from exc
 
             def in_network(value):
                 try:
@@ -974,7 +976,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 except ValueError:
                     return False
 
-            filtered_df = filtered_df[filtered_df["ip"].map(in_network)]
+            matches = filtered_df["ip"].map(in_network)
+            filtered_df = filtered_df[~matches if exclude else matches]
 
         if exclude_ip is not None:
             filtered_df = filtered_df[filtered_df["ip"] != str(exclude_ip)]

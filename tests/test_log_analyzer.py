@@ -2002,6 +2002,35 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["summary"]["top_ips"],
                              {"2001:db8::1": 1})
 
+    def test_exclude_cidr_keeps_other_clients_and_combines_with_included_network(self):
+        lines = "\n".join([
+            log_line(ip="192.0.2.1"), log_line(ip="192.0.2.200"),
+            log_line(ip="198.51.100.2"), log_line(ip="2001:db8::1"),
+            log_line(ip="client.example"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_cidr="192.0.2.42/24")
+                         .df["ip"].tolist(),
+                         ["198.51.100.2", "2001:db8::1", "client.example"])
+        self.assertEqual(analyzer.filter_logs(exclude_cidr="2001:db8::/32")
+                         .df["ip"].tolist(),
+                         ["192.0.2.1", "192.0.2.200", "198.51.100.2", "client.example"])
+        self.assertEqual(analyzer.filter_logs(ip_cidr="192.0.2.0/24",
+                                              exclude_cidr="192.0.2.0/25")
+                         .df["ip"].tolist(), ["192.0.2.200"])
+        with self.assertRaisesRegex(ValueError, "invalid IP network"):
+            analyzer.filter_logs(exclude_cidr="bad-network")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-cidr", "192.0.2.0/24", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
+
     def test_exact_referrer_host_filter_matches_host_only(self):
         lines = "\n".join([
             log_line(url="/one").replace('"-" "', '"https://example.com/a?q=one" "'),

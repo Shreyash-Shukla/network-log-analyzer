@@ -365,6 +365,23 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", ip_cidr="bad-network")
         self.assertIn("invalid IP network", invalid.children)
 
+    def test_dashboard_excludes_ip_network_in_view_and_download(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1"), log_line(ip="192.0.2.200"),
+            log_line(ip="198.51.100.2"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(upload, "access.log", 1, None, None,
+                                               None, False,
+                                               exclude_cidr="192.0.2.0/24")
+        self.assertIn("Showing 1 of 3 valid requests", status.children)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_ips"],
+                         {"198.51.100.2": 1})
+        invalid, _ = update_output(upload, "access.log", exclude_cidr="bad-network")
+        self.assertIn("invalid IP network", invalid.children)
+
     def test_dashboard_filters_exact_referrer_host(self):
         data = "\n".join([
             log_line(url="/match").replace('"-" "', '"https://example.com/a?q=secret" "'),
