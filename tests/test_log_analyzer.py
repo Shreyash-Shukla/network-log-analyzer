@@ -2031,6 +2031,30 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_status_family_filter_selects_http_class(self):
+        lines = "\n".join(log_line(status=status)
+                         for status in (200, 204, 301, 404, 500, 503))
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(status_family="2xx")
+                         .df["status"].tolist(), [200, 204])
+        self.assertEqual(analyzer.filter_logs(status_family="5XX")
+                         .df["status"].tolist(), [500, 503])
+        self.assertEqual(analyzer.filter_logs(status_family="5xx", status=503)
+                         .df["status"].tolist(), [503])
+        with self.assertRaisesRegex(ValueError, "status_family must be"):
+            analyzer.filter_logs(status_family="6xx")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--filter-status-family", "5xx", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["status_distribution"],
+                             {"500": 1, "503": 1})
+
     def test_exact_referrer_host_filter_matches_host_only(self):
         lines = "\n".join([
             log_line(url="/one").replace('"-" "', '"https://example.com/a?q=one" "'),

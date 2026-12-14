@@ -952,7 +952,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     has_query=None, size_known=None, user_agent_text=None,
                     min_response_bytes=None, max_response_bytes=None,
                     exclude_ip=None, referrer_host_filter=None, exclude_path=None,
-                    ip_cidr=None, exclude_cidr=None):
+                    ip_cidr=None, exclude_cidr=None, status_family=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1000,6 +1000,14 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 filtered_df = filtered_df[filtered_df["status"].isin(status)]
             else:
                 filtered_df = filtered_df[filtered_df["status"] == int(status)]
+
+        if status_family is not None:
+            family = str(status_family).lower()
+            if family not in ("1xx", "2xx", "3xx", "4xx", "5xx"):
+                raise ValueError("status_family must be 1xx, 2xx, 3xx, 4xx, or 5xx")
+            lower = int(family[0]) * 100
+            filtered_df = filtered_df[(filtered_df["status"] >= lower) &
+                                      (filtered_df["status"] < lower + 100)]
 
         if method is not None:
             if isinstance(method, (list, set, tuple)):
