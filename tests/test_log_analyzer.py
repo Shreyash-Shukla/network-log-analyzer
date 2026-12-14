@@ -3,6 +3,7 @@ import csv
 import bz2
 import gzip
 import lzma
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -1849,6 +1850,34 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("report output would overwrite an input log file", result.stdout)
             self.assertEqual(default_output.read_text(encoding="utf-8"), original)
+
+    def test_cli_refuses_hardlinked_input_and_output_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "access.log"
+            original = log_line()
+            source.write_text(original, encoding="utf-8")
+            input_alias = root / "report.json"
+            os.link(source, input_alias)
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(source),
+                "--no-html", "--json", str(input_alias),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("report output would overwrite an input log file", result.stdout)
+            self.assertEqual(source.read_text(encoding="utf-8"), original)
+
+            first = root / "first.json"
+            second = root / "second.csv"
+            first.write_text("sentinel", encoding="utf-8")
+            os.link(first, second)
+            conflict = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(source),
+                "--no-html", "--json", str(first), "--csv", str(second),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("report output paths must be distinct", conflict.stdout)
+            self.assertEqual(first.read_text(encoding="utf-8"), "sentinel")
 
     def test_cli_filters_known_and_unknown_response_sizes(self):
         with tempfile.TemporaryDirectory() as directory:

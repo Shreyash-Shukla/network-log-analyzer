@@ -137,12 +137,22 @@ def main():
         output_paths.extend(path for path in (args.json, args.csv, args.anomalies_csv)
                             if path and path != '-')
         normalized_outputs = [os.path.normcase(os.path.realpath(path)) for path in output_paths]
-        if len(normalized_outputs) != len(set(normalized_outputs)):
+        hardlinked_outputs = any(
+            os.path.exists(path) and os.path.exists(previous)
+            and os.path.samefile(path, previous)
+            for index, path in enumerate(output_paths)
+            for previous in output_paths[:index]
+        )
+        if len(normalized_outputs) != len(set(normalized_outputs)) or hardlinked_outputs:
             raise ValueError("report output paths must be distinct")
         if args.log_file != ['-']:
             normalized_inputs = {os.path.normcase(os.path.realpath(path))
                                  for path in analyzer.source_files}
-            if normalized_inputs.intersection(normalized_outputs):
+            hardlinked_input = any(
+                os.path.exists(output) and os.path.samefile(output, source)
+                for output in output_paths for source in analyzer.source_files
+            )
+            if normalized_inputs.intersection(normalized_outputs) or hardlinked_input:
                 raise ValueError("report output would overwrite an input log file")
         input_malformed = analyzer.malformed_lines
         if any([args.filter_ip, args.filter_cidr, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_method,
