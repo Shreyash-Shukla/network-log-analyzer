@@ -111,6 +111,22 @@ def busiest_window(timestamps, window_seconds):
     return best_count, best_start, best_end
 
 
+def unique_file_paths(paths):
+    """Keep the first name for each file, including hard-linked aliases."""
+    unique = []
+    normalized = set()
+    for path in paths:
+        resolved = os.path.normcase(os.path.realpath(path))
+        if resolved in normalized:
+            continue
+        if any(os.path.exists(path) and os.path.exists(previous)
+               and os.path.samefile(path, previous) for previous in unique):
+            continue
+        normalized.add(resolved)
+        unique.append(path)
+    return unique
+
+
 class NetworkLogAnalyzer:
     def __init__(self, log_file_path=None, high_frequency_threshold=100,
                  auth_failure_threshold=None, exfiltration_threshold=10 * 1024 * 1024,
@@ -175,14 +191,7 @@ class NetworkLogAnalyzer:
         paths = list(paths)
         if not paths:
             raise ValueError("Please provide at least one log file path")
-        unique_paths = []
-        seen_paths = set()
-        for path in paths:
-            resolved = os.path.normcase(os.path.realpath(path))
-            if resolved not in seen_paths:
-                seen_paths.add(resolved)
-                unique_paths.append(path)
-        paths = unique_paths
+        paths = unique_file_paths(paths)
         records = []
         malformed = 0
         malformed_samples = []

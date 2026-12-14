@@ -49,7 +49,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 
 ### Command Line Options
 
-- `log_file`: One or more plain, `.gz`, `.bz2`, or `.xz` log files or wildcard patterns to analyze together, or `-` alone for standard input. `**` searches nested folders; patterns expand in sorted order, ignore matching folders, and fail if no files match. Explicit directory inputs fail with a clear error. Overlapping paths are read once, in first-listed order.
+- `log_file`: One or more plain, `.gz`, `.bz2`, or `.xz` log files or wildcard patterns to analyze together, or `-` alone for standard input. `**` searches nested folders; patterns expand in sorted order, ignore matching folders, and fail if no files match. Explicit directory inputs fail with a clear error. Repeated paths and hard-linked aliases are read once, using the first-listed name.
 - `--generate-sample`: Generate sample and anomaly test log files.
 - `--dashboard`: Launch the interactive Dash web dashboard.
 - `--output`, `-o`: Output path for the HTML report (default: `log_analysis_report.html`).

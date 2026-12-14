@@ -8,7 +8,7 @@ import sys
 import argparse
 import glob
 import os
-from log_analyzer import NetworkLogAnalyzer
+from log_analyzer import NetworkLogAnalyzer, unique_file_paths
 
 def main():
     parser = argparse.ArgumentParser(description='Analyze network logs for anomalies and patterns')
@@ -121,14 +121,7 @@ def main():
                     if os.path.isdir(source):
                         raise ValueError(f"log input is a directory: {source}")
                     paths.append(source)
-            unique_paths = []
-            seen_paths = set()
-            for path in paths:
-                resolved = os.path.normcase(os.path.realpath(path))
-                if resolved not in seen_paths:
-                    seen_paths.add(resolved)
-                    unique_paths.append(path)
-            paths = unique_paths
+            paths = unique_file_paths(paths)
             if len(paths) == 1:
                 analyzer.load_log_file(paths[0])
             else:

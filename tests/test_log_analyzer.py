@@ -552,6 +552,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["malformed_rate"], 0.5)
             self.assertEqual(analyzer.source_files, [str(path)])
 
+    def test_api_and_cli_deduplicate_hardlinked_log_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            original = root / "access.log"
+            alias = root / "access-copy.log"
+            original.write_text(log_line() + "\nbad line\n", encoding="utf-8")
+            os.link(original, alias)
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([alias, original])
+            self.assertEqual(analyzer.generate_traffic_report()["total_requests"], 1)
+            self.assertEqual(analyzer.malformed_lines, 1)
+            self.assertEqual(analyzer.source_files, [str(alias)])
+
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(alias), str(original),
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["summary"]["total_requests"], 1)
+            self.assertEqual(report["metadata"]["source_files"], [str(alias)])
+
     def test_combined_plain_and_gzip_files_with_source_rows(self):
         with tempfile.TemporaryDirectory() as directory:
             plain = Path(directory) / "access.log"
