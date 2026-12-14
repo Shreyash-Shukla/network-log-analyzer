@@ -226,6 +226,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("/missing", display)
         self.assertNotIn("token=one", display)
 
+    def test_dashboard_shows_404_burst_finding(self):
+        data = "\n".join(log_line(url=f"/missing/{index}", status=404)
+                         for index in range(20))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("404 Burst IP", display)
+        self.assertIn("unique_paths: 20", display)
+
     def test_dashboard_shows_top_5xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/api?token=one", status=500),
