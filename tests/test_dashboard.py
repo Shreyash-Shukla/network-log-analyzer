@@ -89,7 +89,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 12)
+        self.assertEqual(len(content), 13)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
@@ -101,6 +101,7 @@ class DashboardTests(unittest.TestCase):
                       self.visible_text(content))
         self.assertIn("Daily Traffic (UTC)", self.visible_text(content))
         self.assertIn("Hourly Error Rate", self.visible_text(content))
+        self.assertIn("Top Client Details", self.visible_text(content))
         self.assertIn("No HTTP 404 responses found.", self.visible_text(content))
         self.assertIn("No HTTP 5xx responses found.", self.visible_text(content))
 

@@ -630,6 +630,29 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 ], width=6)
             ], className="mb-4"),
 
+            dbc.Row(dbc.Col([
+                html.H4("Top Client Details"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("IP address"), html.Th("Requests"),
+                        html.Th("Errors"), html.Th("Error rate"),
+                        html.Th("Response bytes"), html.Th("Likely bot requests"),
+                        html.Th("First request UTC"), html.Th("Last request UTC")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(ip), html.Td(stats["requests"]),
+                            html.Td(stats["errors"]),
+                            html.Td(f'{stats["error_rate"]:.2%}'),
+                            html.Td(format_bytes(stats["bytes"])),
+                            html.Td(stats["bot_requests"]),
+                            html.Td(stats["first_request_utc"]),
+                            html.Td(stats["last_request_utc"])
+                        ]) for ip, stats in report["top_ip_summaries"].items()
+                    ])
+                ], className="table table-striped")
+            ]), className="mb-4"),
+
             dbc.Row([
                 dbc.Col([
                     html.H4("Bandwidth Over Time"),

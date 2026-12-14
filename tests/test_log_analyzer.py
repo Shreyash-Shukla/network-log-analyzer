@@ -1073,6 +1073,30 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
 
+    def test_top_client_details_combine_errors_bytes_bots_and_times(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", size="100", status=200),
+            log_line(ip="192.0.2.1", size="200", status=500)
+                .replace(AGENT, "Googlebot/2.1")
+                .replace("13:55:36", "13:56:36"),
+            log_line(ip="198.51.100.2", size="50", status=404),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_ip_summaries"]
+        self.assertEqual(stats["192.0.2.1"], {
+            "requests": 2, "errors": 1, "error_rate": 0.5,
+            "bytes": 300, "bot_requests": 1,
+            "first_request_utc": "2000-10-10T20:55:36Z",
+            "last_request_utc": "2000-10-10T20:56:36Z",
+        })
+        self.assertEqual(list(stats), ["192.0.2.1", "198.51.100.2"])
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_ip_summaries"], stats)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("<td>192.0.2.1</td><td>2</td><td>1</td><td>50.00%</td>", html)
+
     def test_error_paths_group_query_variants_without_exposing_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

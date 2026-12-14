@@ -462,6 +462,23 @@ class NetworkLogAnalyzer:
             if not self.df.empty else {}
         )
         request_counts = self.df["ip"].value_counts()
+        ip_stats = sized.groupby("ip").agg(
+            requests=("status", "count"), errors=("is_error", "sum"),
+            bytes=("size_sum", "sum"), bot_requests=("is_bot", "sum"),
+            first_request=("datetime", "min"), last_request=("datetime", "max")
+        )
+        top_ip_summaries = {
+            ip: {
+                "requests": int(ip_stats.loc[ip, "requests"]),
+                "errors": int(ip_stats.loc[ip, "errors"]),
+                "error_rate": float(ip_stats.loc[ip, "errors"] / ip_stats.loc[ip, "requests"]),
+                "bytes": int(ip_stats.loc[ip, "bytes"]),
+                "bot_requests": int(ip_stats.loc[ip, "bot_requests"]),
+                "first_request_utc": ip_stats.loc[ip, "first_request"].isoformat().replace("+00:00", "Z"),
+                "last_request_utc": ip_stats.loc[ip, "last_request"].isoformat().replace("+00:00", "Z"),
+            }
+            for ip in request_counts.head(10).index
+        }
         error_counts = self.df.loc[self.df["is_error"], "ip"].value_counts().head(10)
         top_error_ips = {
             ip: {
@@ -621,6 +638,7 @@ class NetworkLogAnalyzer:
             },
             "error_rate": float(self.df["is_error"].mean()) if not self.df.empty else 0.0,
             "top_ips": self.df["ip"].value_counts().head(10).to_dict(),
+            "top_ip_summaries": top_ip_summaries,
             "top_error_ips": top_error_ips,
             "top_error_paths": top_error_paths,
             "top_not_found_paths": top_not_found_paths,
@@ -683,8 +701,11 @@ class NetworkLogAnalyzer:
             ) for item in anomalies
         ) or "<li>None detected</li>"
         rows = "".join(
-            f"<tr><td>{escape(str(ip))}</td><td>{count:,}</td></tr>"
-            for ip, count in report["top_ips"].items()
+            f"<tr><td>{escape(str(ip))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{format_bytes(stats['bytes'])}</td><td>{stats['bot_requests']:,}</td>"
+            f"<td>{stats['first_request_utc']}</td><td>{stats['last_request_utc']}</td></tr>"
+            for ip, stats in report["top_ip_summaries"].items()
         )
         bw_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(bw)}</td></tr>"
@@ -822,7 +843,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
-<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th></tr>{rows}</table>
+<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>
