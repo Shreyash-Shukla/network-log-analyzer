@@ -1047,6 +1047,14 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         Path(filename).write_text(self.to_json(indent=indent), encoding="utf-8")
         return filename
 
+    def export_anomalies_json(self, filename="anomalies.json", indent=2):
+        Path(filename).write_text(self.to_anomalies_json(indent=indent), encoding="utf-8")
+        return filename
+
+    def to_anomalies_json(self, indent=2):
+        """Serialize only findings, returning an empty list when none are detected."""
+        return json.dumps(self.detect_anomalies(), indent=indent, ensure_ascii=False)
+
     def to_json(self, indent=2):
         """Serialize the current analysis without writing a report file."""
         if self.df is None:

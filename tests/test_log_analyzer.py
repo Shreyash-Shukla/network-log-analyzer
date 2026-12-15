@@ -2154,6 +2154,38 @@ class AnalyzerTests(unittest.TestCase):
             self.assertNotEqual(mixed.returncode, 0)
             self.assertIn("must be the only log source", mixed.stdout)
 
+    def test_anomaly_json_exports_findings_without_full_summary(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(log_line(url="/.env", status=404))
+        findings = json.loads(analyzer.to_anomalies_json())
+        self.assertIn("Sensitive file probing", {item["type"] for item in findings})
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "access.log"
+            output = Path(directory) / "findings.json"
+            source.write_text(log_line(url="/.env", status=404), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(source),
+                "--no-html", "--anomalies-json", str(output),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            exported = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual({item["type"] for item in exported},
+                             {item["type"] for item in findings})
+            streamed = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(source),
+                "--no-html", "--anomalies-json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(streamed.returncode, 0, streamed.stderr)
+            self.assertEqual(json.loads(streamed.stdout), exported)
+            conflict = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(source),
+                "--no-html", "--json", "-", "--anomalies-json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("only one report can use standard output", conflict.stderr)
+        analyzer.load_log_text(log_line(status=200))
+        self.assertEqual(json.loads(analyzer.to_anomalies_json()), [])
+
     def test_cli_anomaly_csv_has_readable_rows_and_empty_header(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"

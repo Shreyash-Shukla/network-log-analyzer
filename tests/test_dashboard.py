@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import app, download_anomalies_csv, download_csv_rows, download_html_report, download_json_report, refresh_dashboard, update_output
+from dashboard_app import app, download_anomalies_csv, download_anomalies_json, download_csv_rows, download_html_report, download_json_report, refresh_dashboard, update_output
 from dash.exceptions import PreventUpdate
 
 try:
@@ -48,6 +48,7 @@ class DashboardTests(unittest.TestCase):
         anomaly_data = download_anomalies_csv(1, upload, "access.log", "198.51.100.2",
                                                None, None, False, applied_filters=applied)
         html_data = download_html_report(1, upload, "access.log", applied)
+        anomaly_json = download_anomalies_json(1, upload, "access.log", applied)
         self.assertEqual(json.loads(json_data["content"])["summary"]["top_ips"],
                          {"192.0.2.1": 1})
         self.assertEqual([row["ip"] for row in csv.DictReader(StringIO(csv_data["content"]))],
@@ -56,6 +57,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("192.0.2.1", html_data["content"])
         self.assertNotIn("198.51.100.2", html_data["content"])
         self.assertEqual(html_data["filename"], "network-log-analysis.html")
+        self.assertIn("Sensitive file probing",
+                      {item["type"] for item in json.loads(anomaly_json["content"])})
 
     def test_invalid_dashboard_analysis_suppresses_downloads(self):
         upload = "data:text/plain;base64," + base64.b64encode(log_line().encode()).decode()
@@ -68,6 +71,8 @@ class DashboardTests(unittest.TestCase):
                          applied_filters=invalid_filters)
         with self.assertRaises(PreventUpdate):
             download_html_report(1, upload, "access.log", invalid_filters)
+        with self.assertRaises(PreventUpdate):
+            download_anomalies_json(1, upload, "access.log", invalid_filters)
         with self.assertRaises(PreventUpdate):
             download_json_report(1, "data:text/plain;base64,invalid", "bad.log",
                                  None, None, None, False)
