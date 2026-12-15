@@ -58,6 +58,7 @@ Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside to
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
+They split HTTP 4xx and 5xx counts while retaining the total error rate.
 Top user agent summaries include request and error counts and error rates.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 Request protocol summaries include request and error counts and error rates.
