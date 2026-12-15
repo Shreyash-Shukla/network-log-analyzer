@@ -545,6 +545,13 @@ class NetworkLogAnalyzer:
                      "size_coverage": float(method_sizes.loc[method, "known_sizes"] / count)}
             for method, count in method_distribution.items()
         }
+        top_user_agents = self.df["user_agent"].value_counts().head(10).to_dict()
+        agent_errors = self.df.groupby("user_agent")["is_error"].sum()
+        top_user_agent_details = {
+            agent: {"requests": int(count), "errors": int(agent_errors[agent]),
+                    "error_rate": float(agent_errors[agent] / count)}
+            for agent, count in top_user_agents.items()
+        }
         top_bandwidth_ips = (
             sized.groupby("ip")["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
             if not self.df.empty else {}
@@ -784,7 +791,8 @@ class NetworkLogAnalyzer:
             "method_distribution": method_distribution,
             "method_error_rates": method_error_rates,
             "protocol_distribution": self.df["protocol"].value_counts().to_dict(),
-            "top_user_agents": self.df["user_agent"].value_counts().head(10).to_dict(),
+            "top_user_agents": top_user_agents,
+            "top_user_agent_details": top_user_agent_details,
             "top_referrer_hosts": self.df["referer"].map(referrer_host).value_counts().head(10).to_dict(),
         }
 
@@ -948,8 +956,9 @@ class NetworkLogAnalyzer:
             for protocol, count in report["protocol_distribution"].items()
         )
         agent_rows = "".join(
-            f"<tr><td>{escape(str(agent))}</td><td>{count:,}</td></tr>"
-            for agent, count in report["top_user_agents"].items()
+            f"<tr><td>{escape(str(agent))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            for agent, stats in report["top_user_agent_details"].items()
         )
         referrer_rows = "".join(
             f"<tr><td>{escape(str(host))}</td><td>{count:,}</td></tr>"
@@ -995,7 +1004,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th></tr>{protocol_rows}</table>
-<h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th></tr>{agent_rows}</table>
+<h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>

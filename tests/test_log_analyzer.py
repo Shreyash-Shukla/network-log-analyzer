@@ -1165,6 +1165,26 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Example &lt;crawler&gt; &amp; scanner", html)
         self.assertNotIn(agent, html)
 
+    def test_top_user_agent_details_include_error_rates(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200).replace(AGENT, "ExampleBot/1.0"),
+            log_line(status=503).replace(AGENT, "ExampleBot/1.0"),
+            log_line(status=404).replace(AGENT, "Other/1.0"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_user_agent_details"]
+        self.assertEqual(details["ExampleBot/1.0"],
+                         {"requests": 2, "errors": 1, "error_rate": 0.5})
+        self.assertEqual(details["Other/1.0"]["error_rate"], 1.0)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_user_agent_details"],
+                         details)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("<td>ExampleBot/1.0</td><td>2</td><td>1</td><td>50.00%</td>",
+                      html)
+
     def test_top_referrer_hosts_hide_paths_and_query_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

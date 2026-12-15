@@ -1096,10 +1096,13 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             dbc.Row(dbc.Col([
                 html.H4("Top User Agents"),
                 html.Table([
-                    html.Thead(html.Tr([html.Th("User agent"), html.Th("Requests")])),
+                    html.Thead(html.Tr([html.Th("User agent"), html.Th("Requests"),
+                                       html.Th("Errors"), html.Th("Error rate")])),
                     html.Tbody([
-                        html.Tr([html.Td(agent), html.Td(count)])
-                        for agent, count in report["top_user_agents"].items()
+                        html.Tr([html.Td(agent), html.Td(stats["requests"]),
+                                 html.Td(stats["errors"]),
+                                 html.Td(f'{stats["error_rate"]:.2%}')])
+                        for agent, stats in report["top_user_agent_details"].items()
                     ]),
                 ], className="table table-striped")
             ])),

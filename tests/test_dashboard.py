@@ -124,6 +124,7 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top User Agents", display)
         self.assertIn("ExampleBot/1.0", display)
+        self.assertIn("Error rate", display)
 
     def test_dashboard_shows_suspicious_agent_source_location(self):
         line = log_line().replace("Mozilla/5.0 (Example Browser)", "curl/8.0")
