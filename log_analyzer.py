@@ -1050,7 +1050,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     min_response_bytes=None, max_response_bytes=None,
                     exclude_ip=None, referrer_host_filter=None, exclude_path=None,
                     ip_cidr=None, exclude_cidr=None, status_family=None,
-                    exclude_status=None):
+                    exclude_status=None, exclude_method=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1119,6 +1119,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 filtered_df = filtered_df[filtered_df["method"].isin(methods)]
             else:
                 filtered_df = filtered_df[filtered_df["method"] == str(method).upper()]
+
+        if exclude_method is not None:
+            filtered_df = filtered_df[filtered_df["method"] != str(exclude_method).upper()]
 
         if protocol is not None:
             filtered_df = filtered_df[

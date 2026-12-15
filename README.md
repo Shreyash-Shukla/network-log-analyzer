@@ -87,6 +87,7 @@ Reports also rank paths returning HTTP 429 responses, with request and distinct 
 - `--filter-status-family`: Filter by an HTTP status family from `1xx` to `5xx`; can be combined with an exact status or range.
 - `--exclude-status`: Exclude one exact HTTP status code; can be combined with the status family filter.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
+- `--exclude-method`: Exclude one HTTP method, ignoring case; available in the dashboard too.
 - `--filter-protocol`: Filter by exact request protocol (case insensitive), such as `HTTP/2`.
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
