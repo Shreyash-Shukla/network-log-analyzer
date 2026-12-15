@@ -785,6 +785,7 @@ class AnalyzerTests(unittest.TestCase):
                  "unique_ips": 1, "bot_requests": 0,
                  "malformed_rate": 0.5, "total_bytes": 123, "errors": 0,
                  "client_errors": 0, "server_errors": 0, "rate_limited": 0,
+                 "redirects": 0,
                  "error_rate": 0.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
@@ -794,6 +795,7 @@ class AnalyzerTests(unittest.TestCase):
                  "unique_ips": 1, "bot_requests": 0,
                  "malformed_rate": 0.0, "total_bytes": 456, "errors": 1,
                  "client_errors": 0, "server_errors": 1, "rate_limited": 0,
+                 "redirects": 0,
                  "error_rate": 1.0,
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
@@ -896,6 +898,7 @@ class AnalyzerTests(unittest.TestCase):
              "unique_ips": 0, "bot_requests": 0,
              "malformed_rate": 0.0, "total_bytes": 0, "errors": 0,
              "client_errors": 0, "server_errors": 0, "rate_limited": 0,
+             "redirects": 0,
              "error_rate": 0.0,
              "known_size_responses": 0, "unknown_size_responses": 0,
              "response_size_coverage": 0.0,
@@ -904,12 +907,29 @@ class AnalyzerTests(unittest.TestCase):
              "unique_ips": 1, "bot_requests": 0,
              "malformed_rate": 0.0, "total_bytes": 123, "errors": 0,
              "client_errors": 0, "server_errors": 0, "rate_limited": 0,
+             "redirects": 0,
              "error_rate": 0.0,
              "known_size_responses": 1, "unknown_size_responses": 0,
              "response_size_coverage": 1.0,
              "first_request_utc": "2000-10-10T20:55:36Z",
              "last_request_utc": "2000-10-10T20:55:36Z"},
         ])
+
+    def test_source_summaries_count_redirect_responses(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([log_line(status=301), log_line(status=302),
+                                       log_line(status=200)])),
+            ("second.log", log_line(status=503)),
+        ])
+        sources = analyzer.generate_traffic_report()["source_summaries"]
+        self.assertEqual([item["redirects"] for item in sources], [2, 0])
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["source_summaries"],
+                         sources)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("<th>3xx</th>", path.read_text(encoding="utf-8"))
 
     def test_source_summaries_count_rate_limited_requests(self):
         analyzer = NetworkLogAnalyzer()

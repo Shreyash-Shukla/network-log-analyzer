@@ -50,6 +50,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 The dashboard also lets you set the 5xx and 429 burst counts and windows, and the per-client error rate and minimum request count. Its visible findings and downloads use the last applied values.
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.
 They also include a count of HTTP 429 responses from each source.
+Source summaries include HTTP 3xx response counts for locating redirect traffic in combined logs.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.
