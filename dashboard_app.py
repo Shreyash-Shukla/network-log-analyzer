@@ -882,6 +882,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         ]) for item in report["source_summaries"]
                     ])
                 ], className="table table-striped"),
+                html.H4("Status Codes by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Status"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(status), html.Td(count)])
+                        for name, statuses in report["source_status_distributions"].items()
+                        for status, count in statuses.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([

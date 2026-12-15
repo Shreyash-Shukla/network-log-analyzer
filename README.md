@@ -53,6 +53,7 @@ The dashboard shows the active filters from the last Apply action above the anal
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.
 They also include a count of HTTP 429 responses from each source.
 Source summaries include HTTP 3xx response counts for locating redirect traffic in combined logs.
+HTML, JSON, and the dashboard include exact HTTP status counts for each input source.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.

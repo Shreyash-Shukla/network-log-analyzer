@@ -947,6 +947,30 @@ class AnalyzerTests(unittest.TestCase):
              "last_request_utc": "2000-10-10T20:55:36Z"},
         ])
 
+    def test_status_code_distribution_by_input_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([log_line(status=200), log_line(status=404)])),
+            ("second.log", log_line(status=503)),
+        ])
+        expected = {"first.log": {200: 1, 404: 1}, "second.log": {503: 1}}
+        self.assertEqual(analyzer.generate_traffic_report()
+                         ["source_status_distributions"], expected)
+        filtered = analyzer.filter_logs(source_file="first.log")
+        self.assertEqual(filtered.generate_traffic_report()
+                         ["source_status_distributions"],
+                         {"first.log": {200: 1, 404: 1}, "second.log": {}})
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_status_distributions"],
+                         {"first.log": {"200": 1, "404": 1},
+                          "second.log": {"503": 1}})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Status Codes by Source", html)
+        self.assertIn("<td>first.log</td><td>404</td><td>1</td>", html)
+
     def test_source_summaries_count_redirect_responses(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
