@@ -1399,7 +1399,7 @@ class AnalyzerTests(unittest.TestCase):
         stats = analyzer.generate_traffic_report()["top_ip_summaries"]
         self.assertEqual(stats["192.0.2.1"], {
             "requests": 2, "errors": 1, "error_rate": 0.5,
-            "bytes": 300, "bot_requests": 1,
+            "bytes": 300, "bot_requests": 1, "unique_paths": 1,
             "first_request_utc": "2000-10-10T20:55:36Z",
             "last_request_utc": "2000-10-10T20:56:36Z",
         })
@@ -1410,6 +1410,21 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
         self.assertIn("<td>192.0.2.1</td><td>2</td><td>1</td><td>50.00%</td>", html)
+
+    def test_top_clients_count_distinct_paths_without_query_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/api?token=one"),
+            log_line(ip="192.0.2.1", url="/api?token=two"),
+            log_line(ip="192.0.2.1", url="/other"),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_ip_summaries"]["192.0.2.1"]
+        self.assertEqual(stats["unique_paths"], 2)
+        self.assertNotIn("token=one", analyzer.to_json())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("Unique paths", path.read_text(encoding="utf-8"))
 
     def test_error_paths_group_query_variants_without_exposing_values(self):
         analyzer = NetworkLogAnalyzer()

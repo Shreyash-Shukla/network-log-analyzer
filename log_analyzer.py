@@ -555,6 +555,7 @@ class NetworkLogAnalyzer:
             if not self.df.empty else {}
         )
         request_counts = self.df["ip"].value_counts()
+        ip_path_counts = self.df.assign(path=self.df["url"].map(request_path)).groupby("ip")["path"].nunique()
         ip_stats = sized.groupby("ip").agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             bytes=("size_sum", "sum"), bot_requests=("is_bot", "sum"),
@@ -567,6 +568,7 @@ class NetworkLogAnalyzer:
                 "error_rate": float(ip_stats.loc[ip, "errors"] / ip_stats.loc[ip, "requests"]),
                 "bytes": int(ip_stats.loc[ip, "bytes"]),
                 "bot_requests": int(ip_stats.loc[ip, "bot_requests"]),
+                "unique_paths": int(ip_path_counts[ip]),
                 "first_request_utc": ip_stats.loc[ip, "first_request"].isoformat().replace("+00:00", "Z"),
                 "last_request_utc": ip_stats.loc[ip, "last_request"].isoformat().replace("+00:00", "Z"),
             }
@@ -835,6 +837,7 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(ip))}</td><td>{stats['requests']:,}</td>"
             f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
             f"<td>{format_bytes(stats['bytes'])}</td><td>{stats['bot_requests']:,}</td>"
+            f"<td>{stats['unique_paths']:,}</td>"
             f"<td>{stats['first_request_utc']}</td><td>{stats['last_request_utc']}</td></tr>"
             for ip, stats in report["top_ip_summaries"].items()
         )
@@ -991,7 +994,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
-<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
+<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th><th>Affected client IPs</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>

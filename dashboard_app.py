@@ -902,6 +902,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Th("IP address"), html.Th("Requests"),
                         html.Th("Errors"), html.Th("Error rate"),
                         html.Th("Response bytes"), html.Th("Likely bot requests"),
+                        html.Th("Unique paths"),
                         html.Th("First request UTC"), html.Th("Last request UTC")
                     ])),
                     html.Tbody([
@@ -911,6 +912,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(f'{stats["error_rate"]:.2%}'),
                             html.Td(format_bytes(stats["bytes"])),
                             html.Td(stats["bot_requests"]),
+                            html.Td(stats["unique_paths"]),
                             html.Td(stats["first_request_utc"]),
                             html.Td(stats["last_request_utc"])
                         ]) for ip, stats in report["top_ip_summaries"].items()
