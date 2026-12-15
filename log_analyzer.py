@@ -599,11 +599,13 @@ class NetworkLogAnalyzer:
         path_counts = path_counts[path_counts["sum"] > 0].sort_values(
             ["sum", "count"], ascending=False
         ).head(10)
+        error_clients = paths[paths["is_error"]].groupby("path")["ip"].nunique()
         top_error_paths = {
             path: {
                 "errors": int(stats["sum"]),
                 "requests": int(stats["count"]),
                 "error_rate": float(stats["sum"] / stats["count"]),
+                "unique_error_ips": int(error_clients[path]),
             }
             for path, stats in path_counts.iterrows()
         }
@@ -848,7 +850,8 @@ class NetworkLogAnalyzer:
         )
         error_path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{stats['errors']:,}</td>"
-            f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{stats['unique_error_ips']:,}</td></tr>"
             for path, stats in report["top_error_paths"].items()
         )
         not_found_rows = "".join(
@@ -985,7 +988,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
-<h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_path_rows}</table>
+<h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th><th>Affected client IPs</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>

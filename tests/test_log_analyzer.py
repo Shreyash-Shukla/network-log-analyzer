@@ -1400,7 +1400,9 @@ class AnalyzerTests(unittest.TestCase):
             log_line(url="/<script>?token=private", status=403),
         ]))
         paths = analyzer.generate_traffic_report()["top_error_paths"]
-        self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3, "error_rate": 2 / 3})
+        self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3,
+                                               "error_rate": 2 / 3,
+                                               "unique_error_ips": 1})
         self.assertNotIn("secret-one", str(paths))
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
@@ -1413,6 +1415,21 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
+
+    def test_top_error_paths_count_affected_clients_only(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/api", status=500),
+            log_line(ip="198.51.100.2", url="/api", status=404),
+            log_line(ip="203.0.113.3", url="/api", status=200),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_error_paths"]["/api"]
+        self.assertEqual(stats["unique_error_ips"], 2)
+        self.assertEqual(stats["requests"], 3)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            self.assertIn("Affected client IPs", path.read_text(encoding="utf-8"))
 
     def test_top_404_paths_count_distinct_clients_and_hide_queries(self):
         analyzer = NetworkLogAnalyzer()

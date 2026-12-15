@@ -52,6 +52,7 @@ Input source summaries in HTML, JSON, and the dashboard include distinct client 
 They also include a count of HTTP 429 responses from each source.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
+Top error paths include the number of distinct client IPs that received an error response.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
 Paths returning HTTP 3xx responses are ranked in the same way.
 
