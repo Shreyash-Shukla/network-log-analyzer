@@ -710,6 +710,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Th("Unique client IPs"), html.Th("Likely bot requests"),
                         html.Th("Malformed lines"), html.Th("Malformed rate"),
                         html.Th("Errors"), html.Th("4xx"), html.Th("5xx"),
+                        html.Th("429"),
                         html.Th("Error rate"), html.Th("Unknown sizes"),
                         html.Th("Size coverage"), html.Th("First request UTC"),
                         html.Th("Last request UTC"), html.Th("Response bytes")
@@ -723,6 +724,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(item["errors"]),
                             html.Td(item["client_errors"]),
                             html.Td(item["server_errors"]),
+                            html.Td(item["rate_limited"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(item["unknown_size_responses"]),
                             html.Td(f'{item["response_size_coverage"]:.2%}'),
