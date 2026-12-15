@@ -1592,7 +1592,9 @@ class AnalyzerTests(unittest.TestCase):
             log_line(url="/<script>?secret=yes", status=404, size="50"),
         ]))
         report = analyzer.generate_traffic_report()
-        self.assertEqual(report["top_paths"]["/api/items"], {"requests": 2, "bytes": 300})
+        self.assertEqual(report["top_paths"]["/api/items"],
+                         {"requests": 2, "bytes": 300, "errors": 1,
+                          "error_rate": 0.5})
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
@@ -1602,6 +1604,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>POST</td>", html)
         self.assertIn("Busiest URL Paths", html)
         self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td>", html)
+        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>50.00%</td>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=first", html)
         self.assertNotIn("secret=yes", html)

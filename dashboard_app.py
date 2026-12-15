@@ -970,6 +970,26 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 dcc.Graph(figure=figs.get('error_rate_timeline', {}))
             ]), className="mb-4"),
 
+            dbc.Row(dbc.Col([
+                html.H4("Busiest URL Paths"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("URL path"), html.Th("Requests"),
+                        html.Th("Response bytes"), html.Th("Errors"),
+                        html.Th("Error rate")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(path), html.Td(stats["requests"]),
+                            html.Td(format_bytes(stats["bytes"])),
+                            html.Td(stats["errors"]),
+                            html.Td(f'{stats["error_rate"]:.2%}')
+                        ]) for path, stats in report["top_paths"].items()
+                    ]),
+                ], className="table table-striped") if report["top_paths"]
+                else html.P("No valid requests found.")
+            ]), className="mb-4"),
+
             dbc.Row([
                 dbc.Col([
                     html.H4("Top Error Paths"),

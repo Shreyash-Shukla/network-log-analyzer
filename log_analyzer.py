@@ -608,10 +608,13 @@ class NetworkLogAnalyzer:
         paths = sized.assign(path=self.df["url"].map(request_path))
         path_totals = paths.groupby("path").agg(
             requests=("status", "count"), bytes=("size_sum", "sum"),
+            errors=("is_error", "sum"),
         )
         busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
         top_paths = {
-            path: {"requests": int(stats["requests"]), "bytes": int(stats["bytes"])}
+            path: {"requests": int(stats["requests"]), "bytes": int(stats["bytes"]),
+                   "errors": int(stats["errors"]),
+                   "error_rate": float(stats["errors"] / stats["requests"])}
             for path, stats in busiest_paths.iterrows()
         }
         bandwidth_paths = path_totals.sort_values(["bytes", "requests"], ascending=False).head(10)
@@ -985,7 +988,8 @@ class NetworkLogAnalyzer:
         )
         path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
-            f"<td>{format_bytes(stats['bytes'])}</td></tr>"
+            f"<td>{format_bytes(stats['bytes'])}</td><td>{stats['errors']:,}</td>"
+            f"<td>{stats['error_rate']:.2%}</td></tr>"
             for path, stats in report["top_paths"].items()
         )
         peak_hour_text = (
@@ -1025,7 +1029,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{referrer_rows}</table>
-<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
+<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
