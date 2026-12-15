@@ -267,6 +267,28 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", server_error_window_seconds=1.5)
         self.assertIn("5xx burst window must be a positive integer", invalid.children)
 
+    def test_dashboard_applies_client_error_rate_settings(self):
+        data = "\n".join([log_line(status=500)] * 3 + [log_line(status=200)])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            ip_error_rate_threshold=0.5, ip_error_min_requests=4,
+        )
+        self.assertIn("Client error rate: above 50% across at least 4 requests",
+                      self.visible_text(content))
+        self.assertIn("High Error Rate IP", self.visible_text(content))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            ip_error_min_requests=5, applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["ip_error_min_requests"], 4)
+        self.assertIn("High Error Rate IP", {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log", ip_error_min_requests=5)
+        self.assertNotIn("High Error Rate IP", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log", ip_error_rate_threshold=1.5)
+        self.assertIn("ip_error_rate_threshold must be between 0 and 1", invalid.children)
+
     def test_dashboard_applies_404_burst_settings_to_view_and_download(self):
         data = "\n".join(log_line(url=f"/missing/{index}", status=404)
                          for index in range(3))
