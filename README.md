@@ -71,6 +71,7 @@ The dashboard also lets you set the 5xx burst count and window. Its visible find
 - `--burst-threshold`, `--burst-window`: Minimum requests and rolling window length in seconds for request-burst detection (defaults: 100 and 60).
 - `--not-found-threshold`, `--not-found-window`: Minimum HTTP 404 responses and rolling window length in seconds for a 404 burst finding (defaults: 20 and 300).
 - `--server-error-threshold`, `--server-error-window`: Minimum HTTP 5xx responses and rolling window length in seconds for a 5xx burst finding (defaults: 10 and 300).
+- `--ip-error-rate-threshold`, `--ip-error-min-requests`: Flag a client IP when its error rate exceeds the threshold and it has enough requests (defaults: 0.5 and 20).
 
 - `--filter-ip`: Filter logs by specific IP address.
 - `--filter-cidr`: Filter by an IPv4 or IPv6 network, such as `192.0.2.0/24`; host bits are accepted and normalized.
@@ -132,6 +133,7 @@ Detection flags:
 - **Request Burst IP**: IPs with at least 100 requests inside any rolling 60-second window by default. The finding includes the busiest window's count and UTC start/end times; both limits are configurable.
 - **404 Burst IP**: IPs with at least 20 HTTP 404 responses inside any rolling five-minute window by default. Findings include the busiest window's count, distinct URL paths, and UTC start/end times; both limits are configurable. This signals repeated missing responses, not proof of scanning.
 - **5xx Burst IP**: IPs with at least 10 HTTP 5xx responses inside any rolling five-minute window by default. Findings include the busiest window's count, distinct URL paths, and UTC start/end times; both limits are configurable.
+- **High Error Rate IP**: Client IPs with at least 20 requests and more than 50% HTTP 4xx/5xx responses by default. Findings include the request and error counts, rate, and UTC span.
 - **High Error Rate**: Files whose HTTP 4xx/5xx share exceeds the configurable threshold (default: 10%). Findings include the error and request counts plus the first and last UTC request times.
 - **Suspicious URLs**: Directory traversal, cross-site scripting (XSS), SQL injection, and command execution patterns. Decodes percent escapes twice before evaluation and reports counts per client IP, the first and last UTC match, and one source file, line number, and UTC timestamp for investigation.
 - **Sensitive File Probing**: Scanning decoded URL paths for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`), including paths followed by query strings. Findings include the same time span and example source location.

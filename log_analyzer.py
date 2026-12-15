@@ -133,7 +133,8 @@ class NetworkLogAnalyzer:
                  burst_threshold=100, burst_window_seconds=60, auth_window_seconds=600,
                  high_error_rate_threshold=0.1, not_found_threshold=20,
                  not_found_window_seconds=300, server_error_threshold=10,
-                 server_error_window_seconds=300):
+                 server_error_window_seconds=300, ip_error_rate_threshold=0.5,
+                 ip_error_min_requests=20):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -167,6 +168,14 @@ class NetworkLogAnalyzer:
             raise ValueError("5xx burst threshold and window must be positive")
         self.server_error_threshold = server_error_threshold
         self.server_error_window_seconds = server_error_window_seconds
+        if (isinstance(ip_error_rate_threshold, bool)
+                or not isinstance(ip_error_rate_threshold, (int, float))
+                or not 0 <= ip_error_rate_threshold <= 1):
+            raise ValueError("ip_error_rate_threshold must be between 0 and 1")
+        if isinstance(ip_error_min_requests, bool) or not isinstance(ip_error_min_requests, int) or ip_error_min_requests < 1:
+            raise ValueError("ip_error_min_requests must be a positive integer")
+        self.ip_error_rate_threshold = float(ip_error_rate_threshold)
+        self.ip_error_min_requests = ip_error_min_requests
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
@@ -406,6 +415,18 @@ class NetworkLogAnalyzer:
                     "start_utc": start.isoformat().replace("+00:00", "Z"),
                     "end_utc": end.isoformat().replace("+00:00", "Z"),
                     "severity": "High" if count >= 2 * self.server_error_threshold else "Medium",
+                })
+        for ip, group in self.df.groupby("ip"):
+            requests = len(group)
+            errors = int(group["is_error"].sum())
+            rate = errors / requests
+            if requests >= self.ip_error_min_requests and rate > self.ip_error_rate_threshold:
+                self.anomalies.append({
+                    "type": "High Error Rate IP", "ip": ip,
+                    "requests": requests, "errors": errors, "error_rate": rate,
+                    "start_utc": group["datetime"].min().isoformat().replace("+00:00", "Z"),
+                    "end_utc": group["datetime"].max().isoformat().replace("+00:00", "Z"),
+                    "severity": "High" if rate > 0.8 else "Medium",
                 })
         error_rate = float(self.df["is_error"].mean())
         if error_rate > self.high_error_rate_threshold:
@@ -924,6 +945,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "not_found_window_seconds": self.not_found_window_seconds,
                 "server_error_threshold": self.server_error_threshold,
                 "server_error_window_seconds": self.server_error_window_seconds,
+                "ip_error_rate_threshold": self.ip_error_rate_threshold,
+                "ip_error_min_requests": self.ip_error_min_requests,
                 "auth_window_seconds": self.auth_window_seconds,
             },
             "summary": report,
@@ -1112,6 +1135,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             not_found_window_seconds=self.not_found_window_seconds,
             server_error_threshold=self.server_error_threshold,
             server_error_window_seconds=self.server_error_window_seconds,
+            ip_error_rate_threshold=self.ip_error_rate_threshold,
+            ip_error_min_requests=self.ip_error_min_requests,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

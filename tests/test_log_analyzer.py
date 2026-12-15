@@ -503,6 +503,42 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len([item for item in payload["anomalies"]
                                   if item["type"] == "5xx Burst IP"]), 1)
 
+    def test_high_error_rate_ip_requires_enough_requests(self):
+        lines = "\n".join([
+            *[log_line(ip="192.0.2.1", status=500) for _ in range(3)],
+            log_line(ip="192.0.2.1", status=200),
+            log_line(ip="198.51.100.2", status=500),
+        ])
+        analyzer = NetworkLogAnalyzer(ip_error_rate_threshold=0.5,
+                                      ip_error_min_requests=4)
+        analyzer.load_log_text(lines)
+        findings = [item for item in analyzer.detect_anomalies()
+                    if item["type"] == "High Error Rate IP"]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["ip"], "192.0.2.1")
+        self.assertEqual(findings[0]["requests"], 4)
+        self.assertEqual(findings[0]["errors"], 3)
+        self.assertEqual(findings[0]["error_rate"], 0.75)
+        self.assertEqual(findings[0]["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(analyzer.filter_logs(ip="192.0.2.1").ip_error_min_requests, 4)
+        with self.assertRaisesRegex(ValueError, "ip_error_rate_threshold"):
+            NetworkLogAnalyzer(ip_error_rate_threshold=1.5)
+        with self.assertRaisesRegex(ValueError, "ip_error_min_requests"):
+            NetworkLogAnalyzer(ip_error_min_requests=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--ip-error-rate-threshold", "0.5", "--ip-error-min-requests", "4",
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["metadata"]["ip_error_min_requests"], 4)
+            self.assertEqual(len([item for item in payload["anomalies"]
+                                  if item["type"] == "High Error Rate IP"]), 1)
+
     def test_report_escapes_log_values(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=1)
         analyzer.load_log_text(log_line(ip="<script>alert(1)</script>"))

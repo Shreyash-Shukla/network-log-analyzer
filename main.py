@@ -26,6 +26,8 @@ def main():
     parser.add_argument('--not-found-window', type=int, default=300, help='404 burst window in seconds (default: 300)')
     parser.add_argument('--server-error-threshold', type=int, default=10, help='HTTP 5xx responses in a rolling window that trigger a finding (default: 10)')
     parser.add_argument('--server-error-window', type=int, default=300, help='5xx burst window in seconds (default: 300)')
+    parser.add_argument('--ip-error-rate-threshold', type=float, default=0.5, help='Per-IP error rate finding threshold from 0 to 1 (default: 0.5)')
+    parser.add_argument('--ip-error-min-requests', type=int, default=20, help='Minimum requests for a per-IP error rate finding (default: 20)')
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
@@ -110,6 +112,8 @@ def main():
             not_found_window_seconds=args.not_found_window,
             server_error_threshold=args.server_error_threshold,
             server_error_window_seconds=args.server_error_window,
+            ip_error_rate_threshold=args.ip_error_rate_threshold,
+            ip_error_min_requests=args.ip_error_min_requests,
         )
         if args.log_file == ['-']:
             analyzer.load_log_stream(sys.stdin)
