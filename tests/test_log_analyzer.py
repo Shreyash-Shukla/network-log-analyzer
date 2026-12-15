@@ -1208,6 +1208,29 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("evil&lt;host&gt;", html)
         self.assertNotIn("token=secret", html)
 
+    def test_referrer_host_details_include_error_rates_without_url_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200).replace('"-" "', '"https://example.com/a?token=one" "'),
+            log_line(status=503).replace('"-" "', '"https://example.com/b?token=two" "'),
+            log_line(status=404),
+        ]))
+        details = analyzer.generate_traffic_report()["top_referrer_host_details"]
+        self.assertEqual(details["example.com"],
+                         {"requests": 2, "errors": 1, "error_rate": 0.5})
+        self.assertEqual(details["(none)"]["error_rate"], 1.0)
+        payload = analyzer.to_json()
+        self.assertNotIn("token=one", payload)
+        self.assertEqual(json.loads(payload)["summary"]["top_referrer_host_details"],
+                         details)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>50.00%</td>",
+                      html)
+        self.assertNotIn("token=one", html)
+
     def test_user_agent_text_filter_is_literal_and_case_insensitive(self):
         lines = "\n".join([
             log_line(url="/match").replace(AGENT, "Scanner.X/1.0"),

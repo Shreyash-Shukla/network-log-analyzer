@@ -56,6 +56,7 @@ The per-method summary includes response bytes, known-size response counts, and 
 Top error paths include the number of distinct client IPs that received an error response.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
 Top user agent summaries include request and error counts and error rates.
+Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
 Paths returning HTTP 3xx responses are ranked in the same way.
 

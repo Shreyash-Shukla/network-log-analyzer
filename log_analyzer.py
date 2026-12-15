@@ -552,6 +552,14 @@ class NetworkLogAnalyzer:
                     "error_rate": float(agent_errors[agent] / count)}
             for agent, count in top_user_agents.items()
         }
+        hosts = self.df["referer"].map(referrer_host)
+        top_referrer_hosts = hosts.value_counts().head(10).to_dict()
+        host_errors = self.df.groupby(hosts)["is_error"].sum()
+        top_referrer_host_details = {
+            host: {"requests": int(count), "errors": int(host_errors[host]),
+                   "error_rate": float(host_errors[host] / count)}
+            for host, count in top_referrer_hosts.items()
+        }
         top_bandwidth_ips = (
             sized.groupby("ip")["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
             if not self.df.empty else {}
@@ -793,7 +801,8 @@ class NetworkLogAnalyzer:
             "protocol_distribution": self.df["protocol"].value_counts().to_dict(),
             "top_user_agents": top_user_agents,
             "top_user_agent_details": top_user_agent_details,
-            "top_referrer_hosts": self.df["referer"].map(referrer_host).value_counts().head(10).to_dict(),
+            "top_referrer_hosts": top_referrer_hosts,
+            "top_referrer_host_details": top_referrer_host_details,
         }
 
     def create_visualizations(self):
@@ -961,8 +970,9 @@ class NetworkLogAnalyzer:
             for agent, stats in report["top_user_agent_details"].items()
         )
         referrer_rows = "".join(
-            f"<tr><td>{escape(str(host))}</td><td>{count:,}</td></tr>"
-            for host, count in report["top_referrer_hosts"].items()
+            f"<tr><td>{escape(str(host))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            for host, stats in report["top_referrer_host_details"].items()
         )
         path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
@@ -1005,7 +1015,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{agent_rows}</table>
-<h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th></tr>{referrer_rows}</table>
+<h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>

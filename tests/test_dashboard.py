@@ -142,6 +142,7 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top Referrer Hosts", display)
         self.assertIn("example.com", display)
+        self.assertIn("Error rate", display)
         self.assertNotIn("token=secret", display)
 
     def test_dashboard_user_agent_search_matches_view_and_download(self):

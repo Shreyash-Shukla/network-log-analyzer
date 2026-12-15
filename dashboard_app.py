@@ -1109,10 +1109,13 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             dbc.Row(dbc.Col([
                 html.H4("Top Referrer Hosts"),
                 html.Table([
-                    html.Thead(html.Tr([html.Th("Host"), html.Th("Requests")])),
+                    html.Thead(html.Tr([html.Th("Host"), html.Th("Requests"),
+                                       html.Th("Errors"), html.Th("Error rate")])),
                     html.Tbody([
-                        html.Tr([html.Td(host), html.Td(count)])
-                        for host, count in report["top_referrer_hosts"].items()
+                        html.Tr([html.Td(host), html.Td(stats["requests"]),
+                                 html.Td(stats["errors"]),
+                                 html.Td(f'{stats["error_rate"]:.2%}')])
+                        for host, stats in report["top_referrer_host_details"].items()
                     ]),
                 ], className="table table-striped")
             ]))
