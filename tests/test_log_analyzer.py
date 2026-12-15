@@ -2298,6 +2298,27 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_exclude_status_family_keeps_other_http_classes(self):
+        lines = "\n".join(log_line(status=status)
+                         for status in (200, 301, 404, 429, 503))
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_status_family="4xx")
+                         .df["status"].tolist(), [200, 301, 503])
+        self.assertEqual(analyzer.filter_logs(exclude_status_family="5XX")
+                         .df["status"].tolist(), [200, 301, 404, 429])
+        with self.assertRaisesRegex(ValueError, "exclude_status_family"):
+            analyzer.filter_logs(exclude_status_family="6xx")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-status-family", "4xx", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
+
     def test_exclude_path_prefix_removes_matching_paths_without_queries(self):
         lines = "\n".join([
             log_line(url="/health/live?token=one"),

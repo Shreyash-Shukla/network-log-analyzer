@@ -1082,7 +1082,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     exclude_ip=None, referrer_host_filter=None, exclude_path=None,
                     ip_cidr=None, exclude_cidr=None, status_family=None,
                     exclude_status=None, exclude_method=None, path_prefix=None,
-                    exclude_path_prefix=None):
+                    exclude_path_prefix=None, exclude_status_family=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1138,6 +1138,14 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             lower = int(family[0]) * 100
             filtered_df = filtered_df[(filtered_df["status"] >= lower) &
                                       (filtered_df["status"] < lower + 100)]
+
+        if exclude_status_family is not None:
+            family = str(exclude_status_family).lower()
+            if family not in ("1xx", "2xx", "3xx", "4xx", "5xx"):
+                raise ValueError("exclude_status_family must be 1xx, 2xx, 3xx, 4xx, or 5xx")
+            lower = int(family[0]) * 100
+            filtered_df = filtered_df[(filtered_df["status"] < lower) |
+                                      (filtered_df["status"] >= lower + 100)]
 
         if exclude_status is not None:
             if (isinstance(exclude_status, bool) or not isinstance(exclude_status, int)

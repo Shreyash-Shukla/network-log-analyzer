@@ -48,6 +48,8 @@ def main():
                                 help='Filter logs by inclusive HTTP status range')
     parser.add_argument('--filter-status-family', choices=('1xx', '2xx', '3xx', '4xx', '5xx'),
                         help='Filter by HTTP status family, such as 5xx')
+    parser.add_argument('--exclude-status-family', choices=('1xx', '2xx', '3xx', '4xx', '5xx'),
+                        help='Exclude an HTTP status family, such as 4xx')
     parser.add_argument('--exclude-status', type=int, default=None,
                         help='Exclude one exact HTTP status code')
     parser.add_argument('--filter-method', default=None, help='Filter logs by HTTP method (GET, POST, etc.)')
@@ -168,7 +170,7 @@ def main():
             if normalized_inputs.intersection(normalized_outputs) or hardlinked_input:
                 raise ValueError("report output would overwrite an input log file")
         input_malformed = analyzer.malformed_lines
-        if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
+        if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path_prefix, args.exclude_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
@@ -185,6 +187,7 @@ def main():
                 source_file=args.filter_source,
                 status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
                 status_family=args.filter_status_family,
+                exclude_status_family=args.exclude_status_family,
                 exclude_status=args.exclude_status,
                 method=args.filter_method,
                 exclude_method=args.exclude_method,
