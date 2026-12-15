@@ -2278,6 +2278,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_exclude_path_prefix_removes_matching_paths_without_queries(self):
+        lines = "\n".join([
+            log_line(url="/health/live?token=one"),
+            log_line(url="/health/ready"),
+            log_line(url="/healthy"),
+            log_line(url="/api?next=/health/live"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_path_prefix="/health/")
+                         .df["url"].tolist(),
+                         ["/healthy", "/api?next=/health/live"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-path-prefix", "/health/", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
+
     def test_path_prefix_filter_matches_literal_paths_without_queries(self):
         lines = "\n".join([
             log_line(url="/api/one?token=one"),

@@ -98,6 +98,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--filter-referrer-host`: Filter by exact referrer host, ignoring case. Use `(none)` for missing referrers or `(no host)` for relative or malformed referrers.
 - `--filter-path`: Filter by exact URL path, ignoring query strings.
 - `--filter-path-prefix`: Filter by a literal URL path prefix, ignoring query strings; use a trailing slash to match a directory such as `/api/`.
+- `--exclude-path-prefix`: Exclude a literal URL path prefix, ignoring query strings; available in the dashboard too.
 - `--exclude-path`: Exclude one exact URL path, ignoring query strings.
 - `--start-date`, `--end-date`: Inclusive ISO 8601 date/time bounds, interpreted as UTC when no offset is given.
 - `--errors-only`: Keep only HTTP 4xx/5xx requests.
