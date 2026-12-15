@@ -462,6 +462,23 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len([item for item in payload["anomalies"]
                                   if item["type"] == "404 Burst IP"]), 1)
 
+    def test_rate_limited_paths_group_queries_and_count_clients(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/api?token=one", status=429),
+            log_line(ip="198.51.100.2", url="/api?token=two", status=429),
+            log_line(ip="192.0.2.1", url="/other", status=429),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_rate_limited_paths"]
+        self.assertEqual(paths["/api"], {"requests": 2, "unique_ips": 2})
+        self.assertNotIn("token=one", analyzer.to_json())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Top 429 Paths", html)
+        self.assertNotIn("token=one", html)
+
     def test_5xx_burst_uses_rolling_window_and_counts_distinct_paths(self):
         lines = "\n".join([
             log_line(ip="192.0.2.1", url="/api?x=one", status=500),

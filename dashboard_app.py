@@ -875,6 +875,23 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Top 429 Paths"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("URL path"), html.Th("429 requests"),
+                        html.Th("Unique IPs")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(path), html.Td(stats["requests"]),
+                            html.Td(stats["unique_ips"])
+                        ]) for path, stats in report["top_rate_limited_paths"].items()
+                    ]),
+                ], className="table table-striped") if report["top_rate_limited_paths"]
+                else html.P("No HTTP 429 responses found.")
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Top 5xx Paths"),
                 html.Table([
                     html.Thead(html.Tr([
