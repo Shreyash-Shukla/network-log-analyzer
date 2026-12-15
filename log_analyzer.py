@@ -134,7 +134,8 @@ class NetworkLogAnalyzer:
                  high_error_rate_threshold=0.1, not_found_threshold=20,
                  not_found_window_seconds=300, server_error_threshold=10,
                  server_error_window_seconds=300, ip_error_rate_threshold=0.5,
-                 ip_error_min_requests=20):
+                 ip_error_min_requests=20, rate_limit_threshold=10,
+                 rate_limit_window_seconds=300):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
@@ -176,6 +177,10 @@ class NetworkLogAnalyzer:
             raise ValueError("ip_error_min_requests must be a positive integer")
         self.ip_error_rate_threshold = float(ip_error_rate_threshold)
         self.ip_error_min_requests = ip_error_min_requests
+        if rate_limit_threshold < 1 or rate_limit_window_seconds < 1:
+            raise ValueError("429 burst threshold and window must be positive")
+        self.rate_limit_threshold = rate_limit_threshold
+        self.rate_limit_window_seconds = rate_limit_window_seconds
         self.df = None
         self.malformed_lines = 0
         self.malformed_samples = []
@@ -401,6 +406,20 @@ class NetworkLogAnalyzer:
                     "start_utc": start.isoformat().replace("+00:00", "Z"),
                     "end_utc": end.isoformat().replace("+00:00", "Z"),
                     "severity": "High" if count >= 2 * self.not_found_threshold else "Medium",
+                })
+        for ip, group in self.df[self.df["status"] == 429].groupby("ip"):
+            count, start, end = busiest_window(group["datetime"],
+                                                self.rate_limit_window_seconds)
+            if count >= self.rate_limit_threshold:
+                window_rows = group[(group["datetime"] >= start) &
+                                    (group["datetime"] <= end)]
+                self.anomalies.append({
+                    "type": "429 Burst IP", "ip": ip, "count": int(count),
+                    "unique_paths": int(window_rows["url"].map(request_path).nunique()),
+                    "window_seconds": self.rate_limit_window_seconds,
+                    "start_utc": start.isoformat().replace("+00:00", "Z"),
+                    "end_utc": end.isoformat().replace("+00:00", "Z"),
+                    "severity": "High" if count >= 2 * self.rate_limit_threshold else "Medium",
                 })
         for ip, group in self.df[self.df["status"].between(500, 599)].groupby("ip"):
             count, start, end = busiest_window(group["datetime"],
@@ -966,6 +985,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "server_error_window_seconds": self.server_error_window_seconds,
                 "ip_error_rate_threshold": self.ip_error_rate_threshold,
                 "ip_error_min_requests": self.ip_error_min_requests,
+                "rate_limit_threshold": self.rate_limit_threshold,
+                "rate_limit_window_seconds": self.rate_limit_window_seconds,
                 "auth_window_seconds": self.auth_window_seconds,
             },
             "summary": report,
@@ -1156,6 +1177,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             server_error_window_seconds=self.server_error_window_seconds,
             ip_error_rate_threshold=self.ip_error_rate_threshold,
             ip_error_min_requests=self.ip_error_min_requests,
+            rate_limit_threshold=self.rate_limit_threshold,
+            rate_limit_window_seconds=self.rate_limit_window_seconds,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

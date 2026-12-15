@@ -248,6 +248,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("404 Burst IP", display)
         self.assertIn("unique_paths: 20", display)
 
+    def test_dashboard_shows_429_burst_finding(self):
+        data = "\n".join(log_line(url=f"/api/{index}", status=429)
+                         for index in range(10))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("429 Burst IP", display)
+        self.assertIn("unique_paths: 10", display)
+
     def test_dashboard_shows_5xx_burst_finding(self):
         data = "\n".join(log_line(url=f"/api/{index}", status=503)
                          for index in range(10))

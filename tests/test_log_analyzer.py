@@ -479,6 +479,46 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top 429 Paths", html)
         self.assertNotIn("token=one", html)
 
+    def test_429_burst_uses_rolling_window_and_counts_distinct_paths(self):
+        lines = "\n".join([
+            log_line(ip="192.0.2.1", url="/api?x=one", status=429),
+            log_line(ip="192.0.2.1", url="/api?x=two", status=429)
+                .replace("13:55:36", "13:56:00"),
+            log_line(ip="192.0.2.1", url="/other", status=429)
+                .replace("13:55:36", "13:56:36"),
+            log_line(ip="192.0.2.1", url="/late", status=429)
+                .replace("13:55:36", "14:55:36"),
+            log_line(ip="198.51.100.2", status=429),
+        ])
+        analyzer = NetworkLogAnalyzer(rate_limit_threshold=3,
+                                      rate_limit_window_seconds=60)
+        analyzer.load_log_text(lines)
+        findings = [item for item in analyzer.detect_anomalies()
+                    if item["type"] == "429 Burst IP"]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["ip"], "192.0.2.1")
+        self.assertEqual(findings[0]["count"], 3)
+        self.assertEqual(findings[0]["unique_paths"], 2)
+        self.assertEqual(findings[0]["start_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(findings[0]["end_utc"], "2000-10-10T20:56:36Z")
+        self.assertEqual(analyzer.filter_logs(ip="192.0.2.1").rate_limit_threshold, 3)
+        with self.assertRaisesRegex(ValueError, "429 burst threshold and window"):
+            NetworkLogAnalyzer(rate_limit_window_seconds=0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--rate-limit-threshold", "3", "--rate-limit-window", "60",
+                "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["metadata"]["rate_limit_threshold"], 3)
+            self.assertEqual(payload["metadata"]["rate_limit_window_seconds"], 60)
+            self.assertEqual(len([item for item in payload["anomalies"]
+                                  if item["type"] == "429 Burst IP"]), 1)
+
     def test_5xx_burst_uses_rolling_window_and_counts_distinct_paths(self):
         lines = "\n".join([
             log_line(ip="192.0.2.1", url="/api?x=one", status=500),
