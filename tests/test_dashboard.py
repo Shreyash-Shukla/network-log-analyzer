@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import app, download_anomalies_csv, download_anomalies_json, download_csv_rows, download_html_report, download_json_report, refresh_dashboard, update_output
+from dashboard_app import app, download_anomalies_csv, download_anomalies_json, download_csv_rows, download_html_report, download_json_report, refresh_dashboard, show_applied_filters, update_output
 from dash.exceptions import PreventUpdate
 
 try:
@@ -31,6 +31,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in refresh["inputs"]],
                          ["upload-data", "upload-data", "apply-filters"])
         self.assertIn("applied-filters.data", refresh["output"])
+
+    def test_applied_filter_summary_shows_active_filters_and_zero_bound(self):
+        self.assertEqual(show_applied_filters(None), "Applied filters: All requests")
+        self.assertEqual(show_applied_filters({"query_filter": "all",
+                                               "errors_only": False,
+                                               "error_rate_threshold": 0.1}),
+                         "Applied filters: All requests")
+        summary = show_applied_filters({"ip": "192.0.2.1", "errors_only": True,
+                                        "min_response_bytes": 0,
+                                        "error_rate_threshold": 0.5})
+        self.assertIn("ip: 192.0.2.1", summary)
+        self.assertIn("errors only: True", summary)
+        self.assertIn("min response bytes: 0", summary)
+        self.assertNotIn("error rate threshold", summary)
 
     def test_downloads_use_last_applied_filters(self):
         data = "\n".join([

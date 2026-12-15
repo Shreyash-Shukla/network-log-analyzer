@@ -49,6 +49,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 
 The dashboard also lets you set the 5xx and 429 burst counts and windows, and the per-client error rate and minimum request count. Its visible findings and downloads use the last applied values. Download HTML, JSON, parsed-row CSV, or anomaly CSV without writing an intermediate report file on the server.
 Anomaly JSON is also available as a dashboard download and uses the last applied filters.
+The dashboard shows the active filters from the last Apply action above the analysis controls.
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.
 They also include a count of HTTP 429 responses from each source.
 Source summaries include HTTP 3xx response counts for locating redirect traffic in combined logs.

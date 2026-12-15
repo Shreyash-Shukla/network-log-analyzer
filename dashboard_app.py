@@ -27,6 +27,11 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "exclude_status", "exclude_method", "path_prefix",
                "exclude_path_prefix", "exclude_status_family",
                "exclude_source_file")
+FINDING_SETTINGS = {"error_rate_threshold", "not_found_threshold",
+                    "not_found_window_seconds", "server_error_threshold",
+                    "server_error_window_seconds", "ip_error_rate_threshold",
+                    "ip_error_min_requests", "rate_limit_threshold",
+                    "rate_limit_window_seconds"}
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -61,6 +66,7 @@ app.layout = dbc.Container([
                         multiple=True
                     ),
                     html.Div(id='upload-status'),
+                    html.Div(id='applied-filter-summary', className='text-muted'),
                     dbc.Row([
                         dbc.Col(dbc.Input(id='filter-ip', placeholder='IP address'), md=3),
                         dbc.Col(dbc.Input(id='filter-status', type='number', min=100, max=599,
@@ -197,6 +203,20 @@ app.layout = dbc.Container([
         ], width=12)
     ])
 ], fluid=True)
+
+
+@callback(Output('applied-filter-summary', 'children'),
+          Input('applied-filters', 'data'))
+def show_applied_filters(applied_filters):
+    if not applied_filters:
+        return "Applied filters: All requests"
+    active = [f"{key.replace('_', ' ')}: {value}"
+              for key, value in applied_filters.items()
+              if key in FILTER_KEYS and key not in FINDING_SETTINGS
+              and value is not None and value is not False
+              and value != "" and value != "all"]
+    return "Applied filters: " + (", ".join(active) if active else "All requests")
+
 
 @callback(
     [Output('upload-status', 'children'),
