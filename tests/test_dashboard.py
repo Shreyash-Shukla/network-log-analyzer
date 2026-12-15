@@ -101,6 +101,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
         self.assertIn("Status Families: 1xx 0, 2xx 1", self.visible_text(content))
         self.assertIn("Request Protocols: HTTP/1.1 1", self.visible_text(content))
+        self.assertIn("0 errors, 0.00%", self.visible_text(content))
         self.assertIn("Busiest Hour (UTC): 2000-10-10T20:00:00Z (1 request)",
                       self.visible_text(content))
         self.assertIn("Busiest Day (UTC): 2000-10-10 (1 request)",

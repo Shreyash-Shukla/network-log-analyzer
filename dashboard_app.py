@@ -748,8 +748,10 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 report["status_family_distribution"].items()
                             )),
                             html.P("Request Protocols: " + ", ".join(
-                                f"{protocol} {count:,}" for protocol, count in
-                                report["protocol_distribution"].items()
+                                f"{protocol} {stats['requests']:,} "
+                                f"({stats['errors']:,} errors, {stats['error_rate']:.2%})"
+                                for protocol, stats in
+                                report["protocol_error_rates"].items()
                             )),
                             html.P(f"Likely Bot Requests: {report['bot_requests']:,} "
                                    f"({report['bot_request_rate']:.2%}); "
