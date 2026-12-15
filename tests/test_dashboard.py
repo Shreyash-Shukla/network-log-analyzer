@@ -89,7 +89,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 14)
+        self.assertEqual(len(content), 15)
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
@@ -103,6 +103,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Hourly Error Rate", self.visible_text(content))
         self.assertIn("Top Client Details", self.visible_text(content))
         self.assertIn("No HTTP 404 responses found.", self.visible_text(content))
+        self.assertIn("No HTTP 3xx responses found.", self.visible_text(content))
         self.assertIn("No HTTP 429 responses found.", self.visible_text(content))
         self.assertIn("No HTTP 5xx responses found.", self.visible_text(content))
 
@@ -225,6 +226,18 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top 404 Paths", display)
         self.assertIn("/missing", display)
+        self.assertNotIn("token=one", display)
+
+    def test_dashboard_shows_top_3xx_paths(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", url="/login?token=one", status=302),
+            log_line(ip="198.51.100.2", url="/login?token=two", status=301),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top 3xx Paths", display)
+        self.assertIn("/login", display)
         self.assertNotIn("token=one", display)
 
     def test_dashboard_shows_top_429_paths(self):

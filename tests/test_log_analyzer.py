@@ -480,6 +480,23 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len([item for item in payload["anomalies"]
                                   if item["type"] == "404 Burst IP"]), 1)
 
+    def test_redirect_paths_group_queries_and_count_clients(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/login?token=one", status=301),
+            log_line(ip="198.51.100.2", url="/login?token=two", status=302),
+            log_line(ip="192.0.2.1", url="/other", status=307),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_redirect_paths"]
+        self.assertEqual(paths["/login"], {"requests": 2, "unique_ips": 2})
+        self.assertNotIn("token=one", analyzer.to_json())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.html"
+            analyzer.export_report(path)
+            html = path.read_text(encoding="utf-8")
+        self.assertIn("Top 3xx Paths", html)
+        self.assertNotIn("token=one", html)
+
     def test_rate_limited_paths_group_queries_and_count_clients(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
