@@ -824,6 +824,11 @@ class NetworkLogAnalyzer:
         }
 
     def export_report(self, filename="log_analysis_report.html"):
+        Path(filename).write_text(self.to_html(), encoding="utf-8")
+        return filename
+
+    def to_html(self):
+        """Render the current analysis as HTML without writing a file."""
         report = self.generate_traffic_report()
         anomalies = self.detect_anomalies()
         items = "".join(
@@ -1004,8 +1009,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th></tr>{bw_path_rows}</table>
 </body></html>"""
-        Path(filename).write_text(content, encoding="utf-8")
-        return filename
+        return content
 
     def export_json(self, filename="log_analysis_report.json", indent=2):
         Path(filename).write_text(self.to_json(indent=indent), encoding="utf-8")

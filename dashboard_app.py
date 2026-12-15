@@ -172,11 +172,14 @@ app.layout = dbc.Container([
                     ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
+                    dbc.Button('Download HTML report', id='download-html-button',
+                               color='secondary', className='mt-3 ms-2'),
                     dbc.Button('Download CSV rows', id='download-csv-button',
                                color='secondary', className='mt-3 ms-2'),
                     dbc.Button('Download anomaly CSV', id='download-anomalies-button',
                                color='secondary', className='mt-3 ms-2'),
                     dcc.Download(id='download-json'),
+                    dcc.Download(id='download-html'),
                     dcc.Download(id='download-csv'),
                     dcc.Download(id='download-anomalies'),
                     dcc.Store(id='applied-filters')
@@ -264,6 +267,21 @@ def analyze_for_download(contents, filename, values):
     except (ValueError, TypeError, UnicodeError, binascii.Error, OSError,
             EOFError, lzma.LZMAError, re.error) as exc:
         raise PreventUpdate from exc
+
+
+@callback(
+    Output('download-html', 'data'),
+    Input('download-html-button', 'n_clicks'),
+    State('upload-data', 'contents'), State('upload-data', 'filename'),
+    State('applied-filters', 'data'),
+    prevent_initial_call=True,
+)
+def download_html_report(clicks, contents, filename, applied_filters):
+    if not clicks or contents is None:
+        raise PreventUpdate
+    values = applied_filter_args(applied_filters, (None,) * len(FILTER_KEYS))
+    analyzer = analyze_for_download(contents, filename, values)
+    return dcc.send_string(analyzer.to_html(), 'network-log-analysis.html')
 
 
 @callback(

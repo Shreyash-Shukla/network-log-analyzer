@@ -650,6 +650,18 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len([item for item in payload["anomalies"]
                                   if item["type"] == "High Error Rate IP"]), 1)
 
+    def test_html_report_can_render_without_writing_a_file(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(log_line(url="/api?token=secret"))
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "report.html"
+            rendered = analyzer.to_html()
+            self.assertFalse(target.exists())
+            analyzer.export_report(target)
+            self.assertEqual(target.read_text(encoding="utf-8"), rendered)
+        self.assertIn("<h1>Network Log Analysis</h1>", rendered)
+        self.assertNotIn("token=secret", rendered)
+
     def test_report_escapes_log_values(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=1)
         analyzer.load_log_text(log_line(ip="<script>alert(1)</script>"))
