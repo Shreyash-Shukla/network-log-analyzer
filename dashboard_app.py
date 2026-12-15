@@ -672,6 +672,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("Source"), html.Th("Valid requests"),
+                        html.Th("Unique client IPs"), html.Th("Likely bot requests"),
                         html.Th("Malformed lines"), html.Th("Malformed rate"),
                         html.Th("Errors"), html.Th("4xx"), html.Th("5xx"),
                         html.Th("Error rate"), html.Th("Unknown sizes"),
@@ -681,6 +682,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Tbody([
                         html.Tr([
                             html.Td(item["source_file"]), html.Td(item["valid_requests"]),
+                            html.Td(item["unique_ips"]), html.Td(item["bot_requests"]),
                             html.Td(item["malformed_lines"]),
                             html.Td(f'{item["malformed_rate"]:.2%}'),
                             html.Td(item["errors"]),
