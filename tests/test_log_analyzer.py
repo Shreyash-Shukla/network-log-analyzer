@@ -1633,6 +1633,7 @@ class AnalyzerTests(unittest.TestCase):
         report = analyzer.generate_traffic_report()
         self.assertEqual(report["top_paths"]["/api/items"],
                          {"requests": 2, "bytes": 300, "errors": 1,
+                          "unique_ips": 1,
                           "error_rate": 0.5})
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
@@ -1643,10 +1644,22 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>POST</td>", html)
         self.assertIn("Busiest URL Paths", html)
         self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td>", html)
-        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>50.00%</td>", html)
+        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>1</td><td>50.00%</td>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=first", html)
         self.assertNotIn("secret=yes", html)
+
+    def test_busiest_paths_count_distinct_clients(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/api?token=one"),
+            log_line(ip="198.51.100.2", url="/api?token=two"),
+            log_line(ip="192.0.2.1", url="/api?token=three"),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_paths"]
+        self.assertEqual(paths["/api"]["unique_ips"], 2)
+        self.assertEqual(paths["/api"]["requests"], 3)
+        self.assertNotIn("token=one", analyzer.to_json())
 
     def test_export_json_and_csv(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)

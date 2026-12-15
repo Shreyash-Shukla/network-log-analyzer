@@ -63,6 +63,7 @@ Top user agent summaries include request and error counts and error rates.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 Request protocol summaries include request and error counts and error rates.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
+They also include distinct client IP counts, grouping query variants under the same path.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
 Paths returning HTTP 3xx responses are ranked in the same way.
 
