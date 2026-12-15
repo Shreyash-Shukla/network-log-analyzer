@@ -57,6 +57,7 @@ def main():
     url_filters.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
     url_filters.add_argument('--filter-url-text', default=None, help='Filter logs containing literal URL text')
     parser.add_argument('--filter-path', default=None, help='Filter by exact URL path, ignoring query strings')
+    parser.add_argument('--filter-path-prefix', default=None, help='Filter URL paths by literal prefix, ignoring query strings')
     parser.add_argument('--exclude-path', default=None, help='Exclude an exact URL path, ignoring query strings')
     parser.add_argument('--filter-user-agent-text', default=None, help='Filter by a literal user-agent substring, ignoring case')
     parser.add_argument('--filter-referrer-host', default=None, help='Filter by exact referrer host, ignoring case')
@@ -168,7 +169,7 @@ def main():
         input_malformed = analyzer.malformed_lines
         if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
                 args.filter_protocol,
-                args.filter_url, args.filter_url_text, args.filter_path, args.exclude_path,
+                args.filter_url, args.filter_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
                 args.exclude_bots,
                 args.with_query, args.without_query, args.known_size_only,
@@ -190,6 +191,7 @@ def main():
                 url_pattern=args.filter_url,
                 url_text=args.filter_url_text,
                 path=args.filter_path,
+                path_prefix=args.filter_path_prefix,
                 exclude_path=args.exclude_path,
                 start_date=args.start_date,
                 end_date=args.end_date,

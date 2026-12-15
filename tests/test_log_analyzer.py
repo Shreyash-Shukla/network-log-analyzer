@@ -2278,6 +2278,28 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_path_prefix_filter_matches_literal_paths_without_queries(self):
+        lines = "\n".join([
+            log_line(url="/api/one?token=one"),
+            log_line(url="/api/two?token=two"),
+            log_line(url="/apian"),
+            log_line(url="/other?next=/api/three"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(path_prefix="/api/")
+                         .df["url"].tolist(),
+                         ["/api/one?token=one", "/api/two?token=two"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--filter-path-prefix", "/api/", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
+
     def test_exclude_method_keeps_other_http_methods(self):
         lines = "\n".join([
             log_line().replace('"GET ', '"OPTIONS '),
