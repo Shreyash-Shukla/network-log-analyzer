@@ -2225,6 +2225,27 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_exclude_exact_status_keeps_other_responses(self):
+        lines = "\n".join(log_line(status=status)
+                         for status in (200, 404, 429, 503))
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_status=404)
+                         .df["status"].tolist(), [200, 429, 503])
+        self.assertEqual(analyzer.filter_logs(status_family="4xx", exclude_status=404)
+                         .df["status"].tolist(), [429])
+        with self.assertRaisesRegex(ValueError, "exclude_status must be"):
+            analyzer.filter_logs(exclude_status=700)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-status", "404", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
+
     def test_status_family_filter_selects_http_class(self):
         lines = "\n".join(log_line(status=status)
                          for status in (200, 204, 301, 404, 500, 503))
