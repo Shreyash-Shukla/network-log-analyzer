@@ -257,6 +257,29 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("429 Burst IP", display)
         self.assertIn("unique_paths: 10", display)
 
+    def test_dashboard_applies_429_burst_settings_to_view_and_download(self):
+        data = "\n".join(log_line(url=f"/api/{index}", status=429)
+                         for index in range(3))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            rate_limit_threshold=3, rate_limit_window_seconds=60,
+        )
+        self.assertIn("429 burst: 3 responses in 60 seconds", self.visible_text(content))
+        self.assertIn("429 Burst IP", self.visible_text(content))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            rate_limit_threshold=4, applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["rate_limit_threshold"], 3)
+        self.assertEqual(payload["metadata"]["rate_limit_window_seconds"], 60)
+        self.assertIn("429 Burst IP", {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log", rate_limit_threshold=4)
+        self.assertNotIn("429 Burst IP", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log", rate_limit_window_seconds=1.5)
+        self.assertIn("429 burst window must be a positive integer", invalid.children)
+
     def test_dashboard_shows_5xx_burst_finding(self):
         data = "\n".join(log_line(url=f"/api/{index}", status=503)
                          for index in range(10))
