@@ -739,14 +739,15 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Thead(html.Tr([
                         html.Th("Date"), html.Th("Requests"),
                         html.Th("Errors"), html.Th("Error rate"),
-                        html.Th("Response bytes")
+                        html.Th("Response bytes"), html.Th("429"), html.Th("5xx")
                     ])),
                     html.Tbody([
                         html.Tr([
                             html.Td(item["date_utc"]), html.Td(item["requests"]),
                             html.Td(item["errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
-                            html.Td(format_bytes(item["bytes"]))
+                            html.Td(format_bytes(item["bytes"])),
+                            html.Td(item["rate_limited"]), html.Td(item["server_errors"])
                         ]) for item in report["daily_traffic"]
                     ])
                 ], className="table table-striped"),
