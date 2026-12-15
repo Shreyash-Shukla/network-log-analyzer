@@ -70,6 +70,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--fail-on-anomaly`: Exit with status 2 if findings are detected, after writing requested reports. Default exit status remains 0 for successful analysis.
 - `--fail-on-malformed`: Exit with status 3 if the original input contains malformed lines, after writing requested reports. This checks the input before request filters; status 3 takes precedence when both failure flags apply.
 - `--filter-source`: Keep requests from an exact input source path after loading multiple files.
+- `--exclude-source`: Exclude requests from one exact input source path; the dashboard accepts an uploaded source label.
 
 - `--threshold`: High frequency IP request threshold (default: 100).
 - `--error-rate-threshold`: High Error Rate finding threshold as a fraction from 0 to 1 (default: `0.1`, meaning strictly above 10%).

@@ -1082,7 +1082,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     exclude_ip=None, referrer_host_filter=None, exclude_path=None,
                     ip_cidr=None, exclude_cidr=None, status_family=None,
                     exclude_status=None, exclude_method=None, path_prefix=None,
-                    exclude_path_prefix=None, exclude_status_family=None):
+                    exclude_path_prefix=None, exclude_status_family=None,
+                    exclude_source_file=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1120,6 +1121,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 
         if source_file is not None:
             filtered_df = filtered_df[filtered_df["source_file"] == str(source_file)]
+
+        if exclude_source_file is not None:
+            filtered_df = filtered_df[
+                filtered_df["source_file"] != str(exclude_source_file)
+            ]
 
         if status is not None:
             if isinstance(status, tuple) and len(status) == 2 and isinstance(status[0], int) and isinstance(status[1], int):

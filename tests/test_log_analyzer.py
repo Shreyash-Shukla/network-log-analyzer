@@ -2298,6 +2298,24 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
 
+    def test_exclude_source_keeps_other_input_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.log"
+            second = Path(directory) / "second.log"
+            first.write_text(log_line(status=200), encoding="utf-8")
+            second.write_text(log_line(status=503), encoding="utf-8")
+            analyzer = NetworkLogAnalyzer()
+            analyzer.load_log_files([first, second])
+            filtered = analyzer.filter_logs(exclude_source_file=str(first))
+            self.assertEqual(filtered.df["status"].tolist(), [503])
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(first), str(second),
+                "--exclude-source", str(first), "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["status_distribution"],
+                             {"503": 1})
+
     def test_exclude_status_family_keeps_other_http_classes(self):
         lines = "\n".join(log_line(status=status)
                          for status in (200, 301, 404, 429, 503))

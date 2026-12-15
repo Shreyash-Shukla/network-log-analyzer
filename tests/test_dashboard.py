@@ -494,6 +494,23 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", exclude_cidr="bad-network")
         self.assertIn("invalid IP network", invalid.children)
 
+    def test_dashboard_excludes_uploaded_source_in_view_and_download(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=200).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=503).encode()).decode()
+        uploads = [first, second]
+        names = ["first.log", "second.log"]
+        status, _, applied = refresh_dashboard(uploads, names, 1, None, None,
+                                               None, False,
+                                               exclude_source_file="first.log")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        report = download_json_report(1, uploads, names, None, None, None,
+                                      False, exclude_source_file="second.log",
+                                      applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["status_distribution"],
+                         {"503": 1})
+
     def test_dashboard_excludes_status_family_in_view_and_download(self):
         data = "\n".join(log_line(status=status)
                          for status in (200, 301, 404, 429, 503))

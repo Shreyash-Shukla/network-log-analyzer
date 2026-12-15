@@ -42,6 +42,7 @@ def main():
     parser.add_argument('--exclude-cidr', default=None, help='Exclude an IPv4 or IPv6 CIDR network')
     parser.add_argument('--exclude-ip', default=None, help='Exclude requests from a specific IP address')
     parser.add_argument('--filter-source', default=None, help='Filter by exact input source path')
+    parser.add_argument('--exclude-source', default=None, help='Exclude one exact input source path')
     status_filters = parser.add_mutually_exclusive_group()
     status_filters.add_argument('--filter-status', type=int, default=None, help='Filter logs by HTTP status code')
     status_filters.add_argument('--filter-status-range', nargs=2, type=int, metavar=('START', 'END'),
@@ -170,7 +171,7 @@ def main():
             if normalized_inputs.intersection(normalized_outputs) or hardlinked_input:
                 raise ValueError("report output would overwrite an input log file")
         input_malformed = analyzer.malformed_lines
-        if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
+        if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.exclude_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path_prefix, args.exclude_path,
                 args.start_date, args.end_date, args.errors_only, args.bots_only,
@@ -185,6 +186,7 @@ def main():
                 exclude_cidr=args.exclude_cidr,
                 exclude_ip=args.exclude_ip,
                 source_file=args.filter_source,
+                exclude_source_file=args.exclude_source,
                 status=tuple(args.filter_status_range) if args.filter_status_range else args.filter_status,
                 status_family=args.filter_status_family,
                 exclude_status_family=args.exclude_status_family,
