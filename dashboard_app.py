@@ -727,7 +727,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.H5("Top Methods", className="card-title"),
                             html.Ul([
                                 html.Li(f"{method}: {stats['errors']:,}/{stats['requests']:,} "
-                                        f"failed ({stats['error_rate']:.2%})")
+                                        f"failed ({stats['error_rate']:.2%}); "
+                                        f"{format_bytes(stats['response_bytes'])} responses; "
+                                        f"size coverage {stats['size_coverage']:.2%}")
                                 for method, stats in list(report['method_error_rates'].items())[:5]
                             ])
                         ])

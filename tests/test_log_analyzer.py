@@ -267,8 +267,12 @@ class AnalyzerTests(unittest.TestCase):
             log_line(status=404).replace('"GET ', '"POST '),
         ]))
         expected = {
-            "GET": {"requests": 2, "errors": 1, "error_rate": 0.5},
-            "POST": {"requests": 1, "errors": 1, "error_rate": 1.0},
+            "GET": {"requests": 2, "errors": 1, "error_rate": 0.5,
+                    "response_bytes": 246, "known_size_responses": 2,
+                    "size_coverage": 1.0},
+            "POST": {"requests": 1, "errors": 1, "error_rate": 1.0,
+                     "response_bytes": 123, "known_size_responses": 1,
+                     "size_coverage": 1.0},
         }
         self.assertEqual(analyzer.generate_traffic_report()["method_error_rates"], expected)
         with tempfile.TemporaryDirectory() as directory:
@@ -276,6 +280,21 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             self.assertIn("<td>GET</td><td>2</td><td>1</td><td>50.00%</td>",
                           path.read_text(encoding="utf-8"))
+
+    def test_method_summaries_track_bytes_and_size_coverage(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="100"),
+            log_line(size="-"),
+            log_line(size="200").replace('"GET ', '"POST '),
+        ]))
+        methods = analyzer.generate_traffic_report()["method_error_rates"]
+        self.assertEqual(methods["GET"]["response_bytes"], 100)
+        self.assertEqual(methods["GET"]["known_size_responses"], 1)
+        self.assertEqual(methods["GET"]["size_coverage"], 0.5)
+        self.assertEqual(methods["POST"]["response_bytes"], 200)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["method_error_rates"],
+                         methods)
 
     def test_protocol_filter_is_exact_and_case_insensitive(self):
         lines = "\n".join([
