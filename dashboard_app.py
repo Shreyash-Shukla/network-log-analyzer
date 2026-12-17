@@ -26,12 +26,14 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "rate_limit_threshold", "rate_limit_window_seconds",
                "exclude_status", "exclude_method", "path_prefix",
                "exclude_path_prefix", "exclude_status_family",
-               "exclude_source_file", "high_frequency_threshold")
+               "exclude_source_file", "high_frequency_threshold",
+               "auth_failure_threshold", "auth_window_seconds")
 FINDING_SETTINGS = {"error_rate_threshold", "not_found_threshold",
                     "not_found_window_seconds", "server_error_threshold",
                     "server_error_window_seconds", "ip_error_rate_threshold",
                     "ip_error_min_requests", "rate_limit_threshold",
-                    "rate_limit_window_seconds", "high_frequency_threshold"}
+                    "rate_limit_window_seconds", "high_frequency_threshold",
+                    "auth_failure_threshold", "auth_window_seconds"}
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -181,6 +183,14 @@ app.layout = dbc.Container([
                                           min=1, step=1, value=100,
                                           placeholder='High frequency IP requests'), md=3),
                     ], className='g-2 mt-2'),
+                    dbc.Row([
+                        dbc.Col(dbc.Input(id='auth-failure-threshold', type='number',
+                                          min=1, step=1,
+                                          placeholder='Auth failure count (auto)'), md=3),
+                        dbc.Col(dbc.Input(id='auth-window', type='number',
+                                          min=1, step=1, value=600,
+                                          placeholder='Auth window (seconds)'), md=3),
+                    ], className='g-2 mt-2'),
                     dbc.Button('Download JSON report', id='download-json-button',
                                color='secondary', className='mt-3'),
                     dbc.Button('Download HTML report', id='download-html-button',
@@ -250,7 +260,8 @@ def show_applied_filters(applied_filters):
      State('exclude-status', 'value'), State('exclude-method', 'value'),
      State('filter-path-prefix', 'value'), State('exclude-path-prefix', 'value'),
      State('exclude-status-family', 'value'), State('exclude-source', 'value'),
-     State('high-frequency-threshold', 'value')]
+     State('high-frequency-threshold', 'value'),
+     State('auth-failure-threshold', 'value'), State('auth-window', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
@@ -267,7 +278,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       rate_limit_threshold=None, rate_limit_window_seconds=None,
                       exclude_status=None, exclude_method=None, path_prefix=None,
                       exclude_path_prefix=None, exclude_status_family=None,
-                      exclude_source_file=None, high_frequency_threshold=None):
+                      exclude_source_file=None, high_frequency_threshold=None,
+                      auth_failure_threshold=None, auth_window_seconds=None):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
               bot_only, status_end, source_file, path, protocol, query_filter,
               size_filter, user_agent_text, min_response_bytes,
@@ -279,7 +291,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
               rate_limit_threshold, rate_limit_window_seconds, exclude_status,
               exclude_method, path_prefix, exclude_path_prefix,
               exclude_status_family, exclude_source_file,
-              high_frequency_threshold)
+              high_frequency_threshold, auth_failure_threshold,
+              auth_window_seconds)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
@@ -364,6 +377,7 @@ def download_anomalies_json(clicks, contents, filename, applied_filters):
      State('exclude-status-family', 'value'),
      State('exclude-source', 'value'),
      State('high-frequency-threshold', 'value'),
+     State('auth-failure-threshold', 'value'), State('auth-window', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -383,6 +397,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                          exclude_status=None, exclude_method=None, path_prefix=None,
                          exclude_path_prefix=None, exclude_status_family=None,
                          exclude_source_file=None, high_frequency_threshold=None,
+                         auth_failure_threshold=None, auth_window_seconds=None,
                          applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -400,7 +415,8 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                                 rate_limit_window_seconds, exclude_status,
                                 exclude_method, path_prefix, exclude_path_prefix,
                                 exclude_status_family, exclude_source_file,
-                                high_frequency_threshold))
+                                high_frequency_threshold, auth_failure_threshold,
+                                auth_window_seconds))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
@@ -440,6 +456,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('exclude-status-family', 'value'),
      State('exclude-source', 'value'),
      State('high-frequency-threshold', 'value'),
+     State('auth-failure-threshold', 'value'), State('auth-window', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -459,6 +476,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                       exclude_status=None, exclude_method=None, path_prefix=None,
                       exclude_path_prefix=None, exclude_status_family=None,
                       exclude_source_file=None, high_frequency_threshold=None,
+                      auth_failure_threshold=None, auth_window_seconds=None,
                       applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -476,7 +494,8 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                                 rate_limit_window_seconds, exclude_status,
                                 exclude_method, path_prefix, exclude_path_prefix,
                                 exclude_status_family, exclude_source_file,
-                                high_frequency_threshold))
+                                high_frequency_threshold, auth_failure_threshold,
+                                auth_window_seconds))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
@@ -516,6 +535,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
      State('exclude-status-family', 'value'),
      State('exclude-source', 'value'),
      State('high-frequency-threshold', 'value'),
+     State('auth-failure-threshold', 'value'), State('auth-window', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -535,6 +555,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                            exclude_status=None, exclude_method=None, path_prefix=None,
                            exclude_path_prefix=None, exclude_status_family=None,
                            exclude_source_file=None, high_frequency_threshold=None,
+                           auth_failure_threshold=None, auth_window_seconds=None,
                            applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -552,7 +573,8 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                                 rate_limit_window_seconds, exclude_status,
                                 exclude_method, path_prefix, exclude_path_prefix,
                                 exclude_status_family, exclude_source_file,
-                                high_frequency_threshold))
+                                high_frequency_threshold, auth_failure_threshold,
+                                auth_window_seconds))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
@@ -573,7 +595,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                     rate_limit_threshold=None, rate_limit_window_seconds=None,
                     exclude_status=None, exclude_method=None, path_prefix=None,
                     exclude_path_prefix=None, exclude_status_family=None,
-                    exclude_source_file=None, high_frequency_threshold=None):
+                    exclude_source_file=None, high_frequency_threshold=None,
+                    auth_failure_threshold=None, auth_window_seconds=None):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -617,7 +640,9 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                         ("Client minimum requests", ip_error_min_requests),
                         ("429 burst count", rate_limit_threshold),
                         ("429 burst window", rate_limit_window_seconds),
-                        ("High frequency IP requests", high_frequency_threshold)):
+                        ("High frequency IP requests", high_frequency_threshold),
+                        ("Auth failure count", auth_failure_threshold),
+                        ("Auth window", auth_window_seconds)):
         if value is not None and (isinstance(value, bool)
                                   or not isinstance(value, (int, float))
                                   or value < 1 or int(value) != value):
@@ -625,6 +650,10 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
     analyzer = NetworkLogAnalyzer(
         high_frequency_threshold=(100 if high_frequency_threshold is None
                                   else int(high_frequency_threshold)),
+        auth_failure_threshold=(None if auth_failure_threshold is None
+                                else int(auth_failure_threshold)),
+        auth_window_seconds=(600 if auth_window_seconds is None
+                             else int(auth_window_seconds)),
         high_error_rate_threshold=0.1 if error_rate_threshold is None else error_rate_threshold,
         not_found_threshold=20 if not_found_threshold is None else int(not_found_threshold),
         not_found_window_seconds=(300 if not_found_window_seconds is None
@@ -732,7 +761,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                   rate_limit_threshold=None, rate_limit_window_seconds=None,
                   exclude_status=None, exclude_method=None, path_prefix=None,
                   exclude_path_prefix=None, exclude_status_family=None,
-                  exclude_source_file=None, high_frequency_threshold=None):
+                  exclude_source_file=None, high_frequency_threshold=None,
+                  auth_failure_threshold=None, auth_window_seconds=None):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -749,7 +779,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             rate_limit_threshold, rate_limit_window_seconds, exclude_status,
             exclude_method, path_prefix, exclude_path_prefix,
             exclude_status_family, exclude_source_file,
-            high_frequency_threshold
+            high_frequency_threshold, auth_failure_threshold,
+            auth_window_seconds
         )
         analyzer.detect_anomalies()
         
@@ -845,6 +876,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P(f"429 burst: {analyzer.rate_limit_threshold} responses "
                                    f"in {analyzer.rate_limit_window_seconds} seconds"),
                             html.P(f"High frequency IP: {analyzer.high_frequency_threshold} requests"),
+                            html.P(f"Auth brute force: {analyzer.auth_failure_threshold} failures "
+                                   f"in {analyzer.auth_window_seconds} seconds"),
                             html.Ul([
                                 html.Li(f"{a['type']} - {a['severity']}") for a in anomalies[:5]
                             ]) if anomalies else html.P("No anomalies detected", className="text-success")
