@@ -271,6 +271,21 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("/login", display)
         self.assertNotIn("token=one", display)
 
+    def test_dashboard_shows_client_authentication_failure_counts(self):
+        data = "\n".join([
+            log_line(status=401), log_line(status=403), log_line(status=404),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Client Details", display)
+        self.assertIn("401/403", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_ip_summaries"]
+                         ["192.0.2.1"]["auth_failures"], 2)
+
     def test_dashboard_shows_top_3xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/login?token=one", status=302),

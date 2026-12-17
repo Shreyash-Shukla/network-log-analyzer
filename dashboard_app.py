@@ -1099,6 +1099,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Thead(html.Tr([
                         html.Th("IP address"), html.Th("Requests"),
                         html.Th("Errors"), html.Th("4xx"), html.Th("5xx"),
+                        html.Th("401/403"),
                         html.Th("Error rate"),
                         html.Th("Response bytes"), html.Th("Likely bot requests"),
                         html.Th("Unique paths"),
@@ -1110,6 +1111,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(stats["errors"]),
                             html.Td(stats["client_errors"]),
                             html.Td(stats["server_errors"]),
+                            html.Td(stats["auth_failures"]),
                             html.Td(f'{stats["error_rate"]:.2%}'),
                             html.Td(format_bytes(stats["bytes"])),
                             html.Td(stats["bot_requests"]),

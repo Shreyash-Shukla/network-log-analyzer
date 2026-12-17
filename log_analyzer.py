@@ -586,12 +586,14 @@ class NetworkLogAnalyzer:
         request_counts = self.df["ip"].value_counts()
         ip_path_counts = self.df.assign(path=self.df["url"].map(request_path)).groupby("ip")["path"].nunique()
         ip_data = sized.assign(is_client_error=sized["status"].between(400, 499),
-                               is_server_error=sized["status"].between(500, 599))
+                               is_server_error=sized["status"].between(500, 599),
+                               is_auth_failure=sized["status"].isin([401, 403]))
         ip_stats = ip_data.groupby("ip").agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             bytes=("size_sum", "sum"), bot_requests=("is_bot", "sum"),
             client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
+            auth_failures=("is_auth_failure", "sum"),
             first_request=("datetime", "min"), last_request=("datetime", "max")
         )
         top_ip_summaries = {
@@ -600,6 +602,7 @@ class NetworkLogAnalyzer:
                 "errors": int(ip_stats.loc[ip, "errors"]),
                 "client_errors": int(ip_stats.loc[ip, "client_errors"]),
                 "server_errors": int(ip_stats.loc[ip, "server_errors"]),
+                "auth_failures": int(ip_stats.loc[ip, "auth_failures"]),
                 "error_rate": float(ip_stats.loc[ip, "errors"] / ip_stats.loc[ip, "requests"]),
                 "bytes": int(ip_stats.loc[ip, "bytes"]),
                 "bot_requests": int(ip_stats.loc[ip, "bot_requests"]),
@@ -905,7 +908,8 @@ class NetworkLogAnalyzer:
         rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{stats['requests']:,}</td>"
             f"<td>{stats['errors']:,}</td><td>{stats['client_errors']:,}</td>"
-            f"<td>{stats['server_errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{stats['server_errors']:,}</td><td>{stats['auth_failures']:,}</td>"
+            f"<td>{stats['error_rate']:.2%}</td>"
             f"<td>{format_bytes(stats['bytes'])}</td><td>{stats['bot_requests']:,}</td>"
             f"<td>{stats['unique_paths']:,}</td>"
             f"<td>{stats['first_request_utc']}</td><td>{stats['last_request_utc']}</td></tr>"
@@ -1081,7 +1085,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
-<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
+<h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th><th>Affected client IPs</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>

@@ -70,6 +70,7 @@ Top error paths include the number of distinct client IPs that received an error
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
 They split HTTP 4xx and 5xx counts while retaining the total error rate.
+Top client IP details also count HTTP 401 and 403 authentication failures separately from other 4xx responses.
 Top user agent summaries include request and error counts and error rates.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 Request protocol summaries include request and error counts and error rates.

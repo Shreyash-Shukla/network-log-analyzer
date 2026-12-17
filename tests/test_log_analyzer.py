@@ -1547,7 +1547,7 @@ class AnalyzerTests(unittest.TestCase):
         stats = analyzer.generate_traffic_report()["top_ip_summaries"]
         self.assertEqual(stats["192.0.2.1"], {
             "requests": 2, "errors": 1, "error_rate": 0.5,
-            "client_errors": 0, "server_errors": 1,
+            "client_errors": 0, "server_errors": 1, "auth_failures": 0,
             "bytes": 300, "bot_requests": 1, "unique_paths": 1,
             "first_request_utc": "2000-10-10T20:55:36Z",
             "last_request_utc": "2000-10-10T20:56:36Z",
@@ -1558,7 +1558,22 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
-        self.assertIn("<td>192.0.2.1</td><td>2</td><td>1</td><td>0</td><td>1</td><td>50.00%</td>", html)
+        self.assertIn("<td>192.0.2.1</td><td>2</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td>", html)
+
+    def test_top_clients_count_authentication_failures(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", status=401),
+            log_line(ip="192.0.2.1", status=403),
+            log_line(ip="192.0.2.1", status=404),
+            log_line(ip="198.51.100.2", status=401),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["top_ip_summaries"]["192.0.2.1"]["auth_failures"], 2)
+        self.assertEqual(report["top_ip_summaries"]["198.51.100.2"]["auth_failures"], 1)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["top_ip_summaries"]["192.0.2.1"]["auth_failures"], 2)
+        self.assertIn("<th>401/403</th>", analyzer.to_html())
 
     def test_top_client_details_split_4xx_and_5xx(self):
         analyzer = NetworkLogAnalyzer()
