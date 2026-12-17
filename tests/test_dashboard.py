@@ -372,6 +372,30 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", auth_window_seconds=1.5)
         self.assertIn("Auth window must be a positive integer", invalid.children)
 
+    def test_dashboard_applies_request_burst_settings(self):
+        data = "\n".join(log_line(url=f"/api/{index}") for index in range(3))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            burst_threshold=3, burst_window_seconds=60,
+        )
+        self.assertIn("Request burst: 3 requests in 60 seconds",
+                      self.visible_text(content))
+        self.assertIn("Request Burst IP", self.visible_text(content))
+        self.assertNotIn("burst threshold", show_applied_filters(applied))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            burst_threshold=4, applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["burst_threshold"], 3)
+        self.assertEqual(payload["metadata"]["burst_window_seconds"], 60)
+        self.assertIn("Request Burst IP", {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log", burst_threshold=4)
+        self.assertNotIn("Request Burst IP", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log", burst_window_seconds=1.5)
+        self.assertIn("Request burst window must be a positive integer", invalid.children)
+
     def test_dashboard_shows_5xx_burst_finding(self):
         data = "\n".join(log_line(url=f"/api/{index}", status=503)
                          for index in range(10))
