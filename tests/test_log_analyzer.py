@@ -1220,6 +1220,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top Authentication Failure Paths", html_report)
         self.assertNotIn("token=one", html_report)
 
+    def test_authentication_failure_total_and_rate(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=401), log_line(status=403),
+            log_line(status=404), log_line(status=200),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["auth_failures"], 2)
+        self.assertEqual(report["auth_failure_rate"], 0.5)
+        self.assertIn("Authentication failures (401/403): 2 (50.00%",
+                      analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["auth_failure_rate"], 0.5)
+        empty = NetworkLogAnalyzer()
+        empty.load_log_text("")
+        self.assertEqual(empty.generate_traffic_report()["auth_failure_rate"], 0.0)
+
     def test_suspicious_user_agent_length_setting_survives_filtering(self):
         line = log_line().replace(AGENT, "a" * 25)
         default = NetworkLogAnalyzer()

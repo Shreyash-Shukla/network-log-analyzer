@@ -539,6 +539,7 @@ class NetworkLogAnalyzer:
         bot_requests = len(bot_rows)
         bot_bytes = int(bot_rows["size_sum"].sum())
         query_requests = int(self.df["has_query_params"].sum())
+        auth_failure_count = int(self.df["status"].isin([401, 403]).sum())
         method_distribution = self.df["method"].value_counts().to_dict()
         method_errors = self.df.loc[self.df["is_error"], "method"].value_counts()
         method_sizes = sized.groupby("method").agg(
@@ -830,6 +831,8 @@ class NetworkLogAnalyzer:
             "bot_bytes": bot_bytes,
             "query_requests": query_requests,
             "query_request_rate": query_requests / len(self.df) if len(self.df) else 0.0,
+            "auth_failures": auth_failure_count,
+            "auth_failure_rate": auth_failure_count / len(self.df) if len(self.df) else 0.0,
             "date_range": {
                 "start": dates.min().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
                 "end": dates.max().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
@@ -1079,6 +1082,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Known response size P50 / P95: {format_bytes(report['p50_response_bytes']) if report['p50_response_bytes'] is not None else 'N/A'} / {format_bytes(report['p95_response_bytes']) if report['p95_response_bytes'] is not None else 'N/A'}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
 <p>Requests with query parameters: {report['query_requests']:,} ({report['query_request_rate']:.2%})</p>
+<p>Authentication failures (401/403): {report['auth_failures']:,} ({report['auth_failure_rate']:.2%} of valid requests)</p>
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <p>Busiest observed day (UTC): {peak_day_text}</p>

@@ -70,6 +70,7 @@ They also count HTTP 401 and 403 authentication failures for locating spikes in 
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.
+The summary reports the total HTTP 401/403 count and its share of valid requests.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
 They split HTTP 4xx and 5xx counts while retaining the total error rate.
 Top client IP details also count HTTP 401 and 403 authentication failures separately from other 4xx responses.

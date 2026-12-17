@@ -318,6 +318,18 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["auth_failures"]
                           for row in report["summary"]["daily_traffic"]], [2, 0])
 
+    def test_dashboard_shows_authentication_failure_rate(self):
+        data = "\n".join([log_line(status=401), log_line(status=200)])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("Authentication Failures (401/403): 1 (50.00% of requests)",
+                      self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["auth_failures"], 1)
+        self.assertEqual(report["summary"]["auth_failure_rate"], 0.5)
+
     def test_dashboard_shows_top_3xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/login?token=one", status=302),
