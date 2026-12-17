@@ -67,6 +67,7 @@ HTML, JSON, and the dashboard include exact HTTP status counts for each input so
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.
+Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
 They split HTTP 4xx and 5xx counts while retaining the total error rate.
 Top user agent summaries include request and error counts and error rates.

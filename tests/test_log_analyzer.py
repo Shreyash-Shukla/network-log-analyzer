@@ -1165,6 +1165,24 @@ class AnalyzerTests(unittest.TestCase):
         anomalies = analyzer.detect_anomalies()
         self.assertIn("Suspicious User Agent", {a["type"] for a in anomalies})
 
+    def test_auth_failure_paths_split_401_and_403_and_group_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/login?token=one", status=401),
+            log_line(ip="192.0.2.1", url="/login?token=two", status=403),
+            log_line(ip="198.51.100.2", url="/login?token=three", status=401),
+            log_line(url="/login", status=200),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_auth_failure_paths"]
+        self.assertEqual(paths, {"/login": {
+            "requests": 3, "unauthorized": 2, "forbidden": 1, "unique_ips": 2,
+        }})
+        exported = json.loads(analyzer.to_json())["summary"]["top_auth_failure_paths"]
+        self.assertEqual(exported, paths)
+        html_report = analyzer.to_html()
+        self.assertIn("Top Authentication Failure Paths", html_report)
+        self.assertNotIn("token=one", html_report)
+
     def test_suspicious_user_agent_length_setting_survives_filtering(self):
         line = log_line().replace(AGENT, "a" * 25)
         default = NetworkLogAnalyzer()

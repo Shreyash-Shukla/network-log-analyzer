@@ -1230,6 +1230,25 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Top Authentication Failure Paths"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("URL path"), html.Th("401/403 requests"),
+                        html.Th("401"), html.Th("403"), html.Th("Unique IPs")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(path), html.Td(stats["requests"]),
+                            html.Td(stats["unauthorized"]),
+                            html.Td(stats["forbidden"]),
+                            html.Td(stats["unique_ips"])
+                        ]) for path, stats in report["top_auth_failure_paths"].items()
+                    ]),
+                ], className="table table-striped") if report["top_auth_failure_paths"]
+                else html.P("No HTTP 401 or 403 responses found.")
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Top 3xx Paths"),
                 html.Table([
                     html.Thead(html.Tr([

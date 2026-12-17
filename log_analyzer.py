@@ -658,6 +658,19 @@ class NetworkLogAnalyzer:
                    "unique_ips": int(stats["unique_ips"])}
             for path, stats in not_found.iterrows()
         }
+        auth_failures = paths[paths["status"].isin([401, 403])].assign(
+            is_unauthorized=lambda rows: rows["status"].eq(401))
+        auth_paths = auth_failures.groupby("path").agg(
+            requests=("status", "count"), unauthorized=("is_unauthorized", "sum"),
+            unique_ips=("ip", "nunique")
+        ).sort_values(["requests", "unique_ips"], ascending=False).head(10)
+        top_auth_failure_paths = {
+            path: {"requests": int(stats["requests"]),
+                   "unauthorized": int(stats["unauthorized"]),
+                   "forbidden": int(stats["requests"] - stats["unauthorized"]),
+                   "unique_ips": int(stats["unique_ips"])}
+            for path, stats in auth_paths.iterrows()
+        }
         redirects = paths[paths["status"].between(300, 399)].groupby("path").agg(
             requests=("status", "count"), unique_ips=("ip", "nunique")
         ).sort_values(["requests", "unique_ips"], ascending=False).head(10)
@@ -820,6 +833,7 @@ class NetworkLogAnalyzer:
             "top_error_ips": top_error_ips,
             "top_error_paths": top_error_paths,
             "top_not_found_paths": top_not_found_paths,
+            "top_auth_failure_paths": top_auth_failure_paths,
             "top_redirect_paths": top_redirect_paths,
             "top_rate_limited_paths": top_rate_limited_paths,
             "top_server_error_paths": top_server_error_paths,
@@ -921,6 +935,12 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
             f"<td>{stats['unique_ips']:,}</td></tr>"
             for path, stats in report["top_not_found_paths"].items()
+        )
+        auth_path_rows = "".join(
+            f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
+            f"<td>{stats['unauthorized']:,}</td><td>{stats['forbidden']:,}</td>"
+            f"<td>{stats['unique_ips']:,}</td></tr>"
+            for path, stats in report["top_auth_failure_paths"].items()
         )
         redirect_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
@@ -1065,6 +1085,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>Requests</th><th>Error rate</th><th>Affected client IPs</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>
+<h2>Top Authentication Failure Paths</h2><table><tr><th>URL path</th><th>401/403 requests</th><th>401</th><th>403</th><th>Unique IPs</th></tr>{auth_path_rows}</table>
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>

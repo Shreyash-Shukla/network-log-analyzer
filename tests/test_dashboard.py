@@ -114,7 +114,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 16)
+        self.assertEqual(len(content), 17)
         self.assertIn("Busiest URL Paths", self.visible_text(content))
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
@@ -257,6 +257,18 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("Top 404 Paths", display)
         self.assertIn("/missing", display)
+        self.assertNotIn("token=one", display)
+
+    def test_dashboard_shows_authentication_failure_paths(self):
+        data = "\n".join([
+            log_line(url="/login?token=one", status=401),
+            log_line(url="/login?token=two", status=403),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Authentication Failure Paths", display)
+        self.assertIn("/login", display)
         self.assertNotIn("token=one", display)
 
     def test_dashboard_shows_top_3xx_paths(self):
