@@ -396,6 +396,29 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", burst_window_seconds=1.5)
         self.assertIn("Request burst window must be a positive integer", invalid.children)
 
+    def test_dashboard_applies_large_response_threshold(self):
+        data = log_line(url="/download", size="2048")
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exfiltration_threshold=1024,
+        )
+        self.assertIn("Large response threshold: 1.00 KiB", self.visible_text(content))
+        self.assertIn("Potential Data Exfiltration", self.visible_text(content))
+        self.assertNotIn("exfiltration threshold", show_applied_filters(applied))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            exfiltration_threshold=4096, applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["exfiltration_threshold"], 1024)
+        self.assertIn("Potential Data Exfiltration",
+                      {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log", exfiltration_threshold=4096)
+        self.assertNotIn("Potential Data Exfiltration", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log", exfiltration_threshold=1.5)
+        self.assertIn("Large response threshold must be a positive integer", invalid.children)
+
     def test_dashboard_shows_5xx_burst_finding(self):
         data = "\n".join(log_line(url=f"/api/{index}", status=503)
                          for index in range(10))

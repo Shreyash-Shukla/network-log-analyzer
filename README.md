@@ -54,6 +54,8 @@ The dashboard's high-frequency IP request threshold defaults to 100 and uses the
 Authentication brute-force detection in the dashboard has a configurable failure count and rolling window. The count defaults to the analyzer's automatic threshold (10 with the default high-frequency setting), and the window defaults to 600 seconds.
 
 The dashboard's general request-burst count and rolling window default to 100 requests and 60 seconds. Findings and downloads use the last applied values.
+
+The dashboard's large-response threshold for potential data exfiltration defaults to 10 MiB (10485760 bytes) and can be set in bytes.
 Anomaly JSON is also available as a dashboard download and uses the last applied filters.
 The dashboard shows the active filters from the last Apply action above the analysis controls.
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.

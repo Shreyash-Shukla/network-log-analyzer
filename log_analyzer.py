@@ -1091,6 +1091,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "source_files": self.source_files,
                 "high_frequency_threshold": self.high_frequency_threshold,
                 "auth_failure_threshold": self.auth_failure_threshold,
+                "exfiltration_threshold": self.exfiltration_threshold,
                 "high_error_rate_threshold": self.high_error_rate_threshold,
                 "burst_threshold": self.burst_threshold,
                 "burst_window_seconds": self.burst_window_seconds,
