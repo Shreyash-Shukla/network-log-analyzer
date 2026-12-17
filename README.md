@@ -66,6 +66,7 @@ Source summaries include HTTP 3xx response counts for locating redirect traffic 
 Source summaries also count HTTP 401 and 403 authentication failures for each input file.
 HTML, JSON, and the dashboard include exact HTTP status counts for each input source.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
+They also count HTTP 401 and 403 authentication failures for locating spikes in time.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 Top error paths include the number of distinct client IPs that received an error response.
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.

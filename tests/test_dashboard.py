@@ -302,6 +302,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([source["auth_failures"]
                           for source in report["summary"]["source_summaries"]], [2, 0])
 
+    def test_dashboard_shows_daily_authentication_failures(self):
+        data = "\n".join([
+            log_line(status=401),
+            log_line(status=403),
+            log_line(status=404).replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("Daily Traffic (UTC)", self.visible_text(content))
+        self.assertIn("401/403", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual([row["auth_failures"]
+                          for row in report["summary"]["daily_traffic"]], [2, 0])
+
     def test_dashboard_shows_top_3xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/login?token=one", status=302),
