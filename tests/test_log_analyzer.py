@@ -1165,6 +1165,37 @@ class AnalyzerTests(unittest.TestCase):
         anomalies = analyzer.detect_anomalies()
         self.assertIn("Suspicious User Agent", {a["type"] for a in anomalies})
 
+    def test_suspicious_user_agent_length_setting_survives_filtering(self):
+        line = log_line().replace(AGENT, "a" * 25)
+        default = NetworkLogAnalyzer()
+        default.load_log_text(line)
+        self.assertNotIn("Suspicious User Agent",
+                         {item["type"] for item in default.detect_anomalies()})
+        analyzer = NetworkLogAnalyzer(suspicious_user_agent_max_length=26)
+        analyzer.load_log_text(line)
+        filtered = analyzer.filter_logs(ip="192.0.2.1")
+        self.assertEqual(filtered.suspicious_user_agent_max_length, 26)
+        self.assertIn("Suspicious User Agent",
+                      {item["type"] for item in filtered.detect_anomalies()})
+        self.assertEqual(json.loads(filtered.to_json())["metadata"]
+                         ["suspicious_user_agent_max_length"], 26)
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            NetworkLogAnalyzer(suspicious_user_agent_max_length=0)
+
+    def test_cli_suspicious_user_agent_length_setting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line().replace(AGENT, "a" * 25), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--no-html", "--json", "-", "--suspicious-agent-max-length", "26",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["metadata"]["suspicious_user_agent_max_length"], 26)
+            self.assertIn("Suspicious User Agent",
+                          {item["type"] for item in payload["anomalies"]})
+
     def test_suspicious_user_agent_finding_has_span_and_source_location(self):
         later = log_line().replace(AGENT, "curl/8.0").replace("13:55:36", "13:56:36")
         earlier = log_line().replace(AGENT, "curl/8.0")

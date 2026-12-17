@@ -30,6 +30,8 @@ def main():
     parser.add_argument('--ip-error-min-requests', type=int, default=20, help='Minimum requests for a per-IP error rate finding (default: 20)')
     parser.add_argument('--rate-limit-threshold', type=int, default=10, help='HTTP 429 responses in a rolling window that trigger a finding (default: 10)')
     parser.add_argument('--rate-limit-window', type=int, default=300, help='429 burst window in seconds (default: 300)')
+    parser.add_argument('--suspicious-agent-max-length', type=int, default=20,
+                        help='Flag non-empty user agents shorter than this length (default: 20)')
     parser.add_argument('--output', '-o', default=None, help='Path for the HTML report (default: log_analysis_report.html)')
     parser.add_argument('--no-html', action='store_true', help='Skip the HTML report')
     parser.add_argument('--json', nargs='?', const='log_analysis_report.json', default=None, help='Export analysis results to JSON, or - for standard output')
@@ -129,6 +131,7 @@ def main():
             ip_error_min_requests=args.ip_error_min_requests,
             rate_limit_threshold=args.rate_limit_threshold,
             rate_limit_window_seconds=args.rate_limit_window,
+            suspicious_user_agent_max_length=args.suspicious_agent_max_length,
         )
         if args.log_file == ['-']:
             analyzer.load_log_stream(sys.stdin)

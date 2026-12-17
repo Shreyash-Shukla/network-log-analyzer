@@ -135,11 +135,17 @@ class NetworkLogAnalyzer:
                  not_found_window_seconds=300, server_error_threshold=10,
                  server_error_window_seconds=300, ip_error_rate_threshold=0.5,
                  ip_error_min_requests=20, rate_limit_threshold=10,
-                 rate_limit_window_seconds=300):
+                 rate_limit_window_seconds=300,
+                 suspicious_user_agent_max_length=20):
         if high_frequency_threshold < 1:
             raise ValueError("high_frequency_threshold must be positive")
         self.log_file_path = log_file_path
         self.high_frequency_threshold = high_frequency_threshold
+        if (isinstance(suspicious_user_agent_max_length, bool)
+                or not isinstance(suspicious_user_agent_max_length, int)
+                or suspicious_user_agent_max_length < 1):
+            raise ValueError("suspicious_user_agent_max_length must be a positive integer")
+        self.suspicious_user_agent_max_length = suspicious_user_agent_max_length
         self.auth_failure_threshold = (
             auth_failure_threshold if auth_failure_threshold is not None
             else max(2, min(10, high_frequency_threshold))
@@ -474,7 +480,8 @@ class NetworkLogAnalyzer:
                     "timestamp_utc": example["datetime"].isoformat().replace("+00:00", "Z"),
                 })
         short_agent_rows = self.df[
-            self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(20)
+            self.df["user_agent"].ne("-") & self.df["user_agent"].str.len().lt(
+                self.suspicious_user_agent_max_length)
         ]
         agent_groups = {ip: group for ip, group in short_agent_rows.groupby("ip")}
         for ip, count in short_agent_rows["ip"].value_counts().items():
@@ -1092,6 +1099,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                 "high_frequency_threshold": self.high_frequency_threshold,
                 "auth_failure_threshold": self.auth_failure_threshold,
                 "exfiltration_threshold": self.exfiltration_threshold,
+                "suspicious_user_agent_max_length": self.suspicious_user_agent_max_length,
                 "high_error_rate_threshold": self.high_error_rate_threshold,
                 "burst_threshold": self.burst_threshold,
                 "burst_window_seconds": self.burst_window_seconds,
@@ -1331,6 +1339,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             ip_error_min_requests=self.ip_error_min_requests,
             rate_limit_threshold=self.rate_limit_threshold,
             rate_limit_window_seconds=self.rate_limit_window_seconds,
+            suspicious_user_agent_max_length=self.suspicious_user_agent_max_length,
         )
         new_analyzer.df = filtered_df.reset_index(drop=True)
         new_analyzer.source_files = self.source_files.copy()

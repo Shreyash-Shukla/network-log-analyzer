@@ -56,6 +56,8 @@ Authentication brute-force detection in the dashboard has a configurable failure
 The dashboard's general request-burst count and rolling window default to 100 requests and 60 seconds. Findings and downloads use the last applied values.
 
 The dashboard's large-response threshold for potential data exfiltration defaults to 10 MiB (10485760 bytes) and can be set in bytes.
+
+The dashboard can change the suspicious user-agent length limit (default: fewer than 20 characters); its findings and downloads use the last applied limit.
 Anomaly JSON is also available as a dashboard download and uses the last applied filters.
 The dashboard shows the active filters from the last Apply action above the analysis controls.
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.
@@ -100,6 +102,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--not-found-threshold`, `--not-found-window`: Minimum HTTP 404 responses and rolling window length in seconds for a 404 burst finding (defaults: 20 and 300).
 - `--server-error-threshold`, `--server-error-window`: Minimum HTTP 5xx responses and rolling window length in seconds for a 5xx burst finding (defaults: 10 and 300).
 - `--rate-limit-threshold`, `--rate-limit-window`: Minimum HTTP 429 responses and rolling window length in seconds for a 429 burst finding (defaults: 10 and 300).
+- `--suspicious-agent-max-length`: Flag non-empty user agents shorter than this number of characters (default: 20).
 - `--ip-error-rate-threshold`, `--ip-error-min-requests`: Flag a client IP when its error rate exceeds the threshold and it has enough requests (defaults: 0.5 and 20).
 
 - `--filter-ip`: Filter logs by specific IP address.
@@ -174,7 +177,7 @@ Detection flags:
 - **Sensitive File Probing**: Scanning decoded URL paths for configuration secrets, credentials, and backups (`.env`, `.git`, `.aws`, `wp-config.php`, `web.config`, `phpinfo.php`, `.sql`, `.tar.gz`), including paths followed by query strings. Findings include the same time span and example source location.
 - **Potential Auth Brute Force**: Repeated HTTP 401 Unauthorized or 403 Forbidden responses from one IP within a rolling 10-minute window by default. Findings include the busiest window's UTC start/end times.
 - **Potential Data Exfiltration**: The ten largest HTTP responses exceeding the size threshold (default: 10 MiB), ordered by response bytes. Findings include source file, line number, and UTC time for locating the request.
-- **Suspicious User Agent**: Non-empty user agents shorter than 20 characters, reported per client IP with the first and last UTC match and one example source location.
+- **Suspicious User Agent**: Non-empty user agents shorter than the configurable maximum length (default: 20 characters), reported per client IP with the first and last UTC match and one example source location.
 
 These are heuristics for triage, not proof of an attack. The high frequency rule counts the entire file, so choose a threshold that fits the log's time span.
 

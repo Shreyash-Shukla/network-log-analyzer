@@ -419,6 +419,32 @@ class DashboardTests(unittest.TestCase):
         invalid, _ = update_output(upload, "access.log", exfiltration_threshold=1.5)
         self.assertIn("Large response threshold must be a positive integer", invalid.children)
 
+    def test_dashboard_applies_short_user_agent_length(self):
+        data = log_line().replace("Mozilla/5.0 (Example Browser)", "a" * 25)
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            suspicious_user_agent_max_length=26,
+        )
+        self.assertIn("Short user agent: fewer than 26 characters",
+                      self.visible_text(content))
+        self.assertIn("Suspicious User Agent", self.visible_text(content))
+        self.assertNotIn("suspicious user agent max length", show_applied_filters(applied))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            suspicious_user_agent_max_length=20, applied_filters=applied,
+        )
+        payload = json.loads(report["content"])
+        self.assertEqual(payload["metadata"]["suspicious_user_agent_max_length"], 26)
+        self.assertIn("Suspicious User Agent",
+                      {item["type"] for item in payload["anomalies"]})
+        _, current = update_output(upload, "access.log",
+                                   suspicious_user_agent_max_length=20)
+        self.assertNotIn("Suspicious User Agent", self.visible_text(current))
+        invalid, _ = update_output(upload, "access.log",
+                                   suspicious_user_agent_max_length=1.5)
+        self.assertIn("Short user agent length must be a positive integer", invalid.children)
+
     def test_dashboard_shows_5xx_burst_finding(self):
         data = "\n".join(log_line(url=f"/api/{index}", status=503)
                          for index in range(10))
