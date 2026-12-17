@@ -700,6 +700,7 @@ class NetworkLogAnalyzer:
         }
         source_data = sized.assign(is_client_error=sized["status"].between(400, 499),
                                    is_server_error=sized["status"].between(500, 599),
+                                   is_auth_failure=sized["status"].isin([401, 403]),
                                    is_rate_limited=sized["status"].eq(429),
                                    is_redirect=sized["status"].between(300, 399))
         source_counts = source_data.groupby("source_file").agg(
@@ -708,6 +709,7 @@ class NetworkLogAnalyzer:
             unique_ips=("ip", "nunique"), bot_requests=("is_bot", "sum"),
             client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
+            auth_failures=("is_auth_failure", "sum"),
             rate_limited=("is_rate_limited", "sum"),
             redirects=("is_redirect", "sum"),
             first_request=("datetime", "min"), last_request=("datetime", "max")
@@ -731,6 +733,8 @@ class NetworkLogAnalyzer:
                 "client_errors": int(source_counts.loc[name, "client_errors"])
                 if name in source_counts.index else 0,
                 "server_errors": int(source_counts.loc[name, "server_errors"])
+                if name in source_counts.index else 0,
+                "auth_failures": int(source_counts.loc[name, "auth_failures"])
                 if name in source_counts.index else 0,
                 "rate_limited": int(source_counts.loc[name, "rate_limited"])
                 if name in source_counts.index else 0,
@@ -966,7 +970,8 @@ class NetworkLogAnalyzer:
             f"<td>{item['unique_ips']:,}</td><td>{item['bot_requests']:,}</td>"
             f"<td>{item['malformed_lines']:,}</td><td>{item['malformed_rate']:.2%}</td>"
             f"<td>{item['errors']:,}</td><td>{item['client_errors']:,}</td>"
-            f"<td>{item['server_errors']:,}</td><td>{item['rate_limited']:,}</td>"
+            f"<td>{item['server_errors']:,}</td><td>{item['auth_failures']:,}</td>"
+            f"<td>{item['rate_limited']:,}</td>"
             f"<td>{item['redirects']:,}</td>"
             f"<td>{item['error_rate']:.2%}</td><td>{item['unknown_size_responses']:,}</td>"
             f"<td>{item['response_size_coverage']:.2%}</td>"
@@ -1070,7 +1075,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <p>Busiest observed day (UTC): {peak_day_text}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Likely bot requests</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Likely bot requests</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Status Codes by Source</h2><table><tr><th>Source</th><th>Status</th><th>Requests</th></tr>{source_status_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>

@@ -286,6 +286,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["top_ip_summaries"]
                          ["192.0.2.1"]["auth_failures"], 2)
 
+    def test_dashboard_shows_authentication_failures_by_source(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            "\n".join([log_line(status=401), log_line(status=403)]).encode()
+        ).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=404).encode()
+        ).decode()
+        _, content = update_output([first, second], ["first.log", "second.log"])
+        self.assertIn("401/403", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, [first, second], ["first.log", "second.log"],
+            None, None, None, False,
+        )["content"])
+        self.assertEqual([source["auth_failures"]
+                          for source in report["summary"]["source_summaries"]], [2, 0])
+
     def test_dashboard_shows_top_3xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/login?token=one", status=302),
