@@ -1404,7 +1404,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     ip_cidr=None, exclude_cidr=None, status_family=None,
                     exclude_status=None, exclude_method=None, path_prefix=None,
                     exclude_path_prefix=None, exclude_status_family=None,
-                    exclude_source_file=None, auth_failures_only=False):
+                    exclude_source_file=None, auth_failures_only=False,
+                    exclude_protocol=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1496,6 +1497,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if protocol is not None:
             filtered_df = filtered_df[
                 filtered_df["protocol"].str.casefold() == str(protocol).casefold()
+            ]
+
+        if exclude_protocol is not None:
+            filtered_df = filtered_df[
+                filtered_df["protocol"].str.casefold() != str(exclude_protocol).casefold()
             ]
 
         if url_pattern is not None:

@@ -437,6 +437,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
 
+    def test_exclude_protocol_is_exact_and_case_insensitive(self):
+        lines = "\n".join([
+            log_line(status=200),
+            log_line(status=404).replace("HTTP/1.1", "HTTP/2"),
+            log_line(status=503).replace("HTTP/1.1", "HTTP/2"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_protocol="http/2")
+                         .df["status"].tolist(), [200])
+        self.assertEqual(analyzer.filter_logs(exclude_protocol="HTTP/2", status=404)
+                         .generate_traffic_report()["total_requests"], 0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-protocol", "http/2", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["status_distribution"],
+                             {"200": 1})
+
     def test_hourly_traffic_counts_requests_errors_and_bytes(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

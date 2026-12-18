@@ -157,6 +157,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--exclude-method`: Exclude one HTTP method, ignoring case; available in the dashboard too.
 - `--filter-protocol`: Filter by exact request protocol (case insensitive), such as `HTTP/2`.
+- `--exclude-protocol`: Exclude an exact request protocol, ignoring case. Can be combined with other filters.
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
 - `--filter-user-agent-text`: Filter by a literal user agent substring, ignoring case.
