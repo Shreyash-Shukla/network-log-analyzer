@@ -89,6 +89,7 @@ They split 4xx client errors from 5xx server errors.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 They also count distinct client IPs for each host.
 Top referrer host details include response bytes, known-size response counts, and size coverage.
+They split 4xx client errors from 5xx server errors.
 Request protocol summaries include request and error counts and error rates.
 They also include response bytes, known-size response counts, and size coverage.
 Per-protocol summaries count distinct client IPs and split 4xx client errors from 5xx server errors.

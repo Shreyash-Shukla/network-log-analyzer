@@ -1517,9 +1517,12 @@ class AnalyzerTests(unittest.TestCase):
         details = analyzer.generate_traffic_report()["top_referrer_host_details"]
         self.assertEqual(details["example.com"],
                          {"requests": 2, "errors": 1, "error_rate": 0.5,
+                          "client_errors": 0, "server_errors": 1,
                           "unique_ips": 2, "response_bytes": 123,
                           "known_size_responses": 1, "size_coverage": 0.5})
         self.assertEqual(details["(none)"]["error_rate"], 1.0)
+        self.assertEqual(details["(none)"]["client_errors"], 1)
+        self.assertEqual(details["(none)"]["server_errors"], 0)
         payload = analyzer.to_json()
         self.assertNotIn("token=one", payload)
         self.assertEqual(json.loads(payload)["summary"]["top_referrer_host_details"],
@@ -1528,7 +1531,7 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
-        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
+        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>0</td><td>1</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
                       html)
         self.assertNotIn("token=one", html)
 
