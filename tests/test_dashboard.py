@@ -397,6 +397,23 @@ class DashboardTests(unittest.TestCase):
                           for source in report["summary"]["source_summaries"]], [2, 1])
         self.assertNotIn("token=one", json.dumps(report))
 
+    def test_dashboard_shows_protocols_by_source(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(), log_line().replace("HTTP/1.1", "HTTP/2"),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line().replace("HTTP/1.1", "HTTP/2").encode()).decode()
+        _, content = update_output([first, second], ["first.log", "second.log"])
+        self.assertIn("Request Protocols by Source", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, [first, second], ["first.log", "second.log"],
+            None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["source_protocol_distributions"], {
+            "first.log": {"HTTP/1.1": 1, "HTTP/2": 1},
+            "second.log": {"HTTP/2": 1},
+        })
+
     def test_dashboard_shows_daily_authentication_failures(self):
         data = "\n".join([
             log_line(status=401),

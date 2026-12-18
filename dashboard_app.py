@@ -1056,6 +1056,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for status, count in statuses.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Request Protocols by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Protocol"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(protocol), html.Td(count)])
+                        for name, protocols in report["source_protocol_distributions"].items()
+                        for protocol, count in protocols.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([

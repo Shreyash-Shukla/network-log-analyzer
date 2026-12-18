@@ -1055,6 +1055,28 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Status Codes by Source", html)
         self.assertIn("<td>first.log</td><td>404</td><td>1</td>", html)
 
+    def test_protocol_distribution_by_input_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(), log_line().replace("HTTP/1.1", "HTTP/2"),
+            ])),
+            ("second.log", log_line().replace("HTTP/1.1", "HTTP/2")),
+            ("empty.log", "bad line"),
+        ])
+        expected = {"first.log": {"HTTP/1.1": 1, "HTTP/2": 1},
+                    "second.log": {"HTTP/2": 1}, "empty.log": {}}
+        self.assertEqual(analyzer.generate_traffic_report()
+                         ["source_protocol_distributions"], expected)
+        self.assertEqual(analyzer.filter_logs(source_file="first.log")
+                         .generate_traffic_report()["source_protocol_distributions"],
+                         {"first.log": expected["first.log"],
+                          "second.log": {}, "empty.log": {}})
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_protocol_distributions"], expected)
+        self.assertIn("<td>first.log</td><td>HTTP/2</td><td>1</td>",
+                      analyzer.to_html())
+
     def test_source_summaries_count_redirect_responses(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

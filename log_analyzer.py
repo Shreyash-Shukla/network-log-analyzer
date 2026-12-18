@@ -760,6 +760,13 @@ class NetworkLogAnalyzer:
                                          if name in source_counts.index else [])}
             for name in dict.fromkeys(self.source_files)
         }
+        source_protocol_counts = source_data.groupby(["source_file", "protocol"]).size()
+        source_protocol_distributions = {
+            name: {str(protocol): int(count)
+                   for protocol, count in (source_protocol_counts.loc[name].items()
+                                           if name in source_counts.index else [])}
+            for name in dict.fromkeys(self.source_files)
+        }
         source_summaries = [
             {
                 "source_file": name,
@@ -855,6 +862,7 @@ class NetworkLogAnalyzer:
             "malformed_samples": self.malformed_samples,
             "source_summaries": source_summaries,
             "source_status_distributions": source_status_distributions,
+            "source_protocol_distributions": source_protocol_distributions,
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
             "daily_traffic": daily_traffic,
@@ -1046,6 +1054,12 @@ class NetworkLogAnalyzer:
             for name, statuses in report["source_status_distributions"].items()
             for status, count in statuses.items()
         )
+        source_protocol_rows = "".join(
+            f"<tr><td>{escape(str(name))}</td><td>{escape(str(protocol))}</td>"
+            f"<td>{count:,}</td></tr>"
+            for name, protocols in report["source_protocol_distributions"].items()
+            for protocol, count in protocols.items()
+        )
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td>"
@@ -1150,6 +1164,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Busiest observed day (UTC): {peak_day_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Status Codes by Source</h2><table><tr><th>Source</th><th>Status</th><th>Requests</th></tr>{source_status_rows}</table>
+<h2>Request Protocols by Source</h2><table><tr><th>Source</th><th>Protocol</th><th>Requests</th></tr>{source_protocol_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
