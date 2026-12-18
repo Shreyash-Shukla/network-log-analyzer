@@ -652,7 +652,7 @@ class NetworkLogAnalyzer:
         )
         bandwidth_ip_counts = sized.groupby("ip").agg(
             requests=("status", "count"), known_sizes=("size_known", "sum"),
-            errors=("is_error", "sum"))
+            errors=("is_error", "sum"), bot_requests=("is_bot", "sum"))
         bandwidth_ip_paths = sized.assign(
             path=sized["url"].map(request_path)).groupby("ip")["path"].nunique()
         top_bandwidth_ip_details = {
@@ -660,6 +660,7 @@ class NetworkLogAnalyzer:
                  "requests": int(bandwidth_ip_counts.loc[ip, "requests"]),
                  "errors": int(bandwidth_ip_counts.loc[ip, "errors"]),
                  "unique_paths": int(bandwidth_ip_paths[ip]),
+                 "bot_requests": int(bandwidth_ip_counts.loc[ip, "bot_requests"]),
                  "error_rate": float(bandwidth_ip_counts.loc[ip, "errors"] /
                                      bandwidth_ip_counts.loc[ip, "requests"]),
                  "known_size_responses": int(bandwidth_ip_counts.loc[ip, "known_sizes"]),
@@ -1101,7 +1102,7 @@ class NetworkLogAnalyzer:
         bw_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(stats['bytes'])}</td>"
             f"<td>{stats['requests']:,}</td><td>{stats['unique_paths']:,}</td>"
-            f"<td>{stats['errors']:,}</td>"
+            f"<td>{stats['bot_requests']:,}</td><td>{stats['errors']:,}</td>"
             f"<td>{stats['error_rate']:.2%}</td><td>{stats['size_coverage']:.2%}</td></tr>"
             for ip, stats in report["top_bandwidth_ip_details"].items()
         )
@@ -1338,7 +1339,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>
-<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Unique paths</th><th>Errors</th><th>Error rate</th><th>Size coverage</th></tr>{bw_rows}</table>
+<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Unique paths</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th><th>Average known response size</th></tr>{bw_path_rows}</table>
 </body></html>"""
         return content

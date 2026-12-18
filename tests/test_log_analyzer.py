@@ -1875,7 +1875,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(details["192.0.2.1"], {
             "bytes": 2048, "requests": 2, "known_size_responses": 1,
             "size_coverage": 0.5, "errors": 1, "error_rate": 0.5,
-            "unique_paths": 1,
+            "unique_paths": 1, "bot_requests": 0,
         })
         self.assertEqual(details["198.51.100.2"]["size_coverage"], 0.0)
         self.assertEqual(details["198.51.100.2"]["error_rate"], 0.0)
@@ -1894,6 +1894,18 @@ class AnalyzerTests(unittest.TestCase):
                          ["top_bandwidth_ip_details"]["192.0.2.1"]["unique_paths"], 2)
         self.assertIn("<th>Unique paths</th>", analyzer.to_html())
         self.assertNotIn("token=one", analyzer.to_json())
+
+    def test_top_bandwidth_clients_count_likely_bot_requests(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", size="2000").replace(AGENT, "ExampleBot/1.0"),
+            log_line(ip="192.0.2.1", size="1000"),
+            log_line(ip="198.51.100.2", size="500").replace(AGENT, "ExampleBot/1.0"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_bandwidth_ip_details"]
+        self.assertEqual(details["192.0.2.1"]["bot_requests"], 1)
+        self.assertEqual(details["198.51.100.2"]["bot_requests"], 1)
+        self.assertIn("<th>Likely bot requests</th>", analyzer.to_html())
 
     def test_aggregate_byte_counts_do_not_overflow_int64(self):
         large = 1 << 62
