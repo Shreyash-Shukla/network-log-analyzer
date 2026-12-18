@@ -1368,11 +1368,13 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.H4("Top Referrer Hosts"),
                 html.Table([
                     html.Thead(html.Tr([html.Th("Host"), html.Th("Requests"),
-                                       html.Th("Errors"), html.Th("Error rate")])),
+                                       html.Th("Errors"), html.Th("Error rate"),
+                                       html.Th("Unique client IPs")])),
                     html.Tbody([
                         html.Tr([html.Td(host), html.Td(stats["requests"]),
                                  html.Td(stats["errors"]),
-                                 html.Td(f'{stats["error_rate"]:.2%}')])
+                                 html.Td(f'{stats["error_rate"]:.2%}'),
+                                 html.Td(stats["unique_ips"])])
                         for host, stats in report["top_referrer_host_details"].items()
                     ]),
                 ], className="table table-striped")

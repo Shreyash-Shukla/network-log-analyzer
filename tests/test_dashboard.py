@@ -165,14 +165,25 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("line_number: 1", display)
 
     def test_dashboard_shows_referrer_hosts_without_query_values(self):
-        line = log_line().replace('"-" "', '"https://example.com/path?token=secret" "')
-        upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
+        data = "\n".join([
+            log_line().replace('"-" "', '"https://example.com/path?token=secret" "'),
+            log_line(ip="198.51.100.2").replace(
+                '"-" "', '"https://example.com/other?token=private" "'),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Referrer Hosts", display)
         self.assertIn("example.com", display)
         self.assertIn("Error rate", display)
+        self.assertIn("Unique client IPs", display)
         self.assertNotIn("token=secret", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_referrer_host_details"]
+                         ["example.com"]["unique_ips"], 2)
+        self.assertNotIn("token=private", json.dumps(report))
 
     def test_dashboard_user_agent_search_matches_view_and_download(self):
         data = "\n".join([

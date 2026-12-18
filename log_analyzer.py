@@ -565,9 +565,11 @@ class NetworkLogAnalyzer:
         hosts = self.df["referer"].map(referrer_host)
         top_referrer_hosts = hosts.value_counts().head(10).to_dict()
         host_errors = self.df.groupby(hosts)["is_error"].sum()
+        host_clients = self.df.groupby(hosts)["ip"].nunique()
         top_referrer_host_details = {
             host: {"requests": int(count), "errors": int(host_errors[host]),
-                   "error_rate": float(host_errors[host] / count)}
+                   "error_rate": float(host_errors[host] / count),
+                   "unique_ips": int(host_clients[host])}
             for host, count in top_referrer_hosts.items()
         }
         protocol_distribution = self.df["protocol"].value_counts().to_dict()
@@ -1053,7 +1055,8 @@ class NetworkLogAnalyzer:
         )
         referrer_rows = "".join(
             f"<tr><td>{escape(str(host))}</td><td>{stats['requests']:,}</td>"
-            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{stats['unique_ips']:,}</td></tr>"
             for host, stats in report["top_referrer_host_details"].items()
         )
         path_rows = "".join(
@@ -1101,7 +1104,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{agent_rows}</table>
-<h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{referrer_rows}</table>
+<h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>

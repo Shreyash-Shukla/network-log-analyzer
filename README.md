@@ -78,6 +78,7 @@ Top client IP details also count HTTP 401 and 403 authentication failures separa
 Top user agent summaries include request and error counts and error rates.
 They also show how many distinct client IPs used each agent string.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
+They also count distinct client IPs for each host.
 Request protocol summaries include request and error counts and error rates.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
 They also include distinct client IP counts, grouping query variants under the same path.
