@@ -29,7 +29,8 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "exclude_source_file", "high_frequency_threshold",
                "auth_failure_threshold", "auth_window_seconds",
                "burst_threshold", "burst_window_seconds",
-               "exfiltration_threshold", "suspicious_user_agent_max_length")
+               "exfiltration_threshold", "suspicious_user_agent_max_length",
+               "auth_failures_only")
 FINDING_SETTINGS = {"error_rate_threshold", "not_found_threshold",
                     "not_found_window_seconds", "server_error_threshold",
                     "server_error_window_seconds", "ip_error_rate_threshold",
@@ -82,6 +83,11 @@ app.layout = dbc.Container([
                         dbc.Col(dbc.Input(id='filter-method', placeholder='Method, e.g. GET'), md=2),
                         dbc.Col(dbc.Checkbox(id='filter-errors', label='Errors', value=False), md=1),
                         dbc.Col(dbc.Button('Apply filters', id='apply-filters', color='primary'), md=2),
+                    ], className='g-2 mt-2'),
+                    dbc.Row([
+                        dbc.Col(dbc.Checkbox(id='filter-auth-failures',
+                                             label='Auth failures only (401/403)',
+                                             value=False), md=4),
                     ], className='g-2 mt-2'),
                     dbc.Row([
                         dbc.Col(dbc.Input(id='filter-start', placeholder='Start UTC (ISO 8601)'), md=3),
@@ -286,7 +292,8 @@ def show_applied_filters(applied_filters):
      State('auth-failure-threshold', 'value'), State('auth-window', 'value'),
      State('burst-threshold', 'value'), State('burst-window', 'value'),
      State('exfiltration-threshold', 'value'),
-     State('suspicious-agent-max-length', 'value')]
+     State('suspicious-agent-max-length', 'value'),
+     State('filter-auth-failures', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
@@ -307,7 +314,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       auth_failure_threshold=None, auth_window_seconds=None,
                       burst_threshold=None, burst_window_seconds=None,
                       exfiltration_threshold=None,
-                      suspicious_user_agent_max_length=None):
+                      suspicious_user_agent_max_length=None,
+                      auth_failures_only=False):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
               bot_only, status_end, source_file, path, protocol, query_filter,
               size_filter, user_agent_text, min_response_bytes,
@@ -321,7 +329,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
               exclude_status_family, exclude_source_file,
               high_frequency_threshold, auth_failure_threshold,
               auth_window_seconds, burst_threshold, burst_window_seconds,
-              exfiltration_threshold, suspicious_user_agent_max_length)
+              exfiltration_threshold, suspicious_user_agent_max_length,
+              auth_failures_only)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
@@ -410,6 +419,7 @@ def download_anomalies_json(clicks, contents, filename, applied_filters):
      State('burst-threshold', 'value'), State('burst-window', 'value'),
      State('exfiltration-threshold', 'value'),
      State('suspicious-agent-max-length', 'value'),
+     State('filter-auth-failures', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -433,6 +443,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                          burst_threshold=None, burst_window_seconds=None,
                          exfiltration_threshold=None,
                          suspicious_user_agent_max_length=None,
+                         auth_failures_only=False,
                          applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -453,7 +464,8 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
                                 high_frequency_threshold, auth_failure_threshold,
                                 auth_window_seconds, burst_threshold,
                                 burst_window_seconds, exfiltration_threshold,
-                                suspicious_user_agent_max_length))
+                                suspicious_user_agent_max_length,
+                                auth_failures_only))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_json(), 'network-log-analysis.json')
 
@@ -497,6 +509,7 @@ def download_json_report(clicks, contents, filename, ip, status, method, errors_
      State('burst-threshold', 'value'), State('burst-window', 'value'),
      State('exfiltration-threshold', 'value'),
      State('suspicious-agent-max-length', 'value'),
+     State('filter-auth-failures', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -520,6 +533,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                       burst_threshold=None, burst_window_seconds=None,
                       exfiltration_threshold=None,
                       suspicious_user_agent_max_length=None,
+                      auth_failures_only=False,
                       applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -540,7 +554,8 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
                                 high_frequency_threshold, auth_failure_threshold,
                                 auth_window_seconds, burst_threshold,
                                 burst_window_seconds, exfiltration_threshold,
-                                suspicious_user_agent_max_length))
+                                suspicious_user_agent_max_length,
+                                auth_failures_only))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(), 'network-log-rows.csv')
 
@@ -584,6 +599,7 @@ def download_csv_rows(clicks, contents, filename, ip, status, method, errors_onl
      State('burst-threshold', 'value'), State('burst-window', 'value'),
      State('exfiltration-threshold', 'value'),
      State('suspicious-agent-max-length', 'value'),
+     State('filter-auth-failures', 'value'),
      State('applied-filters', 'data')],
     prevent_initial_call=True,
 )
@@ -607,6 +623,7 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                            burst_threshold=None, burst_window_seconds=None,
                            exfiltration_threshold=None,
                            suspicious_user_agent_max_length=None,
+                           auth_failures_only=False,
                            applied_filters=None):
     if not clicks or contents is None:
         raise PreventUpdate
@@ -627,7 +644,8 @@ def download_anomalies_csv(clicks, contents, filename, ip, status, method, error
                                 high_frequency_threshold, auth_failure_threshold,
                                 auth_window_seconds, burst_threshold,
                                 burst_window_seconds, exfiltration_threshold,
-                                suspicious_user_agent_max_length))
+                                suspicious_user_agent_max_length,
+                                auth_failures_only))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_csv(only_anomalies=True),
                            'network-log-anomalies.csv')
@@ -652,7 +670,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                     auth_failure_threshold=None, auth_window_seconds=None,
                     burst_threshold=None, burst_window_seconds=None,
                     exfiltration_threshold=None,
-                    suspicious_user_agent_max_length=None):
+                    suspicious_user_agent_max_length=None,
+                    auth_failures_only=False):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -757,7 +776,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             bool(path_prefix and path_prefix.strip()),
             bool(exclude_path_prefix and exclude_path_prefix.strip()),
             exclude_status_family,
-            bool(exclude_source_file and exclude_source_file.strip())]):
+            bool(exclude_source_file and exclude_source_file.strip()),
+            auth_failures_only]):
         if bot_only and exclude_bots:
             raise ValueError("Bots only and Exclude bots cannot both be selected")
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
@@ -789,6 +809,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             exclude_method=(exclude_method.strip()
                             if exclude_method and exclude_method.strip() else None),
             is_error=True if errors_only else None,
+            auth_failures_only=bool(auth_failures_only),
             start_date=start_date or None,
             end_date=end_date or None,
             url_text=url_text.strip() if url_text and url_text.strip() else None,
@@ -833,7 +854,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                   auth_failure_threshold=None, auth_window_seconds=None,
                   burst_threshold=None, burst_window_seconds=None,
                   exfiltration_threshold=None,
-                  suspicious_user_agent_max_length=None):
+                  suspicious_user_agent_max_length=None,
+                  auth_failures_only=False):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -852,7 +874,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             exclude_status_family, exclude_source_file,
             high_frequency_threshold, auth_failure_threshold,
             auth_window_seconds, burst_threshold, burst_window_seconds,
-            exfiltration_threshold, suspicious_user_agent_max_length
+            exfiltration_threshold, suspicious_user_agent_max_length,
+            auth_failures_only
         )
         analyzer.detect_anomalies()
         

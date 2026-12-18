@@ -71,6 +71,8 @@ def main():
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
+    parser.add_argument('--auth-failures-only', action='store_true',
+                        help='Include only HTTP 401 and 403 responses')
     bot_filters = parser.add_mutually_exclusive_group()
     bot_filters.add_argument('--bots-only', action='store_true', help='Include only likely bot user agents')
     bot_filters.add_argument('--exclude-bots', action='store_true', help='Exclude likely bot user agents')
@@ -181,7 +183,8 @@ def main():
         if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.exclude_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
                 args.filter_protocol,
                 args.filter_url, args.filter_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path_prefix, args.exclude_path,
-                args.start_date, args.end_date, args.errors_only, args.bots_only,
+                args.start_date, args.end_date, args.errors_only,
+                args.auth_failures_only, args.bots_only,
                 args.exclude_bots,
                 args.with_query, args.without_query, args.known_size_only,
                 args.unknown_size_only, args.filter_user_agent_text is not None,
@@ -210,6 +213,7 @@ def main():
                 start_date=args.start_date,
                 end_date=args.end_date,
                 is_error=True if args.errors_only else None,
+                auth_failures_only=args.auth_failures_only,
                 is_bot=True if args.bots_only else False if args.exclude_bots else None,
                 has_query=True if args.with_query else False if args.without_query else None,
                 size_known=True if args.known_size_only else False if args.unknown_size_only else None,

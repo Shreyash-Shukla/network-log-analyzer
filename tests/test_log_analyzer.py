@@ -1237,6 +1237,35 @@ class AnalyzerTests(unittest.TestCase):
         empty.load_log_text("")
         self.assertEqual(empty.generate_traffic_report()["auth_failure_rate"], 0.0)
 
+    def test_filter_authentication_failures_only(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=401), log_line(status=403),
+            log_line(status=404), log_line(status=200),
+        ]))
+        filtered = analyzer.filter_logs(auth_failures_only=True)
+        self.assertEqual(filtered.df["status"].tolist(), [401, 403])
+        self.assertEqual(filtered.generate_traffic_report()["auth_failures"], 2)
+        self.assertEqual(analyzer.filter_logs(status=403, auth_failures_only=True)
+                         .df["status"].tolist(), [403])
+        self.assertEqual(len(analyzer.df), 4)
+
+    def test_cli_authentication_failures_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text("\n".join([
+                log_line(status=401), log_line(status=403),
+                log_line(status=404), log_line(status=200),
+            ]), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--no-html", "--json", "-", "--auth-failures-only",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            summary = json.loads(result.stdout)["summary"]
+            self.assertEqual(summary["total_requests"], 2)
+            self.assertEqual(summary["status_distribution"], {"401": 1, "403": 1})
+
     def test_suspicious_user_agent_length_setting_survives_filtering(self):
         line = log_line().replace(AGENT, "a" * 25)
         default = NetworkLogAnalyzer()

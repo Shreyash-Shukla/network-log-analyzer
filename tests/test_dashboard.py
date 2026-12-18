@@ -330,6 +330,28 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["auth_failures"], 1)
         self.assertEqual(report["summary"]["auth_failure_rate"], 0.5)
 
+    def test_dashboard_authentication_failures_filter_matches_download(self):
+        data = "\n".join([
+            log_line(status=401), log_line(status=403),
+            log_line(status=404), log_line(status=200),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            auth_failures_only=True,
+        )
+        self.assertIn("Showing 2 of 4 valid requests", status.children)
+        self.assertIn("auth failures only: True", show_applied_filters(applied))
+        self.assertIn("Authentication Failures (401/403): 2 (100.00% of requests)",
+                      self.visible_text(content))
+        report = download_json_report(
+            1, upload, "access.log", None, None, None, False,
+            auth_failures_only=False, applied_filters=applied,
+        )
+        summary = json.loads(report["content"])["summary"]
+        self.assertEqual(summary["total_requests"], 2)
+        self.assertEqual(summary["status_distribution"], {"401": 1, "403": 1})
+
     def test_dashboard_shows_top_3xx_paths(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", url="/login?token=one", status=302),

@@ -58,6 +58,7 @@ The dashboard's general request-burst count and rolling window default to 100 re
 The dashboard's large-response threshold for potential data exfiltration defaults to 10 MiB (10485760 bytes) and can be set in bytes.
 
 The dashboard can change the suspicious user-agent length limit (default: fewer than 20 characters); its findings and downloads use the last applied limit.
+Use **Auth failures only (401/403)** to focus the dashboard and its downloads on failed authentication responses.
 Anomaly JSON is also available as a dashboard download and uses the last applied filters.
 The dashboard shows the active filters from the last Apply action above the analysis controls.
 Input source summaries in HTML, JSON, and the dashboard include distinct client IPs and likely bot request counts for each source.
@@ -108,6 +109,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--server-error-threshold`, `--server-error-window`: Minimum HTTP 5xx responses and rolling window length in seconds for a 5xx burst finding (defaults: 10 and 300).
 - `--rate-limit-threshold`, `--rate-limit-window`: Minimum HTTP 429 responses and rolling window length in seconds for a 429 burst finding (defaults: 10 and 300).
 - `--suspicious-agent-max-length`: Flag non-empty user agents shorter than this number of characters (default: 20).
+- `--auth-failures-only`: Include only HTTP 401 and 403 responses in the analysis.
 - `--ip-error-rate-threshold`, `--ip-error-min-requests`: Flag a client IP when its error rate exceeds the threshold and it has enough requests (defaults: 0.5 and 20).
 
 - `--filter-ip`: Filter logs by specific IP address.
