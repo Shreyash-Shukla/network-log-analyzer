@@ -1944,7 +1944,7 @@ class AnalyzerTests(unittest.TestCase):
             "bytes": 3000, "requests": 2, "known_size_responses": 2,
             "errors": 0, "error_rate": 0.0,
             "size_coverage": 1.0, "avg_known_response_bytes": 1500.0,
-            "unique_ips": 1,
+            "unique_ips": 1, "bot_requests": 0,
         })
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
@@ -1974,7 +1974,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIsNone(paths["/unknown"]["avg_known_response_bytes"])
         self.assertEqual(paths["/unknown"]["size_coverage"], 0.0)
         self.assertNotIn("token=one", analyzer.to_json())
-        self.assertIn("<td>/unknown</td><td>0 B</td><td>1</td><td>1</td><td>0</td><td>0.00%</td><td>0.00%</td><td>N/A</td>",
+        self.assertIn("<td>/unknown</td><td>0 B</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0.00%</td><td>0.00%</td><td>N/A</td>",
                       analyzer.to_html())
 
     def test_top_bandwidth_paths_count_distinct_clients(self):
@@ -1987,6 +1987,18 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()
                          ["top_bandwidth_paths"]["/api"]["unique_ips"], 2)
         self.assertNotIn("token=one", analyzer.to_json())
+
+    def test_top_bandwidth_paths_count_likely_bot_requests(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", size="2000").replace(AGENT, "ExampleBot/1.0"),
+            log_line(url="/api?token=two", size="1000"),
+            log_line(url="/other", size="500").replace(AGENT, "ExampleBot/1.0"),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_bandwidth_paths"]
+        self.assertEqual(paths["/api"]["bot_requests"], 1)
+        self.assertEqual(paths["/other"]["bot_requests"], 1)
+        self.assertIn("<th>Likely bot requests</th>", analyzer.to_html())
 
     def test_reports_redact_query_text_but_rows_keep_original_url(self):
         analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)
