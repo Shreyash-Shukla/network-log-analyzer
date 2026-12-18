@@ -292,7 +292,7 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_shows_bandwidth_path_size_coverage(self):
         data = "\n".join([
             log_line(url="/mixed?token=one", size="2048"),
-            log_line(url="/mixed?token=two", size="-"),
+            log_line(url="/mixed?token=two", status=503, size="-"),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
         _, content = update_output(upload, "access.log")
@@ -305,6 +305,8 @@ class DashboardTests(unittest.TestCase):
         )["content"])
         self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
                          ["avg_known_response_bytes"], 2048.0)
+        self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
+                         ["error_rate"], 0.5)
         self.assertNotIn("token=one", json.dumps(report))
 
     def test_dashboard_shows_bandwidth_client_size_coverage(self):

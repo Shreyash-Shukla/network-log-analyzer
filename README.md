@@ -114,6 +114,7 @@ The busiest-path summary shows how many response sizes are known and their share
 It also counts HTTP 429 rate-limit responses for each path.
 It counts HTTP 3xx redirects for each path.
 Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
+They also show error counts and rates for each path.
 Top bandwidth client IPs show request counts and known response-size coverage alongside bytes, including in the dashboard.
 They also show error counts and rates for the same clients.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
