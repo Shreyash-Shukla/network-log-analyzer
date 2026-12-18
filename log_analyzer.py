@@ -621,6 +621,8 @@ class NetworkLogAnalyzer:
             self.df["status"].isin([401, 403]), "protocol"].value_counts()
         protocol_rate_limited = self.df.loc[
             self.df["status"].eq(429), "protocol"].value_counts()
+        protocol_redirects = self.df.loc[
+            self.df["status"].between(300, 399), "protocol"].value_counts()
         protocol_clients = self.df.groupby("protocol")["ip"].nunique()
         protocol_sizes = sized.groupby("protocol").agg(
             response_bytes=("size_sum", "sum"), known_sizes=("size_known", "sum"))
@@ -630,6 +632,7 @@ class NetworkLogAnalyzer:
                        "server_errors": int(protocol_server_errors.get(protocol, 0)),
                        "auth_failures": int(protocol_auth_failures.get(protocol, 0)),
                        "rate_limited": int(protocol_rate_limited.get(protocol, 0)),
+                       "redirects": int(protocol_redirects.get(protocol, 0)),
                        "error_rate": float(protocol_errors[protocol] / count),
                        "unique_ips": int(protocol_clients[protocol]),
                        "response_bytes": int(protocol_sizes.loc[protocol, "response_bytes"]),
@@ -1197,6 +1200,7 @@ class NetworkLogAnalyzer:
             f"<td>{stats['errors']:,}</td><td>{stats['client_errors']:,}</td>"
             f"<td>{stats['server_errors']:,}</td><td>{stats['auth_failures']:,}</td>"
             f"<td>{stats['rate_limited']:,}</td>"
+            f"<td>{stats['redirects']:,}</td>"
             f"<td>{stats['error_rate']:.2%}</td>"
             f"<td>{format_bytes(stats['response_bytes'])}</td>"
             f"<td>{stats['size_coverage']:.2%}</td></tr>"
@@ -1267,7 +1271,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
-<h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{protocol_rows}</table>
+<h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th></tr>{path_rows}</table>

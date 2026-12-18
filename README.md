@@ -99,6 +99,7 @@ They also include response bytes, known-size response counts, and size coverage.
 Per-protocol summaries count distinct client IPs and split 4xx client errors from 5xx server errors.
 They also count HTTP 401 and 403 authentication failures.
 They count HTTP 429 rate-limit responses by protocol.
+They also count 3xx redirects by protocol.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
 They split 4xx client errors from 5xx server errors.
 They also count HTTP 401 and 403 authentication failures.

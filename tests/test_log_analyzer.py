@@ -271,14 +271,14 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(rates["HTTP/2"],
                          {"requests": 3, "errors": 2, "error_rate": 2 / 3,
                           "client_errors": 1, "server_errors": 1,
-                          "auth_failures": 0, "rate_limited": 0,
+                          "auth_failures": 0, "rate_limited": 0, "redirects": 0,
                           "unique_ips": 2,
                           "response_bytes": 246, "known_size_responses": 2,
                           "size_coverage": 2 / 3})
         self.assertEqual(rates["HTTP/1.1"],
                          {"requests": 1, "errors": 0, "error_rate": 0.0,
                           "client_errors": 0, "server_errors": 0,
-                          "auth_failures": 0, "rate_limited": 0,
+                          "auth_failures": 0, "rate_limited": 0, "redirects": 0,
                           "unique_ips": 1,
                           "response_bytes": 123, "known_size_responses": 1,
                           "size_coverage": 1.0})
@@ -287,8 +287,22 @@ class AnalyzerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
-            self.assertIn("<td>HTTP/2</td><td>3</td><td>2</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>66.67%</td><td>246 B</td><td>66.67%</td>",
+            self.assertIn("<td>HTTP/2</td><td>3</td><td>2</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>66.67%</td><td>246 B</td><td>66.67%</td>",
                           path.read_text(encoding="utf-8"))
+
+    def test_protocol_redirects_count_only_3xx(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=301),
+            log_line(status=302).replace("HTTP/1.1", "HTTP/2"),
+            log_line(status=404).replace("HTTP/1.1", "HTTP/2"),
+        ]))
+        protocols = analyzer.generate_traffic_report()["protocol_error_rates"]
+        self.assertEqual(protocols["HTTP/1.1"]["redirects"], 1)
+        self.assertEqual(protocols["HTTP/2"]["redirects"], 1)
+        self.assertEqual(protocols["HTTP/2"]["errors"], 1)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["protocol_error_rates"], protocols)
+        self.assertIn("<th>429</th><th>3xx</th>", analyzer.to_html())
 
     def test_protocol_rate_limited_counts_only_429(self):
         analyzer = NetworkLogAnalyzer()

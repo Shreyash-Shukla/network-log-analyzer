@@ -379,6 +379,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["protocol_error_rates"]["HTTP/2"]["rate_limited"], 1)
         self.assertEqual(report["summary"]["protocol_error_rates"]["HTTP/1.1"]["rate_limited"], 0)
 
+    def test_dashboard_shows_redirects_by_protocol(self):
+        data = "\n".join([
+            log_line(status=301).replace("HTTP/1.1", "HTTP/2"),
+            log_line(status=404),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("3xx 1", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["protocol_error_rates"]["HTTP/2"]["redirects"], 1)
+        self.assertEqual(report["summary"]["protocol_error_rates"]["HTTP/1.1"]["redirects"], 0)
+
     def test_dashboard_groups_error_paths(self):
         data = "\n".join([
             log_line(url="/checkout?cart=one", status=500),

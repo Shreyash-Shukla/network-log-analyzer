@@ -936,7 +936,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 f"({stats['errors']:,} errors, {stats['error_rate']:.2%}; "
                                 f"4xx {stats['client_errors']:,}, 5xx {stats['server_errors']:,}, "
                                 f"401/403 {stats['auth_failures']:,}, "
-                                f"429 {stats['rate_limited']:,}; "
+                                f"429 {stats['rate_limited']:,}, 3xx {stats['redirects']:,}; "
                                 f"{stats['unique_ips']:,} client IPs; "
                                 f"{format_bytes(stats['response_bytes'])} responses, "
                                 f"size coverage {stats['size_coverage']:.2%})"
