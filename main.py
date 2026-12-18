@@ -69,6 +69,7 @@ def main():
     parser.add_argument('--exclude-path', default=None, help='Exclude an exact URL path, ignoring query strings')
     parser.add_argument('--filter-user-agent-text', default=None, help='Filter by a literal user-agent substring, ignoring case')
     parser.add_argument('--filter-referrer-host', default=None, help='Filter by exact referrer host, ignoring case')
+    parser.add_argument('--exclude-referrer-host', default=None, help='Exclude an exact referrer host, ignoring case')
     parser.add_argument('--start-date', default=None, help='Include requests at or after this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--end-date', default=None, help='Include requests at or before this ISO 8601 date/time (UTC if no offset)')
     parser.add_argument('--errors-only', action='store_true', help='Include only HTTP 4xx and 5xx responses')
@@ -189,7 +190,7 @@ def main():
                 args.exclude_bots,
                 args.with_query, args.without_query, args.known_size_only,
                 args.unknown_size_only, args.filter_user_agent_text is not None,
-                args.filter_referrer_host is not None,
+                args.filter_referrer_host is not None, args.exclude_referrer_host is not None,
                 args.min_response_bytes is not None, args.max_response_bytes is not None]):
             analyzer = analyzer.filter_logs(
                 ip=args.filter_ip,
@@ -221,6 +222,7 @@ def main():
                 size_known=True if args.known_size_only else False if args.unknown_size_only else None,
                 user_agent_text=args.filter_user_agent_text,
                 referrer_host_filter=args.filter_referrer_host,
+                exclude_referrer_host=args.exclude_referrer_host,
                 min_response_bytes=args.min_response_bytes,
                 max_response_bytes=args.max_response_bytes,
             )

@@ -1405,7 +1405,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     exclude_status=None, exclude_method=None, path_prefix=None,
                     exclude_path_prefix=None, exclude_status_family=None,
                     exclude_source_file=None, auth_failures_only=False,
-                    exclude_protocol=None):
+                    exclude_protocol=None, exclude_referrer_host=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1439,6 +1439,12 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             filtered_df = filtered_df[
                 filtered_df["referer"].map(referrer_host).str.casefold()
                 == str(referrer_host_filter).casefold()
+            ]
+
+        if exclude_referrer_host is not None:
+            filtered_df = filtered_df[
+                filtered_df["referer"].map(referrer_host).str.casefold()
+                != str(exclude_referrer_host).casefold()
             ]
 
         if source_file is not None:

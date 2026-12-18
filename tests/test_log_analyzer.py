@@ -3180,5 +3180,32 @@ class AnalyzerTests(unittest.TestCase):
                              {"/one": 1, "/two": 1})
 
 
+    def test_exclude_referrer_host_matches_host_only(self):
+        lines = "\n".join([
+            log_line(url="/one").replace('"-" "', '"https://example.com/a?q=one" "'),
+            log_line(url="/two").replace('"-" "', '"https://EXAMPLE.com/b?q=two" "'),
+            log_line(url="/other").replace('"-" "', '"https://elsewhere.test/a" "'),
+            log_line(url="/relative").replace('"-" "', '"relative" "'),
+            log_line(url="/none"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_referrer_host="EXAMPLE.COM")
+                         .df["url"].tolist(), ["/other", "/relative", "/none"])
+        self.assertEqual(analyzer.filter_logs(exclude_referrer_host="(none)")
+                         .generate_traffic_report()["total_requests"], 4)
+        self.assertEqual(analyzer.filter_logs(exclude_referrer_host="(no host)")
+                         .generate_traffic_report()["total_requests"], 4)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-referrer-host", "example.com", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()
