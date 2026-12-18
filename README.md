@@ -65,6 +65,7 @@ Input source summaries in HTML, JSON, and the dashboard include distinct client 
 They also include a count of HTTP 429 responses from each source.
 Source summaries include HTTP 3xx response counts for locating redirect traffic in combined logs.
 Source summaries also count HTTP 401 and 403 authentication failures for each input file.
+They count distinct URL paths per source, grouping query variants under the same path.
 HTML, JSON, and the dashboard include exact HTTP status counts for each input source.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 They also count HTTP 401 and 403 authentication failures for locating spikes in time.

@@ -855,7 +855,7 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["total_bytes"], 579)
             self.assertEqual(report["source_summaries"], [
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
-                 "unique_ips": 1, "bot_requests": 0,
+                 "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "malformed_rate": 0.5, "total_bytes": 123, "errors": 0,
                  "client_errors": 0, "server_errors": 0, "auth_failures": 0,
                  "rate_limited": 0,
@@ -866,7 +866,7 @@ class AnalyzerTests(unittest.TestCase):
                  "first_request_utc": "2000-10-10T20:55:36Z",
                  "last_request_utc": "2000-10-10T20:55:36Z"},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
-                 "unique_ips": 1, "bot_requests": 0,
+                 "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "malformed_rate": 0.0, "total_bytes": 456, "errors": 1,
                  "client_errors": 0, "server_errors": 1, "auth_failures": 0,
                  "rate_limited": 0,
@@ -971,7 +971,7 @@ class AnalyzerTests(unittest.TestCase):
         filtered = analyzer.filter_logs(ip="198.51.100.2")
         self.assertEqual(filtered.generate_traffic_report()["source_summaries"], [
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
-             "unique_ips": 0, "bot_requests": 0,
+             "unique_ips": 0, "unique_paths": 0, "bot_requests": 0,
              "malformed_rate": 0.0, "total_bytes": 0, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
@@ -981,7 +981,7 @@ class AnalyzerTests(unittest.TestCase):
              "response_size_coverage": 0.0,
              "first_request_utc": None, "last_request_utc": None},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
-             "unique_ips": 1, "bot_requests": 0,
+             "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "malformed_rate": 0.0, "total_bytes": 123, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
@@ -1007,6 +1007,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(json.loads(analyzer.to_json())["summary"]
                          ["source_summaries"][0]["auth_failures"], 2)
         self.assertIn("<th>401/403</th>", analyzer.to_html())
+
+    def test_source_summaries_count_distinct_paths_without_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=one"),
+                log_line(url="/api?token=two"),
+                log_line(url="/other"),
+            ])),
+            ("second.log", log_line(url="/api?token=three")),
+            ("empty.log", "bad line"),
+        ])
+        summaries = analyzer.generate_traffic_report()["source_summaries"]
+        self.assertEqual([row["unique_paths"] for row in summaries], [2, 1, 0])
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_summaries"][0]["unique_paths"], 2)
+        self.assertNotIn("token=one", analyzer.to_html())
 
     def test_status_code_distribution_by_input_source(self):
         analyzer = NetworkLogAnalyzer()

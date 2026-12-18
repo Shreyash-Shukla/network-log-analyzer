@@ -354,6 +354,23 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([source["auth_failures"]
                           for source in report["summary"]["source_summaries"]], [2, 0])
 
+    def test_dashboard_shows_distinct_paths_by_source(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(url="/api?token=one"), log_line(url="/api?token=two"),
+            log_line(url="/other"),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(url="/api?token=three").encode()).decode()
+        _, content = update_output([first, second], ["first.log", "second.log"])
+        self.assertIn("Unique paths", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, [first, second], ["first.log", "second.log"],
+            None, None, None, False,
+        )["content"])
+        self.assertEqual([source["unique_paths"]
+                          for source in report["summary"]["source_summaries"]], [2, 1])
+        self.assertNotIn("token=one", json.dumps(report))
+
     def test_dashboard_shows_daily_authentication_failures(self):
         data = "\n".join([
             log_line(status=401),
