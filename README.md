@@ -106,6 +106,7 @@ The busiest URL paths include error counts and rates alongside request and respo
 They split 4xx client errors from 5xx server errors.
 They also count HTTP 401 and 403 authentication failures.
 They also include distinct client IP counts, grouping query variants under the same path.
+The busiest-path summary shows how many response sizes are known and their share of requests.
 Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
 Top bandwidth client IPs show request counts and known response-size coverage alongside bytes, including in the dashboard.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.

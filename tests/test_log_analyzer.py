@@ -2069,6 +2069,7 @@ class AnalyzerTests(unittest.TestCase):
                           "client_errors": 0, "server_errors": 1,
                           "auth_failures": 0,
                           "unique_ips": 1,
+                          "known_size_responses": 2, "size_coverage": 1.0,
                           "error_rate": 0.5})
         self.assertEqual(report["top_paths"]["/<script>"]["client_errors"], 1)
         with tempfile.TemporaryDirectory() as directory:
@@ -2080,7 +2081,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>POST</td>", html)
         self.assertIn("Busiest URL Paths", html)
         self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td>", html)
-        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td>", html)
+        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td><td>100.00%</td>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=first", html)
         self.assertNotIn("secret=yes", html)
@@ -2095,6 +2096,19 @@ class AnalyzerTests(unittest.TestCase):
         paths = analyzer.generate_traffic_report()["top_paths"]
         self.assertEqual(paths["/api"]["unique_ips"], 2)
         self.assertEqual(paths["/api"]["requests"], 3)
+        self.assertNotIn("token=one", analyzer.to_json())
+
+    def test_busiest_paths_show_known_response_size_coverage(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", size="-"),
+            log_line(url="/api?token=two", size="0"),
+            log_line(url="/other", size="-"),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_paths"]
+        self.assertEqual(paths["/api"]["known_size_responses"], 1)
+        self.assertEqual(paths["/api"]["size_coverage"], 0.5)
+        self.assertEqual(paths["/other"]["size_coverage"], 0.0)
         self.assertNotIn("token=one", analyzer.to_json())
 
     def test_busiest_paths_count_auth_failures_without_query_values(self):

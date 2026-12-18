@@ -427,7 +427,7 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_groups_error_paths(self):
         data = "\n".join([
             log_line(url="/checkout?cart=one", status=500),
-            log_line(url="/checkout?cart=two", status=200),
+            log_line(url="/checkout?cart=two", status=200, size="-"),
         ])
         encoded = base64.b64encode(data.encode()).decode()
         _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
@@ -442,6 +442,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(download_json_report(
             1, f"data:text/plain;base64,{encoded}", "access.log", None, None, None, False,
         )["content"])["summary"]["top_paths"]["/checkout"]["server_errors"], 1)
+        self.assertEqual(json.loads(download_json_report(
+            1, f"data:text/plain;base64,{encoded}", "access.log", None, None, None, False,
+        )["content"])["summary"]["top_paths"]["/checkout"]["size_coverage"], 0.5)
 
     def test_dashboard_shows_top_404_paths(self):
         data = "\n".join([
