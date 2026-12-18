@@ -651,10 +651,14 @@ class NetworkLogAnalyzer:
             if not self.df.empty else {}
         )
         bandwidth_ip_counts = sized.groupby("ip").agg(
-            requests=("status", "count"), known_sizes=("size_known", "sum"))
+            requests=("status", "count"), known_sizes=("size_known", "sum"),
+            errors=("is_error", "sum"))
         top_bandwidth_ip_details = {
             ip: {"bytes": int(total),
                  "requests": int(bandwidth_ip_counts.loc[ip, "requests"]),
+                 "errors": int(bandwidth_ip_counts.loc[ip, "errors"]),
+                 "error_rate": float(bandwidth_ip_counts.loc[ip, "errors"] /
+                                     bandwidth_ip_counts.loc[ip, "requests"]),
                  "known_size_responses": int(bandwidth_ip_counts.loc[ip, "known_sizes"]),
                  "size_coverage": float(bandwidth_ip_counts.loc[ip, "known_sizes"] /
                                         bandwidth_ip_counts.loc[ip, "requests"])}
@@ -1084,7 +1088,8 @@ class NetworkLogAnalyzer:
         )
         bw_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(stats['bytes'])}</td>"
-            f"<td>{stats['requests']:,}</td><td>{stats['size_coverage']:.2%}</td></tr>"
+            f"<td>{stats['requests']:,}</td><td>{stats['errors']:,}</td>"
+            f"<td>{stats['error_rate']:.2%}</td><td>{stats['size_coverage']:.2%}</td></tr>"
             for ip, stats in report["top_bandwidth_ip_details"].items()
         )
         bw_path_rows = "".join(
@@ -1317,7 +1322,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>
-<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Size coverage</th></tr>{bw_rows}</table>
+<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th><th>Size coverage</th><th>Average known response size</th></tr>{bw_path_rows}</table>
 </body></html>"""
         return content
