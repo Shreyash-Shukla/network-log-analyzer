@@ -1345,15 +1345,17 @@ class AnalyzerTests(unittest.TestCase):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
             log_line(status=200).replace(AGENT, "ExampleBot/1.0"),
-            log_line(status=503).replace(AGENT, "ExampleBot/1.0"),
+            log_line(ip="198.51.100.2", status=503).replace(AGENT, "ExampleBot/1.0"),
             log_line(status=404).replace(AGENT, "Other/1.0"),
         ]))
         details = analyzer.generate_traffic_report()["top_user_agent_details"]
         self.assertEqual(details["ExampleBot/1.0"],
-                         {"requests": 2, "errors": 1, "error_rate": 0.5})
+                         {"requests": 2, "errors": 1, "error_rate": 0.5,
+                          "unique_ips": 2})
         self.assertEqual(details["Other/1.0"]["error_rate"], 1.0)
         self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_user_agent_details"],
                          details)
+        self.assertIn("<th>Unique client IPs</th>", analyzer.to_html())
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)

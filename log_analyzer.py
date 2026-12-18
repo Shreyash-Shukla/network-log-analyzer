@@ -555,9 +555,11 @@ class NetworkLogAnalyzer:
         }
         top_user_agents = self.df["user_agent"].value_counts().head(10).to_dict()
         agent_errors = self.df.groupby("user_agent")["is_error"].sum()
+        agent_clients = self.df.groupby("user_agent")["ip"].nunique()
         top_user_agent_details = {
             agent: {"requests": int(count), "errors": int(agent_errors[agent]),
-                    "error_rate": float(agent_errors[agent] / count)}
+                    "error_rate": float(agent_errors[agent] / count),
+                    "unique_ips": int(agent_clients[agent])}
             for agent, count in top_user_agents.items()
         }
         hosts = self.df["referer"].map(referrer_host)
@@ -1045,7 +1047,8 @@ class NetworkLogAnalyzer:
         )
         agent_rows = "".join(
             f"<tr><td>{escape(str(agent))}</td><td>{stats['requests']:,}</td>"
-            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{stats['unique_ips']:,}</td></tr>"
             for agent, stats in report["top_user_agent_details"].items()
         )
         referrer_rows = "".join(
@@ -1097,7 +1100,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{protocol_rows}</table>
-<h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{agent_rows}</table>
+<h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
