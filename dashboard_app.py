@@ -1054,6 +1054,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("Date"), html.Th("Requests"),
+                        html.Th("Unique client IPs"),
                         html.Th("Errors"), html.Th("Error rate"),
                         html.Th("Response bytes"), html.Th("429"),
                         html.Th("5xx"), html.Th("401/403")
@@ -1061,6 +1062,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Tbody([
                         html.Tr([
                             html.Td(item["date_utc"]), html.Td(item["requests"]),
+                            html.Td(item["unique_ips"]),
                             html.Td(item["errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(format_bytes(item["bytes"])),

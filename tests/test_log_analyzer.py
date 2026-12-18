@@ -345,9 +345,11 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         expected = [
             {"hour_start_utc": "2000-10-10T20:00:00Z", "requests": 2,
+             "unique_ips": 1,
              "errors": 1, "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "server_errors": 0, "auth_failures": 0},
             {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1,
+             "unique_ips": 1,
              "errors": 1, "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "server_errors": 1, "auth_failures": 0},
         ]
@@ -401,6 +403,26 @@ class AnalyzerTests(unittest.TestCase):
                          ["peak_day"]["auth_failures"], 2)
         self.assertIn("<th>401/403</th>", analyzer.to_html())
 
+    def test_hourly_and_daily_traffic_count_distinct_clients(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1"),
+            log_line(ip="192.0.2.1"),
+            log_line(ip="198.51.100.2"),
+            log_line(ip="192.0.2.1").replace("13:55:36", "14:55:36"),
+            log_line(ip="203.0.113.3").replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual([row["unique_ips"] for row in report["hourly_traffic"]],
+                         [2, 1, 1])
+        self.assertEqual([row["unique_ips"] for row in report["daily_traffic"]],
+                         [2, 1])
+        traffic = analyzer.create_visualizations()["traffic_timeline"]
+        self.assertEqual(list(traffic.data[1].y), [2, 1, 1])
+        self.assertIn("Unique client IPs", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["peak_hour"]["unique_ips"], 2)
+
     def test_peak_hour_tie_uses_earliest_observed_hour(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
@@ -418,10 +440,12 @@ class AnalyzerTests(unittest.TestCase):
             log_line(status=500, size="300").replace("10/Oct/2000", "11/Oct/2000"),
         ]))
         expected = [
-            {"date_utc": "2000-10-10", "requests": 2, "errors": 1,
+            {"date_utc": "2000-10-10", "requests": 2, "unique_ips": 1,
+             "errors": 1,
              "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "server_errors": 0, "auth_failures": 0},
-            {"date_utc": "2000-10-11", "requests": 1, "errors": 1,
+            {"date_utc": "2000-10-11", "requests": 1, "unique_ips": 1,
+             "errors": 1,
              "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "server_errors": 1, "auth_failures": 0},
         ]

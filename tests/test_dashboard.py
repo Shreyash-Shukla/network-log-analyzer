@@ -370,6 +370,21 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["auth_failures"]
                           for row in report["summary"]["daily_traffic"]], [2, 0])
 
+    def test_dashboard_shows_daily_unique_client_counts(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1"),
+            log_line(ip="198.51.100.2"),
+            log_line(ip="192.0.2.1").replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("Unique client IPs", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual([row["unique_ips"]
+                          for row in report["summary"]["daily_traffic"]], [2, 1])
+
     def test_dashboard_shows_authentication_failure_rate(self):
         data = "\n".join([log_line(status=401), log_line(status=200)])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
