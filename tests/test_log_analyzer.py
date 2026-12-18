@@ -264,15 +264,17 @@ class AnalyzerTests(unittest.TestCase):
         analyzer.load_log_text("\n".join([
             log_line(status=200),
             log_line(status=500, size="-").replace("HTTP/1.1", "HTTP/2"),
-            log_line(status=200).replace("HTTP/1.1", "HTTP/2"),
+            log_line(ip="198.51.100.2", status=200).replace("HTTP/1.1", "HTTP/2"),
         ]))
         rates = analyzer.generate_traffic_report()["protocol_error_rates"]
         self.assertEqual(rates["HTTP/2"],
                          {"requests": 2, "errors": 1, "error_rate": 0.5,
+                          "unique_ips": 2,
                           "response_bytes": 123, "known_size_responses": 1,
                           "size_coverage": 0.5})
         self.assertEqual(rates["HTTP/1.1"],
                          {"requests": 1, "errors": 0, "error_rate": 0.0,
+                          "unique_ips": 1,
                           "response_bytes": 123, "known_size_responses": 1,
                           "size_coverage": 1.0})
         self.assertEqual(json.loads(analyzer.to_json())["summary"]["protocol_error_rates"],
@@ -280,7 +282,7 @@ class AnalyzerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
-            self.assertIn("<td>HTTP/2</td><td>2</td><td>1</td><td>50.00%</td><td>123 B</td><td>50.00%</td>",
+            self.assertIn("<td>HTTP/2</td><td>2</td><td>2</td><td>1</td><td>50.00%</td><td>123 B</td><td>50.00%</td>",
                           path.read_text(encoding="utf-8"))
 
     def test_method_error_rates_show_request_denominators(self):

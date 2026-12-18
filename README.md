@@ -89,6 +89,7 @@ They also count distinct client IPs for each host.
 Top referrer host details include response bytes, known-size response counts, and size coverage.
 Request protocol summaries include request and error counts and error rates.
 They also include response bytes, known-size response counts, and size coverage.
+Per-protocol summaries count distinct client IPs.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
 They also include distinct client IP counts, grouping query variants under the same path.
 Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
