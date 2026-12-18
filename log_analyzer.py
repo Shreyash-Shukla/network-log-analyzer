@@ -583,6 +583,16 @@ class NetworkLogAnalyzer:
             sized.groupby("ip")["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
             if not self.df.empty else {}
         )
+        bandwidth_ip_counts = sized.groupby("ip").agg(
+            requests=("status", "count"), known_sizes=("size_known", "sum"))
+        top_bandwidth_ip_details = {
+            ip: {"bytes": int(total),
+                 "requests": int(bandwidth_ip_counts.loc[ip, "requests"]),
+                 "known_size_responses": int(bandwidth_ip_counts.loc[ip, "known_sizes"]),
+                 "size_coverage": float(bandwidth_ip_counts.loc[ip, "known_sizes"] /
+                                        bandwidth_ip_counts.loc[ip, "requests"])}
+            for ip, total in top_bandwidth_ips.items()
+        }
         report_urls = self.df["url"].map(report_url)
         top_bandwidth_urls = (
             sized.groupby(report_urls)["size_sum"].sum().sort_values(ascending=False).head(10).to_dict()
@@ -865,6 +875,7 @@ class NetworkLogAnalyzer:
             "top_paths": top_paths,
             "top_urls": report_urls.value_counts().head(10).to_dict(),
             "top_bandwidth_ips": top_bandwidth_ips,
+            "top_bandwidth_ip_details": top_bandwidth_ip_details,
             "top_bandwidth_urls": top_bandwidth_urls,
             "top_bandwidth_paths": top_bandwidth_paths,
             "method_distribution": method_distribution,
@@ -938,8 +949,9 @@ class NetworkLogAnalyzer:
             for ip, stats in report["top_ip_summaries"].items()
         )
         bw_rows = "".join(
-            f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(bw)}</td></tr>"
-            for ip, bw in report.get("top_bandwidth_ips", {}).items()
+            f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(stats['bytes'])}</td>"
+            f"<td>{stats['requests']:,}</td><td>{stats['size_coverage']:.2%}</td></tr>"
+            for ip, stats in report["top_bandwidth_ip_details"].items()
         )
         bw_path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{format_bytes(stats['bytes'])}</td>"
@@ -1122,7 +1134,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>
-<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
+<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Size coverage</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th><th>Size coverage</th><th>Average known response size</th></tr>{bw_path_rows}</table>
 </body></html>"""
         return content

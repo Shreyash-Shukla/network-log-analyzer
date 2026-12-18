@@ -114,7 +114,7 @@ class DashboardTests(unittest.TestCase):
         encoded = base64.b64encode(log_line().encode()).decode()
         status, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         self.assertIn("Successfully analyzed", status.children)
-        self.assertEqual(len(content), 17)
+        self.assertEqual(len(content), 18)
         self.assertIn("Busiest URL Paths", self.visible_text(content))
         self.assertIn("Bandwidth Over Time", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
@@ -235,6 +235,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
                          ["avg_known_response_bytes"], 2048.0)
         self.assertNotIn("token=one", json.dumps(report))
+
+    def test_dashboard_shows_bandwidth_client_size_coverage(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", size="2048"),
+            log_line(ip="192.0.2.1", size="-"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Bandwidth Consumers", display)
+        self.assertIn("50.00%", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_bandwidth_ip_details"]
+                         ["192.0.2.1"]["known_size_responses"], 1)
 
     def test_dashboard_applies_high_error_rate_threshold_to_view_and_download(self):
         data = "\n".join([log_line(status=200), log_line(status=500)])

@@ -1184,6 +1184,24 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Top Bandwidth Consumers"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("IP address"), html.Th("Response bytes"),
+                        html.Th("Requests"), html.Th("Size coverage")
+                    ])),
+                    html.Tbody([
+                        html.Tr([
+                            html.Td(ip), html.Td(format_bytes(stats["bytes"])),
+                            html.Td(stats["requests"]),
+                            html.Td(f'{stats["size_coverage"]:.2%}')
+                        ]) for ip, stats in report["top_bandwidth_ip_details"].items()
+                    ]),
+                ], className="table table-striped") if report["top_bandwidth_ip_details"]
+                else html.P("No valid requests found.")
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Busiest URL Paths"),
                 html.Table([
                     html.Thead(html.Tr([

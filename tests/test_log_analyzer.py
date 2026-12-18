@@ -1514,6 +1514,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top Bandwidth Consumers", content)
         self.assertIn("3.42 KiB", content)
 
+    def test_top_bandwidth_clients_show_requests_and_size_coverage(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", size="2048"),
+            log_line(ip="192.0.2.1", size="-"),
+            log_line(ip="198.51.100.2", size="-"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_bandwidth_ip_details"]
+        self.assertEqual(details["192.0.2.1"], {
+            "bytes": 2048, "requests": 2, "known_size_responses": 1,
+            "size_coverage": 0.5,
+        })
+        self.assertEqual(details["198.51.100.2"]["size_coverage"], 0.0)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["top_bandwidth_ip_details"], details)
+        self.assertIn("<th>Size coverage</th>", analyzer.to_html())
+
     def test_aggregate_byte_counts_do_not_overflow_int64(self):
         large = 1 << 62
         total = (1 << 63) + 1
