@@ -230,6 +230,26 @@ class DashboardTests(unittest.TestCase):
                          ["example.com"]["auth_failures"], 1)
         self.assertNotIn("token=two", json.dumps(report))
 
+    def test_dashboard_excludes_literal_user_agent_text_in_downloads(self):
+        self.assertIn("exclude-user-agent-text", self.component_ids(app.layout))
+        data = "\n".join([
+            log_line(url="/excluded").replace("Mozilla/5.0 (Example Browser)", "Scanner.X/1.0"),
+            log_line(url="/kept").replace("Mozilla/5.0 (Example Browser)", "Scanner-X/1.0"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exclude_user_agent_text="scanner.x")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertIn("exclude user agent text: scanner.x", show_applied_filters(applied))
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"], {"/kept": 1})
+        rows = download_csv_rows(1, upload, "access.log", None, None, None,
+                                 False, applied_filters=applied)
+        self.assertEqual([row["url"] for row in csv.DictReader(StringIO(rows["content"]))],
+                         ["/kept"])
+
     def test_dashboard_user_agent_search_matches_view_and_download(self):
         data = "\n".join([
             log_line(url="/match").replace("Mozilla/5.0 (Example Browser)", "Scanner.X/1.0"),
