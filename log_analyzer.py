@@ -1406,7 +1406,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     exclude_path_prefix=None, exclude_status_family=None,
                     exclude_source_file=None, auth_failures_only=False,
                     exclude_protocol=None, exclude_referrer_host=None,
-                    exclude_user_agent_text=None):
+                    exclude_user_agent_text=None, exclude_url_text=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1517,6 +1517,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if url_text is not None:
             filtered_df = filtered_df[
                 filtered_df["url"].str.contains(str(url_text), regex=False, na=False)
+            ]
+
+        if exclude_url_text is not None:
+            filtered_df = filtered_df[
+                ~filtered_df["url"].str.contains(str(exclude_url_text), regex=False, na=False)
             ]
 
         if path is not None:

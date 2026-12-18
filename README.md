@@ -160,6 +160,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--exclude-protocol`: Exclude an exact request protocol, ignoring case. Can be combined with other filters.
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
+- `--exclude-url-text`: Exclude URLs containing a literal substring, including query text; case sensitive.
 - `--filter-user-agent-text`: Filter by a literal user agent substring, ignoring case.
 - `--exclude-user-agent-text`: Exclude a literal user agent substring, ignoring case.
 - `--filter-referrer-host`: Filter by exact referrer host, ignoring case. Use `(none)` for missing referrers or `(no host)` for relative or malformed referrers.

@@ -63,6 +63,7 @@ def main():
     url_filters = parser.add_mutually_exclusive_group()
     url_filters.add_argument('--filter-url', default=None, help='Filter logs matching a URL regex pattern')
     url_filters.add_argument('--filter-url-text', default=None, help='Filter logs containing literal URL text')
+    parser.add_argument('--exclude-url-text', default=None, help='Exclude URLs containing literal text, including query values')
     parser.add_argument('--filter-path', default=None, help='Filter by exact URL path, ignoring query strings')
     parser.add_argument('--filter-path-prefix', default=None, help='Filter URL paths by literal prefix, ignoring query strings')
     parser.add_argument('--exclude-path-prefix', default=None, help='Exclude URL paths by literal prefix, ignoring query strings')
@@ -185,7 +186,7 @@ def main():
         input_malformed = analyzer.malformed_lines
         if any([args.filter_ip, args.filter_cidr, args.exclude_cidr, args.exclude_ip, args.filter_source, args.exclude_source, args.filter_status is not None, args.filter_status_range, args.filter_status_family, args.exclude_status_family, args.exclude_status is not None, args.filter_method, args.exclude_method,
                 args.filter_protocol, args.exclude_protocol,
-                args.filter_url, args.filter_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path_prefix, args.exclude_path,
+                args.filter_url, args.filter_url_text, args.exclude_url_text, args.filter_path, args.filter_path_prefix, args.exclude_path_prefix, args.exclude_path,
                 args.start_date, args.end_date, args.errors_only,
                 args.auth_failures_only, args.bots_only,
                 args.exclude_bots,
@@ -211,6 +212,7 @@ def main():
                 exclude_protocol=args.exclude_protocol,
                 url_pattern=args.filter_url,
                 url_text=args.filter_url_text,
+                exclude_url_text=args.exclude_url_text,
                 path=args.filter_path,
                 path_prefix=args.filter_path_prefix,
                 exclude_path_prefix=args.exclude_path_prefix,
