@@ -170,7 +170,7 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_shows_referrer_hosts_without_query_values(self):
         data = "\n".join([
             log_line().replace('"-" "', '"https://example.com/path?token=secret" "'),
-            log_line(ip="198.51.100.2").replace(
+            log_line(ip="198.51.100.2", size="-").replace(
                 '"-" "', '"https://example.com/other?token=private" "'),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
@@ -180,12 +180,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("example.com", display)
         self.assertIn("Error rate", display)
         self.assertIn("Unique client IPs", display)
+        self.assertIn("Size coverage", display)
         self.assertNotIn("token=secret", display)
         report = json.loads(download_json_report(
             1, upload, "access.log", None, None, None, False,
         )["content"])
         self.assertEqual(report["summary"]["top_referrer_host_details"]
                          ["example.com"]["unique_ips"], 2)
+        self.assertEqual(report["summary"]["top_referrer_host_details"]
+                         ["example.com"]["size_coverage"], 0.5)
         self.assertNotIn("token=private", json.dumps(report))
 
     def test_dashboard_user_agent_search_matches_view_and_download(self):

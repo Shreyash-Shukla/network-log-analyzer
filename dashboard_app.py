@@ -1415,12 +1415,16 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([html.Th("Host"), html.Th("Requests"),
                                        html.Th("Errors"), html.Th("Error rate"),
-                                       html.Th("Unique client IPs")])),
+                                       html.Th("Unique client IPs"),
+                                       html.Th("Response bytes"),
+                                       html.Th("Size coverage")])),
                     html.Tbody([
                         html.Tr([html.Td(host), html.Td(stats["requests"]),
                                  html.Td(stats["errors"]),
                                  html.Td(f'{stats["error_rate"]:.2%}'),
-                                 html.Td(stats["unique_ips"])])
+                                 html.Td(stats["unique_ips"]),
+                                 html.Td(format_bytes(stats["response_bytes"])),
+                                 html.Td(f'{stats["size_coverage"]:.2%}')])
                         for host, stats in report["top_referrer_host_details"].items()
                     ]),
                 ], className="table table-striped")

@@ -1461,14 +1461,15 @@ class AnalyzerTests(unittest.TestCase):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
             log_line(status=200).replace('"-" "', '"https://example.com/a?token=one" "'),
-            log_line(ip="198.51.100.2", status=503).replace(
+            log_line(ip="198.51.100.2", status=503, size="-").replace(
                 '"-" "', '"https://example.com/b?token=two" "'),
             log_line(status=404),
         ]))
         details = analyzer.generate_traffic_report()["top_referrer_host_details"]
         self.assertEqual(details["example.com"],
                          {"requests": 2, "errors": 1, "error_rate": 0.5,
-                          "unique_ips": 2})
+                          "unique_ips": 2, "response_bytes": 123,
+                          "known_size_responses": 1, "size_coverage": 0.5})
         self.assertEqual(details["(none)"]["error_rate"], 1.0)
         payload = analyzer.to_json()
         self.assertNotIn("token=one", payload)
@@ -1478,7 +1479,7 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
-        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>50.00%</td><td>2</td>",
+        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
                       html)
         self.assertNotIn("token=one", html)
 

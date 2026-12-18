@@ -84,6 +84,7 @@ They also show how many distinct client IPs used each agent string.
 Top user agent details include response bytes, known-size response counts, and size coverage.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 They also count distinct client IPs for each host.
+Top referrer host details include response bytes, known-size response counts, and size coverage.
 Request protocol summaries include request and error counts and error rates.
 They also include response bytes, known-size response counts, and size coverage.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
