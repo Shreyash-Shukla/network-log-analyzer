@@ -78,6 +78,7 @@ The per-method summary includes response bytes, known-size response counts, and 
 It separates 4xx client errors from 5xx server errors for each HTTP method.
 Per-method summaries also count HTTP 401 and 403 authentication failures.
 They count HTTP 429 rate-limit responses by method.
+They also count 3xx redirects by method.
 Per-method summaries also count distinct client IPs.
 Top error paths include the number of distinct client IPs that received an error response.
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.

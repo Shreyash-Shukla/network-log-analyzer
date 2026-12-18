@@ -328,6 +328,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["method_error_rates"]["GET"]["rate_limited"], 1)
         self.assertEqual(report["summary"]["method_error_rates"]["POST"]["rate_limited"], 0)
 
+    def test_dashboard_shows_redirects_by_method(self):
+        data = "\n".join([
+            log_line(status=301),
+            log_line(status=404).replace('"GET ', '"POST '),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("3xx 1", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["method_error_rates"]["GET"]["redirects"], 1)
+        self.assertEqual(report["summary"]["method_error_rates"]["POST"]["redirects"], 0)
+
     def test_dashboard_shows_protocol_bytes_and_size_coverage(self):
         data = "\n".join([
             log_line(size="2048").replace("HTTP/1.1", "HTTP/2"),
