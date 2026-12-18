@@ -663,11 +663,14 @@ class DashboardTests(unittest.TestCase):
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
         _, content = update_output(upload, "access.log")
         self.assertIn("Likely bot requests", self.visible_text(content))
+        self.assertIn("Likely bot rate", self.visible_text(content))
         report = json.loads(download_json_report(
             1, upload, "access.log", None, None, None, False,
         )["content"])
         self.assertEqual([row["bot_requests"]
                           for row in report["summary"]["daily_traffic"]], [1, 0])
+        self.assertEqual([row["bot_request_rate"]
+                          for row in report["summary"]["daily_traffic"]], [0.5, 0.0])
 
     def test_dashboard_shows_authentication_failure_rate(self):
         data = "\n".join([log_line(status=401), log_line(status=200)])
