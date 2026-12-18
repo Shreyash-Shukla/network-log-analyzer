@@ -282,13 +282,14 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_shows_error_rates_by_method(self):
         data = "\n".join([
             log_line(status=200),
-            log_line(status=500),
+            log_line(ip="198.51.100.2", status=500),
             log_line(status=404).replace('"GET ', '"POST '),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("GET: 1/2 failed (50.00%)", display)
+        self.assertIn("2 client IPs", display)
         self.assertIn("POST: 1/1 failed (100.00%)", display)
         self.assertIn("4xx 0, 5xx 1", display)
         self.assertIn("4xx 1, 5xx 0", display)
@@ -297,6 +298,8 @@ class DashboardTests(unittest.TestCase):
         )["content"])
         self.assertEqual(report["summary"]["method_error_rates"]["GET"]
                          ["server_errors"], 1)
+        self.assertEqual(report["summary"]["method_error_rates"]["GET"]
+                         ["unique_ips"], 2)
 
     def test_dashboard_shows_protocol_bytes_and_size_coverage(self):
         data = "\n".join([

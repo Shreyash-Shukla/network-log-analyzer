@@ -997,6 +997,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Ul([
                                 html.Li(f"{method}: {stats['errors']:,}/{stats['requests']:,} "
                                         f"failed ({stats['error_rate']:.2%}); "
+                                        f"{stats['unique_ips']:,} client IPs; "
                                         f"4xx {stats['client_errors']:,}, "
                                         f"5xx {stats['server_errors']:,}; "
                                         f"{format_bytes(stats['response_bytes'])} responses; "
