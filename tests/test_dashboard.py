@@ -213,6 +213,23 @@ class DashboardTests(unittest.TestCase):
                          ["example.com"]["server_errors"], 1)
         self.assertNotIn("token=private", json.dumps(report))
 
+    def test_dashboard_shows_referrer_host_authentication_failures(self):
+        data = "\n".join([
+            log_line(status=401).replace('"-" "', '"https://example.com/a?token=one" "'),
+            log_line(status=404).replace('"-" "', '"https://example.com/b?token=two" "'),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("401/403", display)
+        self.assertNotIn("token=one", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_referrer_host_details"]
+                         ["example.com"]["auth_failures"], 1)
+        self.assertNotIn("token=two", json.dumps(report))
+
     def test_dashboard_user_agent_search_matches_view_and_download(self):
         data = "\n".join([
             log_line(url="/match").replace("Mozilla/5.0 (Example Browser)", "Scanner.X/1.0"),

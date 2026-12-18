@@ -1625,6 +1625,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(details["example.com"],
                          {"requests": 2, "errors": 1, "error_rate": 0.5,
                           "client_errors": 0, "server_errors": 1,
+                          "auth_failures": 0,
                           "unique_ips": 2, "response_bytes": 123,
                           "known_size_responses": 1, "size_coverage": 0.5})
         self.assertEqual(details["(none)"]["error_rate"], 1.0)
@@ -1638,9 +1639,22 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
-        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>0</td><td>1</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
+        self.assertIn("<td>example.com</td><td>2</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
                       html)
         self.assertNotIn("token=one", html)
+
+    def test_referrer_hosts_count_authentication_failures_without_url_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=401).replace('"-" "', '"https://example.com/a?token=one" "'),
+            log_line(status=403).replace('"-" "', '"https://example.com/b?token=two" "'),
+            log_line(status=404).replace('"-" "', '"https://example.com/c?token=three" "'),
+        ]))
+        details = analyzer.generate_traffic_report()["top_referrer_host_details"]["example.com"]
+        self.assertEqual(details["auth_failures"], 2)
+        self.assertEqual(details["client_errors"], 3)
+        self.assertNotIn("token=one", analyzer.to_json())
+        self.assertIn("<th>401/403</th>", analyzer.to_html())
 
     def test_user_agent_text_filter_is_literal_and_case_insensitive(self):
         lines = "\n".join([
