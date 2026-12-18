@@ -1152,6 +1152,27 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>first.log</td><td>HTTP/2</td><td>1</td>",
                       analyzer.to_html())
 
+    def test_method_distribution_by_input_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(), log_line().replace('"GET ', '"POST '),
+            ])),
+            ("second.log", log_line().replace('"GET ', '"POST ')),
+            ("empty.log", "bad line"),
+        ])
+        expected = {"first.log": {"GET": 1, "POST": 1},
+                    "second.log": {"POST": 1}, "empty.log": {}}
+        self.assertEqual(analyzer.generate_traffic_report()["source_method_distributions"],
+                         expected)
+        self.assertEqual(analyzer.filter_logs(source_file="first.log")
+                         .generate_traffic_report()["source_method_distributions"],
+                         {"first.log": expected["first.log"],
+                          "second.log": {}, "empty.log": {}})
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_method_distributions"], expected)
+        self.assertIn("<td>first.log</td><td>POST</td><td>1</td>", analyzer.to_html())
+
     def test_source_summaries_count_redirect_responses(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

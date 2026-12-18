@@ -463,6 +463,23 @@ class DashboardTests(unittest.TestCase):
             "second.log": {"HTTP/2": 1},
         })
 
+    def test_dashboard_shows_methods_by_source(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(), log_line().replace('"GET ', '"POST '),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line().replace('"GET ', '"POST ').encode()).decode()
+        _, content = update_output([first, second], ["first.log", "second.log"])
+        self.assertIn("HTTP Methods by Source", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, [first, second], ["first.log", "second.log"],
+            None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["source_method_distributions"], {
+            "first.log": {"GET": 1, "POST": 1},
+            "second.log": {"POST": 1},
+        })
+
     def test_dashboard_shows_daily_authentication_failures(self):
         data = "\n".join([
             log_line(status=401),

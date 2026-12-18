@@ -1073,6 +1073,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for protocol, count in protocols.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("HTTP Methods by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Method"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(method), html.Td(count)])
+                        for name, methods in report["source_method_distributions"].items()
+                        for method, count in methods.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([
