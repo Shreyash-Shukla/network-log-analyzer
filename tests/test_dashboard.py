@@ -310,6 +310,7 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("Request Protocols: HTTP/2 2", display)
+        self.assertIn("4xx 0, 5xx 0", display)
         self.assertIn("2 client IPs", display)
         self.assertIn("2.00 KiB responses, size coverage 50.00%", display)
         report = json.loads(download_json_report(
