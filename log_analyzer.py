@@ -904,6 +904,7 @@ class NetworkLogAnalyzer:
         hourly = timeline_data.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"), unique_paths=("path", "nunique"),
+            bot_requests=("is_bot", "sum"),
             bytes=("size_sum", "sum"), rate_limited=("is_rate_limited", "sum"),
             redirects=("is_redirect", "sum"),
             client_errors=("is_client_error", "sum"),
@@ -916,6 +917,7 @@ class NetworkLogAnalyzer:
                 "requests": int(row["requests"]),
                 "unique_ips": int(row["unique_ips"]),
                 "unique_paths": int(row["unique_paths"]),
+                "bot_requests": int(row["bot_requests"]),
                 "errors": int(row["errors"]),
                 "error_rate": float(row["errors"] / row["requests"]),
                 "bytes": int(row["bytes"]),
@@ -931,6 +933,7 @@ class NetworkLogAnalyzer:
         daily = timeline_data.groupby(self.df["datetime"].dt.floor("D")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"), unique_paths=("path", "nunique"),
+            bot_requests=("is_bot", "sum"),
             bytes=("size_sum", "sum"), rate_limited=("is_rate_limited", "sum"),
             redirects=("is_redirect", "sum"),
             client_errors=("is_client_error", "sum"),
@@ -941,6 +944,7 @@ class NetworkLogAnalyzer:
             {"date_utc": day.date().isoformat(), "requests": int(row["requests"]),
              "unique_ips": int(row["unique_ips"]),
              "unique_paths": int(row["unique_paths"]),
+             "bot_requests": int(row["bot_requests"]),
              "errors": int(row["errors"]),
              "error_rate": float(row["errors"] / row["requests"]),
              "bytes": int(row["bytes"]), "rate_limited": int(row["rate_limited"]),
@@ -1034,6 +1038,7 @@ class NetworkLogAnalyzer:
         hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"),
+            bot_requests=("is_bot", "sum"),
             bytes=("size_sum", "sum")
         )
         status = self.df["status"].value_counts()
@@ -1045,6 +1050,8 @@ class NetworkLogAnalyzer:
         traffic_figure.update_traces(name="Requests", showlegend=True)
         traffic_figure.add_scatter(x=hourly.index, y=hourly["unique_ips"],
                                    mode="lines+markers", name="Unique client IPs")
+        traffic_figure.add_scatter(x=hourly.index, y=hourly["bot_requests"],
+                                   mode="lines+markers", name="Likely bot requests")
         return {
             "traffic_timeline": traffic_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
@@ -1177,6 +1184,7 @@ class NetworkLogAnalyzer:
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
+            f"<td>{item['bot_requests']:,}</td>"
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
             f"<td>{item['rate_limited']:,}</td><td>{item['redirects']:,}</td>"
@@ -1188,6 +1196,7 @@ class NetworkLogAnalyzer:
         daily_rows = "".join(
             f"<tr><td>{item['date_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
+            f"<td>{item['bot_requests']:,}</td>"
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
             f"<td>{item['rate_limited']:,}</td><td>{item['redirects']:,}</td>"
@@ -1307,8 +1316,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
-<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
-<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
+<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
+<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>

@@ -75,6 +75,7 @@ Hourly and daily rows separate all 4xx client errors from 5xx server errors.
 They also count 3xx redirects by observed UTC hour and day.
 Hourly and daily traffic summaries count distinct client IPs; the dashboard's hourly traffic chart plots that count alongside requests.
 Hourly and daily summaries also count distinct URL paths, grouping query variants together.
+They count likely bot requests by observed UTC hour and day, and the dashboard plots hourly bot requests.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 It separates 4xx client errors from 5xx server errors for each HTTP method.
 Per-method summaries also count HTTP 401 and 403 authentication failures.

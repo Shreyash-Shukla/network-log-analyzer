@@ -469,12 +469,12 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         expected = [
             {"hour_start_utc": "2000-10-10T20:00:00Z", "requests": 2,
-             "unique_ips": 1, "unique_paths": 1,
+             "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "errors": 1, "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 1,
              "server_errors": 0, "auth_failures": 0},
             {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1,
-             "unique_ips": 1, "unique_paths": 1,
+             "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "errors": 1, "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 0,
              "server_errors": 1, "auth_failures": 0},
@@ -583,6 +583,24 @@ class AnalyzerTests(unittest.TestCase):
         self.assertNotIn("token=one", analyzer.to_json())
         self.assertIn("<th>Unique paths</th>", analyzer.to_html())
 
+    def test_hourly_and_daily_traffic_count_likely_bots(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line().replace(AGENT, "ExampleBot/1.0"),
+            log_line(),
+            log_line().replace(AGENT, "ExampleCrawler/1.0").replace("13:55:36", "14:55:36"),
+            log_line().replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual([row["bot_requests"] for row in report["hourly_traffic"]],
+                         [1, 1, 0])
+        self.assertEqual([row["bot_requests"] for row in report["daily_traffic"]],
+                         [2, 0])
+        traffic = analyzer.create_visualizations()["traffic_timeline"]
+        self.assertEqual(list(traffic.data[2].y), [1, 1, 0])
+        self.assertEqual(traffic.data[2].name, "Likely bot requests")
+        self.assertIn("<th>Likely bot requests</th>", analyzer.to_html())
+
     def test_peak_hour_tie_uses_earliest_observed_hour(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
@@ -601,13 +619,13 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         expected = [
             {"date_utc": "2000-10-10", "requests": 2, "unique_ips": 1,
-             "unique_paths": 1,
+             "unique_paths": 1, "bot_requests": 0,
              "errors": 1,
              "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 1,
              "server_errors": 0, "auth_failures": 0},
             {"date_utc": "2000-10-11", "requests": 1, "unique_ips": 1,
-             "unique_paths": 1,
+             "unique_paths": 1, "bot_requests": 0,
              "errors": 1,
              "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 0,
