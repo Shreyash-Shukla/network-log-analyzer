@@ -580,9 +580,14 @@ class NetworkLogAnalyzer:
         }
         protocol_distribution = self.df["protocol"].value_counts().to_dict()
         protocol_errors = self.df.groupby("protocol")["is_error"].sum()
+        protocol_sizes = sized.groupby("protocol").agg(
+            response_bytes=("size_sum", "sum"), known_sizes=("size_known", "sum"))
         protocol_error_rates = {
             protocol: {"requests": int(count), "errors": int(protocol_errors[protocol]),
-                       "error_rate": float(protocol_errors[protocol] / count)}
+                       "error_rate": float(protocol_errors[protocol] / count),
+                       "response_bytes": int(protocol_sizes.loc[protocol, "response_bytes"]),
+                       "known_size_responses": int(protocol_sizes.loc[protocol, "known_sizes"]),
+                       "size_coverage": float(protocol_sizes.loc[protocol, "known_sizes"] / count)}
             for protocol, count in protocol_distribution.items()
         }
         top_bandwidth_ips = (
@@ -1086,7 +1091,9 @@ class NetworkLogAnalyzer:
         )
         protocol_rows = "".join(
             f"<tr><td>{escape(str(protocol))}</td><td>{stats['requests']:,}</td>"
-            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
+            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{format_bytes(stats['response_bytes'])}</td>"
+            f"<td>{stats['size_coverage']:.2%}</td></tr>"
             for protocol, stats in report["protocol_error_rates"].items()
         )
         agent_rows = "".join(
@@ -1144,7 +1151,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
-<h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{protocol_rows}</table>
+<h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{referrer_rows}</table>
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>

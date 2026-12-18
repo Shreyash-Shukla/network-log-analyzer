@@ -292,6 +292,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["method_error_rates"]["GET"]
                          ["server_errors"], 1)
 
+    def test_dashboard_shows_protocol_bytes_and_size_coverage(self):
+        data = "\n".join([
+            log_line(size="2048").replace("HTTP/1.1", "HTTP/2"),
+            log_line(size="-").replace("HTTP/1.1", "HTTP/2"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Request Protocols: HTTP/2 2", display)
+        self.assertIn("2.00 KiB responses, size coverage 50.00%", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["protocol_error_rates"]["HTTP/2"]
+                         ["known_size_responses"], 1)
+
     def test_dashboard_groups_error_paths(self):
         data = "\n".join([
             log_line(url="/checkout?cart=one", status=500),

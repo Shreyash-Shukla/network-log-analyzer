@@ -933,7 +933,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             )),
                             html.P("Request Protocols: " + ", ".join(
                                 f"{protocol} {stats['requests']:,} "
-                                f"({stats['errors']:,} errors, {stats['error_rate']:.2%})"
+                                f"({stats['errors']:,} errors, {stats['error_rate']:.2%}; "
+                                f"{format_bytes(stats['response_bytes'])} responses, "
+                                f"size coverage {stats['size_coverage']:.2%})"
                                 for protocol, stats in
                                 report["protocol_error_rates"].items()
                             )),
