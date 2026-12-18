@@ -1233,7 +1233,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Thead(html.Tr([
                         html.Th("URL path"), html.Th("Requests"),
                         html.Th("Response bytes"), html.Th("Unique client IPs"),
-                        html.Th("Errors"),
+                        html.Th("Errors"), html.Th("4xx"), html.Th("5xx"),
                         html.Th("Error rate")
                     ])),
                     html.Tbody([
@@ -1242,6 +1242,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(format_bytes(stats["bytes"])),
                             html.Td(stats["unique_ips"]),
                             html.Td(stats["errors"]),
+                            html.Td(stats["client_errors"]),
+                            html.Td(stats["server_errors"]),
                             html.Td(f'{stats["error_rate"]:.2%}')
                         ]) for path, stats in report["top_paths"].items()
                     ]),

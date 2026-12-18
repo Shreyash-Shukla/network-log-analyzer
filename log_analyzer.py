@@ -685,16 +685,22 @@ class NetworkLogAnalyzer:
             }
             for ip, count in error_counts.items()
         }
-        paths = sized.assign(path=self.df["url"].map(request_path))
+        paths = sized.assign(path=self.df["url"].map(request_path),
+                             is_client_error=sized["status"].between(400, 499),
+                             is_server_error=sized["status"].between(500, 599))
         path_totals = paths.groupby("path").agg(
             requests=("status", "count"), bytes=("size_sum", "sum"),
             errors=("is_error", "sum"), unique_ips=("ip", "nunique"),
+            client_errors=("is_client_error", "sum"),
+            server_errors=("is_server_error", "sum"),
             known_sizes=("size_known", "sum"),
         )
         busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
         top_paths = {
             path: {"requests": int(stats["requests"]), "bytes": int(stats["bytes"]),
                    "errors": int(stats["errors"]),
+                   "client_errors": int(stats["client_errors"]),
+                   "server_errors": int(stats["server_errors"]),
                    "unique_ips": int(stats["unique_ips"]),
                    "error_rate": float(stats["errors"] / stats["requests"])}
             for path, stats in busiest_paths.iterrows()
@@ -1182,6 +1188,7 @@ class NetworkLogAnalyzer:
             f"<tr><td>{escape(str(path))}</td><td>{stats['requests']:,}</td>"
             f"<td>{format_bytes(stats['bytes'])}</td>"
             f"<td>{stats['unique_ips']:,}</td><td>{stats['errors']:,}</td>"
+            f"<td>{stats['client_errors']:,}</td><td>{stats['server_errors']:,}</td>"
             f"<td>{stats['error_rate']:.2%}</td></tr>"
             for path, stats in report["top_paths"].items()
         )
@@ -1225,7 +1232,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{referrer_rows}</table>
-<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th></tr>{path_rows}</table>
+<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>

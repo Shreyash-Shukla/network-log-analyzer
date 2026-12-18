@@ -95,6 +95,7 @@ They also include response bytes, known-size response counts, and size coverage.
 Per-protocol summaries count distinct client IPs and split 4xx client errors from 5xx server errors.
 They also count HTTP 401 and 403 authentication failures.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
+They split 4xx client errors from 5xx server errors.
 They also include distinct client IP counts, grouping query variants under the same path.
 Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
 Top bandwidth client IPs show request counts and known response-size coverage alongside bytes, including in the dashboard.

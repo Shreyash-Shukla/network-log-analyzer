@@ -348,6 +348,11 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("/checkout", display)
         self.assertNotIn("cart=one", display)
         self.assertIn("Busiest URL Paths", display)
+        self.assertIn("4xx", display)
+        self.assertIn("5xx", display)
+        self.assertEqual(json.loads(download_json_report(
+            1, f"data:text/plain;base64,{encoded}", "access.log", None, None, None, False,
+        )["content"])["summary"]["top_paths"]["/checkout"]["server_errors"], 1)
 
     def test_dashboard_shows_top_404_paths(self):
         data = "\n".join([
