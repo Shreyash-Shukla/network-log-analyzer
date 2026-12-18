@@ -30,7 +30,7 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "auth_failure_threshold", "auth_window_seconds",
                "burst_threshold", "burst_window_seconds",
                "exfiltration_threshold", "suspicious_user_agent_max_length",
-               "auth_failures_only")
+               "auth_failures_only", "exclude_protocol")
 FINDING_SETTINGS = {"error_rate_threshold", "not_found_threshold",
                     "not_found_window_seconds", "server_error_threshold",
                     "server_error_window_seconds", "ip_error_rate_threshold",
@@ -165,6 +165,10 @@ app.layout = dbc.Container([
                                           placeholder='Exclude uploaded source filename'), md=3),
                     ], className='g-2 mt-2'),
                     dbc.Row([
+                        dbc.Col(dbc.Input(id='exclude-protocol',
+                                          placeholder='Exclude protocol, e.g. HTTP/2'), md=3),
+                    ], className='g-2 mt-2'),
+                    dbc.Row([
                         dbc.Col(dbc.Input(id='server-error-threshold', type='number',
                                           min=1, step=1, value=10,
                                           placeholder='5xx burst count'), md=3),
@@ -293,7 +297,8 @@ def show_applied_filters(applied_filters):
      State('burst-threshold', 'value'), State('burst-window', 'value'),
      State('exfiltration-threshold', 'value'),
      State('suspicious-agent-max-length', 'value'),
-     State('filter-auth-failures', 'value')]
+     State('filter-auth-failures', 'value'),
+     State('exclude-protocol', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
@@ -315,7 +320,7 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       burst_threshold=None, burst_window_seconds=None,
                       exfiltration_threshold=None,
                       suspicious_user_agent_max_length=None,
-                      auth_failures_only=False):
+                      auth_failures_only=False, exclude_protocol=None):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
               bot_only, status_end, source_file, path, protocol, query_filter,
               size_filter, user_agent_text, min_response_bytes,
@@ -330,14 +335,14 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
               high_frequency_threshold, auth_failure_threshold,
               auth_window_seconds, burst_threshold, burst_window_seconds,
               exfiltration_threshold, suspicious_user_agent_max_length,
-              auth_failures_only)
+              auth_failures_only, exclude_protocol)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
 
 def applied_filter_args(applied_filters, current_values):
     if applied_filters is None:
-        return current_values
+        return tuple(current_values) + (None,) * (len(FILTER_KEYS) - len(current_values))
     return tuple(applied_filters.get(key) for key in FILTER_KEYS)
 
 
@@ -671,7 +676,7 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                     burst_threshold=None, burst_window_seconds=None,
                     exfiltration_threshold=None,
                     suspicious_user_agent_max_length=None,
-                    auth_failures_only=False):
+                    auth_failures_only=False, exclude_protocol=None):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -777,7 +782,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             bool(exclude_path_prefix and exclude_path_prefix.strip()),
             exclude_status_family,
             bool(exclude_source_file and exclude_source_file.strip()),
-            auth_failures_only]):
+            auth_failures_only,
+            bool(exclude_protocol and exclude_protocol.strip())]):
         if bot_only and exclude_bots:
             raise ValueError("Bots only and Exclude bots cannot both be selected")
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
@@ -823,6 +829,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                                  if exclude_path_prefix and exclude_path_prefix.strip() else None),
             exclude_path=exclude_path.strip() if exclude_path and exclude_path.strip() else None,
             protocol=protocol.strip() if protocol and protocol.strip() else None,
+            exclude_protocol=(exclude_protocol.strip()
+                              if exclude_protocol and exclude_protocol.strip() else None),
             has_query={'with': True, 'without': False}.get(query_filter),
             size_known={'known': True, 'unknown': False}.get(size_filter),
             user_agent_text=user_agent_text.strip() if user_agent_text and user_agent_text.strip() else None,
@@ -855,7 +863,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                   burst_threshold=None, burst_window_seconds=None,
                   exfiltration_threshold=None,
                   suspicious_user_agent_max_length=None,
-                  auth_failures_only=False):
+                  auth_failures_only=False, exclude_protocol=None):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -875,7 +883,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             high_frequency_threshold, auth_failure_threshold,
             auth_window_seconds, burst_threshold, burst_window_seconds,
             exfiltration_threshold, suspicious_user_agent_max_length,
-            auth_failures_only
+            auth_failures_only, exclude_protocol
         )
         analyzer.detect_anomalies()
         

@@ -1398,6 +1398,28 @@ class DashboardTests(unittest.TestCase):
                                           False, protocol="HTTP/2")
         self.assertEqual(json.loads(downloaded["content"])["summary"]["total_requests"], 1)
 
+    def test_dashboard_excludes_protocol_in_view_and_downloads(self):
+        self.assertIn("exclude-protocol", self.component_ids(app.layout))
+        data = "\n".join([
+            log_line(status=200),
+            log_line(status=404).replace("HTTP/1.1", "HTTP/2"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, content, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exclude_protocol="http/2")
+        self.assertIn("Showing 1 of 2 valid requests", status.children)
+        self.assertIn("exclude protocol: http/2", show_applied_filters(applied))
+        self.assertIn("Request Protocols: HTTP/1.1 1", self.visible_text(content))
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["status_distribution"],
+                         {"200": 1})
+        rows = download_csv_rows(1, upload, "access.log", None, None, None,
+                                 False, applied_filters=applied)
+        self.assertEqual([row["status"] for row in csv.DictReader(StringIO(rows["content"]))],
+                         ["200"])
+
     def test_dashboard_csv_download_matches_filters_and_escapes_formulas(self):
         data = "\n".join([
             log_line(ip="=1+1", status=404, size="200"),

@@ -159,6 +159,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--exclude-method`: Exclude one HTTP method, ignoring case; available in the dashboard too.
 - `--filter-protocol`: Filter by exact request protocol (case insensitive), such as `HTTP/2`.
 - `--exclude-protocol`: Exclude an exact request protocol, ignoring case. Can be combined with other filters.
+  The dashboard provides the same exclusion and uses the last applied value for downloads.
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
 - `--exclude-url-text`: Exclude URLs containing a literal substring, including query text; case sensitive.
