@@ -445,6 +445,9 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(download_json_report(
             1, f"data:text/plain;base64,{encoded}", "access.log", None, None, None, False,
         )["content"])["summary"]["top_paths"]["/checkout"]["size_coverage"], 0.5)
+        self.assertEqual(json.loads(download_json_report(
+            1, f"data:text/plain;base64,{encoded}", "access.log", None, None, None, False,
+        )["content"])["summary"]["top_error_paths"]["/checkout"]["server_errors"], 1)
 
     def test_dashboard_shows_top_404_paths(self):
         data = "\n".join([

@@ -1278,12 +1278,15 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Table([
                         html.Thead(html.Tr([
                             html.Th("URL path"), html.Th("Errors"),
+                            html.Th("4xx"), html.Th("5xx"),
                             html.Th("Requests"), html.Th("Error rate"),
                             html.Th("Affected client IPs")
                         ])),
                         html.Tbody([
                             html.Tr([
                                 html.Td(path), html.Td(stats["errors"]),
+                                html.Td(stats["client_errors"]),
+                                html.Td(stats["server_errors"]),
                                 html.Td(stats["requests"]),
                                 html.Td(f'{stats["error_rate"]:.2%}'),
                                 html.Td(stats["unique_error_ips"])

@@ -82,6 +82,7 @@ They count HTTP 429 rate-limit responses by method.
 They also count 3xx redirects by method.
 Per-method summaries also count distinct client IPs.
 Top error paths include the number of distinct client IPs that received an error response.
+They split 4xx client errors from 5xx server errors for each path.
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.
 The summary reports the total HTTP 401/403 count and its share of valid requests.
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.

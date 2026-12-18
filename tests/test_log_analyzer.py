@@ -2001,6 +2001,7 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         paths = analyzer.generate_traffic_report()["top_error_paths"]
         self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3,
+                                               "client_errors": 1, "server_errors": 1,
                                                "error_rate": 2 / 3,
                                                "unique_error_ips": 1})
         self.assertNotIn("secret-one", str(paths))
@@ -2012,6 +2013,7 @@ class AnalyzerTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             data = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertIn("Top Error Paths", html)
+        self.assertIn("<th>Errors</th><th>4xx</th><th>5xx</th>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
