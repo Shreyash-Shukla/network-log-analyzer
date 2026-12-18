@@ -1231,12 +1231,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Table([
                         html.Thead(html.Tr([
                             html.Th("URL path"), html.Th("Response bytes"),
-                            html.Th("Requests")
+                            html.Th("Requests"), html.Th("Size coverage"),
+                            html.Th("Average known response size")
                         ])),
                         html.Tbody([
                             html.Tr([
                                 html.Td(path), html.Td(format_bytes(stats["bytes"])),
-                                html.Td(stats["requests"])
+                                html.Td(stats["requests"]),
+                                html.Td(f'{stats["size_coverage"]:.2%}'),
+                                html.Td(format_bytes(stats["avg_known_response_bytes"])
+                                        if stats["avg_known_response_bytes"] is not None
+                                        else "N/A")
                             ]) for path, stats in report["top_bandwidth_paths"].items()
                         ])
                     ], className="table table-striped") if report["top_bandwidth_paths"]

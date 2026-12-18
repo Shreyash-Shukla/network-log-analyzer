@@ -218,6 +218,24 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("source_file: access.log", display)
         self.assertIn("line_number: 1", display)
 
+    def test_dashboard_shows_bandwidth_path_size_coverage(self):
+        data = "\n".join([
+            log_line(url="/mixed?token=one", size="2048"),
+            log_line(url="/mixed?token=two", size="-"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Top Bandwidth Paths", display)
+        self.assertIn("Average known response size", display)
+        self.assertIn("50.00%", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
+                         ["avg_known_response_bytes"], 2048.0)
+        self.assertNotIn("token=one", json.dumps(report))
+
     def test_dashboard_applies_high_error_rate_threshold_to_view_and_download(self):
         data = "\n".join([log_line(status=200), log_line(status=500)])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()

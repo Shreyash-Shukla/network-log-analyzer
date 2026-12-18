@@ -630,6 +630,7 @@ class NetworkLogAnalyzer:
         path_totals = paths.groupby("path").agg(
             requests=("status", "count"), bytes=("size_sum", "sum"),
             errors=("is_error", "sum"), unique_ips=("ip", "nunique"),
+            known_sizes=("size_known", "sum"),
         )
         busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
         top_paths = {
@@ -641,7 +642,12 @@ class NetworkLogAnalyzer:
         }
         bandwidth_paths = path_totals.sort_values(["bytes", "requests"], ascending=False).head(10)
         top_bandwidth_paths = {
-            path: {"bytes": int(stats["bytes"]), "requests": int(stats["requests"])}
+            path: {"bytes": int(stats["bytes"]), "requests": int(stats["requests"]),
+                   "known_size_responses": int(stats["known_sizes"]),
+                   "size_coverage": float(stats["known_sizes"] / stats["requests"]),
+                   "avg_known_response_bytes": (
+                       float(stats["bytes"] / stats["known_sizes"])
+                       if stats["known_sizes"] else None)}
             for path, stats in bandwidth_paths.iterrows()
         }
         path_counts = paths.groupby("path")["is_error"].agg(["sum", "count"])
@@ -937,7 +943,8 @@ class NetworkLogAnalyzer:
         )
         bw_path_rows = "".join(
             f"<tr><td>{escape(str(path))}</td><td>{format_bytes(stats['bytes'])}</td>"
-            f"<td>{stats['requests']:,}</td></tr>"
+            f"<td>{stats['requests']:,}</td><td>{stats['size_coverage']:.2%}</td>"
+            f"<td>{format_bytes(stats['avg_known_response_bytes']) if stats['avg_known_response_bytes'] is not None else 'N/A'}</td></tr>"
             for path, stats in report["top_bandwidth_paths"].items()
         )
         error_rows = "".join(
@@ -1116,7 +1123,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>
 <h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th></tr>{bw_rows}</table>
-<h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th></tr>{bw_path_rows}</table>
+<h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th><th>Size coverage</th><th>Average known response size</th></tr>{bw_path_rows}</table>
 </body></html>"""
         return content
 

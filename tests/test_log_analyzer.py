@@ -1547,7 +1547,10 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         paths = analyzer.generate_traffic_report()["top_bandwidth_paths"]
         self.assertEqual(list(paths)[:2], ["/api", "/other"])
-        self.assertEqual(paths["/api"], {"bytes": 3000, "requests": 2})
+        self.assertEqual(paths["/api"], {
+            "bytes": 3000, "requests": 2, "known_size_responses": 2,
+            "size_coverage": 1.0, "avg_known_response_bytes": 1500.0,
+        })
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
             json_path = Path(directory) / "report.json"
@@ -1559,6 +1562,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>/api</td><td>2.93 KiB</td><td>2</td>", html)
         self.assertNotIn("token=one", html)
         self.assertEqual(data["summary"]["top_bandwidth_paths"]["/api"]["bytes"], 3000)
+
+    def test_bandwidth_paths_exclude_unknown_sizes_from_average(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/mixed?token=one", size="2048"),
+            log_line(url="/mixed?token=two", size="-"),
+            log_line(url="/unknown", size="-"),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_bandwidth_paths"]
+        self.assertEqual(paths["/mixed"]["known_size_responses"], 1)
+        self.assertEqual(paths["/mixed"]["size_coverage"], 0.5)
+        self.assertEqual(paths["/mixed"]["avg_known_response_bytes"], 2048.0)
+        self.assertIsNone(paths["/unknown"]["avg_known_response_bytes"])
+        self.assertEqual(paths["/unknown"]["size_coverage"], 0.0)
+        self.assertNotIn("token=one", analyzer.to_json())
+        self.assertIn("<td>/unknown</td><td>0 B</td><td>1</td><td>0.00%</td><td>N/A</td>",
+                      analyzer.to_html())
 
     def test_reports_redact_query_text_but_rows_keep_original_url(self):
         analyzer = NetworkLogAnalyzer(exfiltration_threshold=100)

@@ -82,6 +82,7 @@ They also count distinct client IPs for each host.
 Request protocol summaries include request and error counts and error rates.
 The busiest URL paths include error counts and rates alongside request and response-byte totals in HTML, JSON, and the dashboard.
 They also include distinct client IP counts, grouping query variants under the same path.
+Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
 Paths returning HTTP 3xx responses are ranked in the same way.
 
