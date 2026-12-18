@@ -1717,6 +1717,29 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["summary"]["top_urls"],
                              {"/match": 1})
 
+    def test_exclude_user_agent_text_is_literal_and_case_insensitive(self):
+        lines = "\n".join([
+            log_line(url="/excluded").replace(AGENT, "Scanner.X/1.0"),
+            log_line(url="/kept").replace(AGENT, "Scanner-X/1.0"),
+            log_line(url="/plain"),
+        ])
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_user_agent_text="scanner.x")
+                         .df["url"].tolist(), ["/kept", "/plain"])
+        self.assertEqual(analyzer.filter_logs(exclude_user_agent_text="SCANNER.X",
+                                              user_agent_text="scanner")
+                         .df["url"].tolist(), ["/kept"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                "--exclude-user-agent-text", "scanner.x", "--no-html", "--json", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 2)
+
     def test_bot_traffic_report_and_cli_filter(self):
         lines = "\n".join([
             log_line(size="100").replace(AGENT, "Googlebot/2.1"),
