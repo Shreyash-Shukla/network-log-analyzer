@@ -1560,6 +1560,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(details["ExampleBot/1.0"],
                          {"requests": 2, "errors": 1, "error_rate": 0.5,
                           "client_errors": 0, "server_errors": 1,
+                          "auth_failures": 0,
                           "unique_ips": 2, "response_bytes": 123,
                           "known_size_responses": 1, "size_coverage": 0.5})
         self.assertEqual(details["Other/1.0"]["error_rate"], 1.0)
@@ -1572,8 +1573,22 @@ class AnalyzerTests(unittest.TestCase):
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             html = path.read_text(encoding="utf-8")
-        self.assertIn("<td>ExampleBot/1.0</td><td>2</td><td>1</td><td>0</td><td>1</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
+        self.assertIn("<td>ExampleBot/1.0</td><td>2</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td><td>2</td><td>123 B</td><td>50.00%</td>",
                       html)
+
+    def test_top_user_agents_count_authentication_failures(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=401).replace(AGENT, "Client/1.0"),
+            log_line(status=403).replace(AGENT, "Client/1.0"),
+            log_line(status=404).replace(AGENT, "Client/1.0"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_user_agent_details"]["Client/1.0"]
+        self.assertEqual(details["auth_failures"], 2)
+        self.assertEqual(details["client_errors"], 3)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["top_user_agent_details"]["Client/1.0"]["auth_failures"], 2)
+        self.assertIn("<th>401/403</th>", analyzer.to_html())
 
     def test_top_referrer_hosts_hide_paths_and_query_values(self):
         analyzer = NetworkLogAnalyzer()

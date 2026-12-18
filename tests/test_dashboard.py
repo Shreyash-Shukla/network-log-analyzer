@@ -162,6 +162,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(report["summary"]["top_user_agent_details"]
                          ["ExampleBot/1.0"]["server_errors"], 1)
 
+    def test_dashboard_shows_user_agent_authentication_failures(self):
+        data = "\n".join([
+            log_line(status=401).replace("Mozilla/5.0 (Example Browser)", "Client/1.0"),
+            log_line(status=404).replace("Mozilla/5.0 (Example Browser)", "Client/1.0"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("401/403", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_user_agent_details"]
+                         ["Client/1.0"]["auth_failures"], 1)
+
     def test_dashboard_shows_suspicious_agent_source_location(self):
         line = log_line().replace("Mozilla/5.0 (Example Browser)", "curl/8.0")
         upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
