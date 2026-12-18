@@ -167,6 +167,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--exclude-user-agent-text`: Exclude a literal user agent substring, ignoring case.
 - `--filter-referrer-host`: Filter by exact referrer host, ignoring case. Use `(none)` for missing referrers or `(no host)` for relative or malformed referrers.
 - `--exclude-referrer-host`: Exclude an exact referrer host, ignoring case. The same `(none)` and `(no host)` labels apply.
+  The dashboard provides the same exclusion and uses the last applied value for downloads.
 - `--filter-path`: Filter by exact URL path, ignoring query strings.
 - `--filter-path-prefix`: Filter by a literal URL path prefix, ignoring query strings; use a trailing slash to match a directory such as `/api/`.
 - `--exclude-path-prefix`: Exclude a literal URL path prefix, ignoring query strings; available in the dashboard too.

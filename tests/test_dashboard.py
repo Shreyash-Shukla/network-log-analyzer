@@ -1176,6 +1176,28 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
                          {"/match": 1})
 
+    def test_dashboard_excludes_referrer_host_in_view_and_downloads(self):
+        self.assertIn("exclude-referrer-host", self.component_ids(app.layout))
+        data = "\n".join([
+            log_line(url="/excluded").replace('"-" "', '"https://EXAMPLE.com/a?q=one" "'),
+            log_line(url="/kept").replace('"-" "', '"https://elsewhere.test/b" "'),
+            log_line(url="/none"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exclude_referrer_host="example.com")
+        self.assertIn("Showing 2 of 3 valid requests", status.children)
+        self.assertIn("exclude referrer host: example.com", show_applied_filters(applied))
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["top_urls"],
+                         {"/kept": 1, "/none": 1})
+        html_data = download_html_report(1, upload, "access.log", applied)
+        self.assertNotIn("/excluded", html_data["content"])
+        none_status, _ = update_output(upload, "access.log", exclude_referrer_host="(none)")
+        self.assertIn("Showing 2 of 3 valid requests", none_status.children)
+
     def test_invalid_upload(self):
         status, _ = update_output("data:text/plain;base64,not-base64", "bad.log")
         self.assertIn("Error analyzing file", status.children)
