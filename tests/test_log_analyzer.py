@@ -2739,6 +2739,33 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(json.loads(report_path.read_text(encoding="utf-8"))
                              ["summary"]["total_requests"], 1)
 
+    def test_exclude_status_range_is_inclusive_and_validated(self):
+        lines = "\n".join(log_line(status=status)
+                          for status in (200, 399, 400, 404, 429, 500, 599))
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text(lines)
+        self.assertEqual(analyzer.filter_logs(exclude_status_range=(400, 429))
+                         .df["status"].tolist(), [200, 399, 500, 599])
+        self.assertEqual(analyzer.filter_logs(exclude_status_range=[400, 429],
+                                              status=(400, 599))
+                         .df["status"].tolist(), [500, 599])
+        for bounds in ((429, 400), (99, 400), (500, 600), (True, 429), (400,)):
+            with self.subTest(bounds=bounds), self.assertRaisesRegex(ValueError, "exclude_status_range"):
+                analyzer.filter_logs(exclude_status_range=bounds)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(lines, encoding="utf-8")
+            base = [sys.executable, str(REPO_ROOT / "main.py"), str(path),
+                    "--no-html", "--json", "-"]
+            result = subprocess.run(base + ["--exclude-status-range", "400", "429"],
+                                    capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["summary"]["total_requests"], 4)
+            invalid = subprocess.run(base + ["--exclude-status-range", "429", "400"],
+                                     capture_output=True, text=True, cwd=directory)
+            self.assertEqual(invalid.returncode, 1)
+            self.assertIn("exclude_status_range", invalid.stderr)
+
     def test_cli_inclusive_status_range(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "access.log"

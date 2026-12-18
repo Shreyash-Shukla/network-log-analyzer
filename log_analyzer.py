@@ -1406,7 +1406,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     exclude_path_prefix=None, exclude_status_family=None,
                     exclude_source_file=None, auth_failures_only=False,
                     exclude_protocol=None, exclude_referrer_host=None,
-                    exclude_user_agent_text=None, exclude_url_text=None):
+                    exclude_user_agent_text=None, exclude_url_text=None,
+                    exclude_status_range=None):
         """Filter log records and return a new NetworkLogAnalyzer instance with matching records."""
         if self.df is None:
             raise ValueError("No data loaded. Please load a log file first.")
@@ -1490,6 +1491,17 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
                     or not 100 <= exclude_status <= 599):
                 raise ValueError("exclude_status must be an HTTP status from 100 to 599")
             filtered_df = filtered_df[filtered_df["status"] != exclude_status]
+
+        if exclude_status_range is not None:
+            if (not isinstance(exclude_status_range, (tuple, list))
+                    or len(exclude_status_range) != 2
+                    or any(type(bound) is not int for bound in exclude_status_range)
+                    or not 100 <= exclude_status_range[0] <= exclude_status_range[1] <= 599):
+                raise ValueError("exclude_status_range must be two HTTP statuses from 100 to 599 in ascending order")
+            filtered_df = filtered_df[
+                (filtered_df["status"] < exclude_status_range[0]) |
+                (filtered_df["status"] > exclude_status_range[1])
+            ]
 
         if method is not None:
             if isinstance(method, (list, set, tuple)):
