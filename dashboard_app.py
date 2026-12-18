@@ -1269,11 +1269,14 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Table([
                         html.Thead(html.Tr([
                             html.Th("IP address"), html.Th("Errors"),
+                            html.Th("4xx"), html.Th("5xx"),
                             html.Th("Requests"), html.Th("Error rate")
                         ])),
                         html.Tbody([
                             html.Tr([
                                 html.Td(ip), html.Td(stats["errors"]),
+                                html.Td(stats["client_errors"]),
+                                html.Td(stats["server_errors"]),
                                 html.Td(stats["requests"]),
                                 html.Td(f'{stats["error_rate"]:.2%}')
                             ])

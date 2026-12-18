@@ -88,6 +88,7 @@ The summary reports the total HTTP 401/403 count and its share of valid requests
 Top client IP summaries include the number of distinct URL paths visited, ignoring query values.
 They split HTTP 4xx and 5xx counts while retaining the total error rate.
 Top client IP details also count HTTP 401 and 403 authentication failures separately from other 4xx responses.
+Top error IPs split 4xx client errors from 5xx server errors.
 Top user agent summaries include request and error counts and error rates.
 They also show how many distinct client IPs used each agent string.
 Top user agent details include response bytes, known-size response counts, and size coverage.

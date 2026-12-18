@@ -273,6 +273,11 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Error IPs", display)
+        self.assertIn("4xx", display)
+        self.assertEqual(json.loads(download_json_report(
+            1, f"data:text/plain;base64,{encoded}", "access.log",
+            None, None, None, False,
+        )["content"])["summary"]["top_error_ips"]["192.0.2.5"]["client_errors"], 1)
         self.assertIn("192.0.2.5", display)
         self.assertIn("50.00%", display)
         self.assertIn("Anomaly Details", display)

@@ -1981,13 +1981,19 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         errors = analyzer.generate_traffic_report()["top_error_ips"]
         self.assertEqual(list(errors), ["198.51.100.2", "192.0.2.1", "<client>"])
-        self.assertEqual(errors["198.51.100.2"], {"errors": 2, "requests": 2, "error_rate": 1.0})
-        self.assertEqual(errors["192.0.2.1"], {"errors": 1, "requests": 2, "error_rate": 0.5})
+        self.assertEqual(errors["198.51.100.2"], {"errors": 2, "client_errors": 0,
+                                                   "server_errors": 2, "requests": 2,
+                                                   "error_rate": 1.0})
+        self.assertEqual(errors["192.0.2.1"], {"errors": 1, "client_errors": 1,
+                                                "server_errors": 0, "requests": 2,
+                                                "error_rate": 0.5})
+        self.assertEqual(errors["<client>"]["client_errors"], 1)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
             analyzer.export_report(path)
             content = path.read_text(encoding="utf-8")
         self.assertIn("Top Error IPs", content)
+        self.assertIn("<th>Errors</th><th>4xx</th><th>5xx</th>", content)
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
 
