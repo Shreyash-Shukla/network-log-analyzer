@@ -1603,6 +1603,34 @@ class DashboardTests(unittest.TestCase):
         with self.assertRaises(PreventUpdate):
             download_anomalies_csv(1, None, None, None, None, None, False)
 
+    def test_dashboard_excludes_status_range_in_view_and_downloads(self):
+        ids = self.component_ids(app.layout)
+        self.assertIn("exclude-status-start", ids)
+        self.assertIn("exclude-status-end", ids)
+        data = "\n".join(log_line(status=status)
+                         for status in (200, 399, 400, 404, 429, 500))
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exclude_status_start=400, exclude_status_end=429)
+        self.assertIn("Showing 3 of 6 valid requests", status.children)
+        summary = show_applied_filters(applied)
+        self.assertIn("exclude status start: 400", summary)
+        self.assertIn("exclude status end: 429", summary)
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["status_distribution"],
+                         {"200": 1, "399": 1, "500": 1})
+        rows = download_csv_rows(1, upload, "access.log", None, None, None,
+                                 False, applied_filters=applied)
+        self.assertEqual([row["status"] for row in csv.DictReader(StringIO(rows["content"]))],
+                         ["200", "399", "500"])
+        incomplete, _ = update_output(upload, "access.log", exclude_status_start=400)
+        self.assertIn("requires both start and end", incomplete.children)
+        reversed_bounds, _ = update_output(
+            upload, "access.log", exclude_status_start=429, exclude_status_end=400)
+        self.assertIn("must be ascending", reversed_bounds.children)
+
     def test_dashboard_status_range_matches_view_and_downloads(self):
         data = "\n".join([
             log_line(status=404, size="100"),

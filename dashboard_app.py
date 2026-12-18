@@ -31,7 +31,8 @@ FILTER_KEYS = ("ip", "status", "method", "errors_only", "start_date", "end_date"
                "burst_threshold", "burst_window_seconds",
                "exfiltration_threshold", "suspicious_user_agent_max_length",
                "auth_failures_only", "exclude_protocol", "exclude_referrer_host",
-               "exclude_user_agent_text", "exclude_url_text")
+               "exclude_user_agent_text", "exclude_url_text",
+               "exclude_status_start", "exclude_status_end")
 FINDING_SETTINGS = {"error_rate_threshold", "not_found_threshold",
                     "not_found_window_seconds", "server_error_threshold",
                     "server_error_window_seconds", "ip_error_rate_threshold",
@@ -176,6 +177,14 @@ app.layout = dbc.Container([
                                           placeholder='Exclude URL text'), md=3),
                     ], className='g-2 mt-2'),
                     dbc.Row([
+                        dbc.Col(dbc.Input(id='exclude-status-start', type='number',
+                                          min=100, max=599, step=1,
+                                          placeholder='Exclude status start'), md=3),
+                        dbc.Col(dbc.Input(id='exclude-status-end', type='number',
+                                          min=100, max=599, step=1,
+                                          placeholder='Exclude status end'), md=3),
+                    ], className='g-2 mt-2'),
+                    dbc.Row([
                         dbc.Col(dbc.Input(id='server-error-threshold', type='number',
                                           min=1, step=1, value=10,
                                           placeholder='5xx burst count'), md=3),
@@ -308,7 +317,9 @@ def show_applied_filters(applied_filters):
      State('exclude-protocol', 'value'),
      State('exclude-referrer-host', 'value'),
      State('exclude-user-agent-text', 'value'),
-     State('exclude-url-text', 'value')]
+     State('exclude-url-text', 'value'),
+     State('exclude-status-start', 'value'),
+     State('exclude-status-end', 'value')]
 )
 def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       errors_only, start_date=None, end_date=None,
@@ -332,7 +343,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
                       suspicious_user_agent_max_length=None,
                       auth_failures_only=False, exclude_protocol=None,
                       exclude_referrer_host=None, exclude_user_agent_text=None,
-                      exclude_url_text=None):
+                      exclude_url_text=None, exclude_status_start=None,
+                      exclude_status_end=None):
     values = (ip, status, method, errors_only, start_date, end_date, url_text,
               bot_only, status_end, source_file, path, protocol, query_filter,
               size_filter, user_agent_text, min_response_bytes,
@@ -348,7 +360,8 @@ def refresh_dashboard(contents, filename, _clicks, ip, status, method,
               auth_window_seconds, burst_threshold, burst_window_seconds,
               exfiltration_threshold, suspicious_user_agent_max_length,
               auth_failures_only, exclude_protocol, exclude_referrer_host,
-              exclude_user_agent_text, exclude_url_text)
+              exclude_user_agent_text, exclude_url_text,
+              exclude_status_start, exclude_status_end)
     upload_status, analysis_content = update_output(contents, filename, *values)
     return upload_status, analysis_content, dict(zip(FILTER_KEYS, values))
 
@@ -691,7 +704,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
                     suspicious_user_agent_max_length=None,
                     auth_failures_only=False, exclude_protocol=None,
                     exclude_referrer_host=None, exclude_user_agent_text=None,
-                    exclude_url_text=None):
+                    exclude_url_text=None, exclude_status_start=None,
+                    exclude_status_end=None):
     """Parse uploads and apply the current dashboard filters in memory."""
     uploads = [contents] if isinstance(contents, str) else contents
     names = [filename] if isinstance(filename, str) else filename
@@ -801,7 +815,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             bool(exclude_protocol and exclude_protocol.strip()),
             bool(exclude_referrer_host and exclude_referrer_host.strip()),
             bool(exclude_user_agent_text and exclude_user_agent_text.strip()),
-            bool(exclude_url_text and exclude_url_text.strip())]):
+            bool(exclude_url_text and exclude_url_text.strip()),
+            exclude_status_start is not None, exclude_status_end is not None]):
         if bot_only and exclude_bots:
             raise ValueError("Bots only and Exclude bots cannot both be selected")
         if status is not None and (int(status) != status or not 100 <= int(status) <= 599):
@@ -815,6 +830,14 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             if (isinstance(exclude_status, bool) or int(exclude_status) != exclude_status
                     or not 100 <= int(exclude_status) <= 599):
                 raise ValueError("Excluded status must be an integer from 100 to 599")
+        if (exclude_status_start is None) != (exclude_status_end is None):
+            raise ValueError("Exclude status range requires both start and end")
+        if exclude_status_start is not None:
+            bounds = (exclude_status_start, exclude_status_end)
+            if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                    or int(value) != value or not 100 <= value <= 599
+                    for value in bounds) or bounds[0] > bounds[1]):
+                raise ValueError("Exclude status range must be ascending HTTP statuses from 100 to 599")
         for name, value in (("Minimum response bytes", min_response_bytes),
                             ("Maximum response bytes", max_response_bytes)):
             if value is not None and (int(value) != value or value < 0):
@@ -829,6 +852,8 @@ def analyze_uploads(contents, filename, ip=None, status=None, method=None, error
             status_family=status_family,
             exclude_status_family=exclude_status_family,
             exclude_status=int(exclude_status) if exclude_status is not None else None,
+            exclude_status_range=((int(exclude_status_start), int(exclude_status_end))
+                                  if exclude_status_start is not None else None),
             method=method.strip() if method else None,
             exclude_method=(exclude_method.strip()
                             if exclude_method and exclude_method.strip() else None),
@@ -891,7 +916,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                   suspicious_user_agent_max_length=None,
                   auth_failures_only=False, exclude_protocol=None,
                   exclude_referrer_host=None, exclude_user_agent_text=None,
-                  exclude_url_text=None):
+                  exclude_url_text=None, exclude_status_start=None,
+                  exclude_status_end=None):
     if contents is None:
         return "", html.Div("Please upload a log file to begin analysis.", className="text-center text-muted")
 
@@ -912,7 +938,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             auth_window_seconds, burst_threshold, burst_window_seconds,
             exfiltration_threshold, suspicious_user_agent_max_length,
             auth_failures_only, exclude_protocol, exclude_referrer_host,
-            exclude_user_agent_text, exclude_url_text
+            exclude_user_agent_text, exclude_url_text,
+            exclude_status_start, exclude_status_end
         )
         analyzer.detect_anomalies()
         

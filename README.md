@@ -155,6 +155,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--exclude-status-family`: Exclude an HTTP status family from `1xx` to `5xx`; available in the dashboard too.
 - `--exclude-status`: Exclude one exact HTTP status code; can be combined with the status family filter.
 - `--exclude-status-range START END`: Exclude an inclusive HTTP status range from 100 to 599; can be combined with include filters.
+  The dashboard provides start and end controls and uses the last applied range for downloads.
 - `--filter-method`: Filter logs by HTTP method (`GET`, `POST`, etc.).
 - `--exclude-method`: Exclude one HTTP method, ignoring case; available in the dashboard too.
 - `--filter-protocol`: Filter by exact request protocol (case insensitive), such as `HTTP/2`.
