@@ -2067,7 +2067,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(report["top_paths"]["/api/items"],
                          {"requests": 2, "bytes": 300, "errors": 1,
                           "client_errors": 0, "server_errors": 1,
-                          "auth_failures": 0,
+                          "auth_failures": 0, "rate_limited": 0,
                           "unique_ips": 1,
                           "known_size_responses": 2, "size_coverage": 1.0,
                           "error_rate": 0.5})
@@ -2081,7 +2081,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<td>POST</td>", html)
         self.assertIn("Busiest URL Paths", html)
         self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td>", html)
-        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>50.00%</td><td>100.00%</td>", html)
+        self.assertIn("<td>/api/items</td><td>2</td><td>300 B</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>50.00%</td><td>100.00%</td>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=first", html)
         self.assertNotIn("secret=yes", html)
@@ -2123,6 +2123,18 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(paths["/login"]["client_errors"], 3)
         self.assertNotIn("token=one", analyzer.to_json())
         self.assertIn("<th>401/403</th>", analyzer.to_html())
+
+    def test_busiest_paths_count_rate_limited_responses(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", status=429),
+            log_line(url="/api?token=two", status=404),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_paths"]["/api"]
+        self.assertEqual(stats["rate_limited"], 1)
+        self.assertEqual(stats["client_errors"], 2)
+        self.assertNotIn("token=one", analyzer.to_json())
+        self.assertIn("<th>429</th>", analyzer.to_html())
 
     def test_export_json_and_csv(self):
         analyzer = NetworkLogAnalyzer(high_frequency_threshold=2)

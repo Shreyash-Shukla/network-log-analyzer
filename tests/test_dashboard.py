@@ -661,6 +661,10 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top 429 Paths", display)
         self.assertIn("/api", display)
         self.assertNotIn("token=one", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_paths"]["/api"]["rate_limited"], 2)
 
     def test_dashboard_shows_404_burst_finding(self):
         data = "\n".join(log_line(url=f"/missing/{index}", status=404)
