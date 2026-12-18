@@ -74,6 +74,7 @@ Hourly and daily rows separate all 4xx client errors from 5xx server errors.
 Hourly and daily traffic summaries count distinct client IPs; the dashboard's hourly traffic chart plots that count alongside requests.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 It separates 4xx client errors from 5xx server errors for each HTTP method.
+Per-method summaries also count HTTP 401 and 403 authentication failures.
 Per-method summaries also count distinct client IPs.
 Top error paths include the number of distinct client IPs that received an error response.
 Top authentication failure paths group HTTP 401 and 403 responses by URL path, split the two statuses, and count distinct client IPs without retaining query values.

@@ -283,7 +283,7 @@ class DashboardTests(unittest.TestCase):
         data = "\n".join([
             log_line(status=200),
             log_line(ip="198.51.100.2", status=500),
-            log_line(status=404).replace('"GET ', '"POST '),
+            log_line(status=401).replace('"GET ', '"POST '),
         ])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
         _, content = update_output(upload, "access.log")
@@ -293,6 +293,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("POST: 1/1 failed (100.00%)", display)
         self.assertIn("4xx 0, 5xx 1", display)
         self.assertIn("4xx 1, 5xx 0", display)
+        self.assertIn("401/403 1", display)
         report = json.loads(download_json_report(
             1, upload, "access.log", None, None, None, False,
         )["content"])
@@ -300,6 +301,8 @@ class DashboardTests(unittest.TestCase):
                          ["server_errors"], 1)
         self.assertEqual(report["summary"]["method_error_rates"]["GET"]
                          ["unique_ips"], 2)
+        self.assertEqual(report["summary"]["method_error_rates"]["POST"]
+                         ["auth_failures"], 1)
 
     def test_dashboard_shows_protocol_bytes_and_size_coverage(self):
         data = "\n".join([
