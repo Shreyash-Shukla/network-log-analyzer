@@ -542,11 +542,17 @@ class NetworkLogAnalyzer:
         auth_failure_count = int(self.df["status"].isin([401, 403]).sum())
         method_distribution = self.df["method"].value_counts().to_dict()
         method_errors = self.df.loc[self.df["is_error"], "method"].value_counts()
+        method_client_errors = self.df.loc[
+            self.df["status"].between(400, 499), "method"].value_counts()
+        method_server_errors = self.df.loc[
+            self.df["status"].between(500, 599), "method"].value_counts()
         method_sizes = sized.groupby("method").agg(
             response_bytes=("size_sum", "sum"), known_sizes=("size_known", "sum")
         )
         method_error_rates = {
             method: {"requests": int(count), "errors": int(method_errors.get(method, 0)),
+                     "client_errors": int(method_client_errors.get(method, 0)),
+                     "server_errors": int(method_server_errors.get(method, 0)),
                      "error_rate": float(method_errors.get(method, 0) / count),
                      "response_bytes": int(method_sizes.loc[method, "response_bytes"]),
                      "known_size_responses": int(method_sizes.loc[method, "known_sizes"]),
@@ -1072,7 +1078,8 @@ class NetworkLogAnalyzer:
         )
         method_rows = "".join(
             f"<tr><td>{escape(str(method))}</td><td>{stats['requests']:,}</td>"
-            f"<td>{stats['errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
+            f"<td>{stats['errors']:,}</td><td>{stats['client_errors']:,}</td>"
+            f"<td>{stats['server_errors']:,}</td><td>{stats['error_rate']:.2%}</td>"
             f"<td>{format_bytes(stats['response_bytes'])}</td>"
             f"<td>{stats['size_coverage']:.2%}</td></tr>"
             for method, stats in report["method_error_rates"].items()
@@ -1136,7 +1143,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
-<h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
+<h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Errors</th><th>Error rate</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>Unique client IPs</th></tr>{referrer_rows}</table>

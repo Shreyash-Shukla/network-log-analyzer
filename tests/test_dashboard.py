@@ -284,6 +284,13 @@ class DashboardTests(unittest.TestCase):
         display = self.visible_text(content)
         self.assertIn("GET: 1/2 failed (50.00%)", display)
         self.assertIn("POST: 1/1 failed (100.00%)", display)
+        self.assertIn("4xx 0, 5xx 1", display)
+        self.assertIn("4xx 1, 5xx 0", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["method_error_rates"]["GET"]
+                         ["server_errors"], 1)
 
     def test_dashboard_groups_error_paths(self):
         data = "\n".join([
