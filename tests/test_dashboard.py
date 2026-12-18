@@ -138,7 +138,7 @@ class DashboardTests(unittest.TestCase):
     def test_dashboard_shows_top_user_agents(self):
         data = "\n".join([
             log_line().replace("Mozilla/5.0 (Example Browser)", "ExampleBot/1.0"),
-            log_line(ip="198.51.100.2", size="-").replace(
+            log_line(ip="198.51.100.2", status=503, size="-").replace(
                 "Mozilla/5.0 (Example Browser)", "ExampleBot/1.0"),
             log_line(combined=False),
         ])
@@ -150,6 +150,8 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Error rate", display)
         self.assertIn("Unique client IPs", display)
         self.assertIn("Size coverage", display)
+        self.assertIn("4xx", display)
+        self.assertIn("5xx", display)
         report = json.loads(download_json_report(
             1, upload, "access.log", None, None, None, False,
         )["content"])
@@ -157,6 +159,8 @@ class DashboardTests(unittest.TestCase):
                          ["ExampleBot/1.0"]["unique_ips"], 2)
         self.assertEqual(report["summary"]["top_user_agent_details"]
                          ["ExampleBot/1.0"]["size_coverage"], 0.5)
+        self.assertEqual(report["summary"]["top_user_agent_details"]
+                         ["ExampleBot/1.0"]["server_errors"], 1)
 
     def test_dashboard_shows_suspicious_agent_source_location(self):
         line = log_line().replace("Mozilla/5.0 (Example Browser)", "curl/8.0")

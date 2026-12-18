@@ -85,6 +85,7 @@ Top client IP details also count HTTP 401 and 403 authentication failures separa
 Top user agent summaries include request and error counts and error rates.
 They also show how many distinct client IPs used each agent string.
 Top user agent details include response bytes, known-size response counts, and size coverage.
+They split 4xx client errors from 5xx server errors.
 Top referrer host summaries include the same error context without retaining referrer URL paths or query values.
 They also count distinct client IPs for each host.
 Top referrer host details include response bytes, known-size response counts, and size coverage.
