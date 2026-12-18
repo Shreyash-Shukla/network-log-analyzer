@@ -1378,7 +1378,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Table([
                         html.Thead(html.Tr([
                             html.Th("URL path"), html.Th("Response bytes"),
-                            html.Th("Requests"), html.Th("Errors"),
+                            html.Th("Requests"), html.Th("Unique client IPs"),
+                            html.Th("Errors"),
                             html.Th("Error rate"), html.Th("Size coverage"),
                             html.Th("Average known response size")
                         ])),
@@ -1386,6 +1387,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Tr([
                                 html.Td(path), html.Td(format_bytes(stats["bytes"])),
                                 html.Td(stats["requests"]),
+                                html.Td(stats["unique_ips"]),
                                 html.Td(stats["errors"]),
                                 html.Td(f'{stats["error_rate"]:.2%}'),
                                 html.Td(f'{stats["size_coverage"]:.2%}'),

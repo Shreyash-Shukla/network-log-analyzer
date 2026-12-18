@@ -93,6 +93,7 @@ Top error IPs split 4xx client errors from 5xx server errors.
 They count distinct URL paths that returned errors to each client, ignoring query values.
 Top bandwidth clients count distinct URL paths without retaining query values.
 They also count likely bot requests for each client.
+Top bandwidth paths count distinct client IPs for each path.
 Top user agent summaries include request and error counts and error rates.
 They also show how many distinct client IPs used each agent string.
 Top user agent details include response bytes, known-size response counts, and size coverage.
