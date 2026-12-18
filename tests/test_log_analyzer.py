@@ -1875,12 +1875,25 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(details["192.0.2.1"], {
             "bytes": 2048, "requests": 2, "known_size_responses": 1,
             "size_coverage": 0.5, "errors": 1, "error_rate": 0.5,
+            "unique_paths": 1,
         })
         self.assertEqual(details["198.51.100.2"]["size_coverage"], 0.0)
         self.assertEqual(details["198.51.100.2"]["error_rate"], 0.0)
         self.assertEqual(json.loads(analyzer.to_json())["summary"]
                          ["top_bandwidth_ip_details"], details)
         self.assertIn("<th>Size coverage</th>", analyzer.to_html())
+
+    def test_top_bandwidth_clients_count_distinct_paths(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", url="/api?token=one", size="1000"),
+            log_line(ip="192.0.2.1", url="/api?token=two", size="2000"),
+            log_line(ip="192.0.2.1", url="/other", size="3000"),
+        ]))
+        self.assertEqual(analyzer.generate_traffic_report()
+                         ["top_bandwidth_ip_details"]["192.0.2.1"]["unique_paths"], 2)
+        self.assertIn("<th>Unique paths</th>", analyzer.to_html())
+        self.assertNotIn("token=one", analyzer.to_json())
 
     def test_aggregate_byte_counts_do_not_overflow_int64(self):
         large = 1 << 62

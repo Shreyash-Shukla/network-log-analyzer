@@ -1301,13 +1301,14 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("IP address"), html.Th("Response bytes"),
-                        html.Th("Requests"), html.Th("Errors"),
+                        html.Th("Requests"), html.Th("Unique paths"), html.Th("Errors"),
                         html.Th("Error rate"), html.Th("Size coverage")
                     ])),
                     html.Tbody([
                         html.Tr([
                             html.Td(ip), html.Td(format_bytes(stats["bytes"])),
                             html.Td(stats["requests"]),
+                            html.Td(stats["unique_paths"]),
                             html.Td(stats["errors"]),
                             html.Td(f'{stats["error_rate"]:.2%}'),
                             html.Td(f'{stats["size_coverage"]:.2%}')
