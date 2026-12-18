@@ -812,12 +812,14 @@ class NetworkLogAnalyzer:
             source_lines = source["valid_requests"] + source["malformed_lines"]
             source["malformed_rate"] = source["malformed_lines"] / source_lines if source_lines else 0.0
         timeline_data = sized.assign(is_rate_limited=sized["status"].eq(429),
+                                     is_client_error=sized["status"].between(400, 499),
                                      is_server_error=sized["status"].between(500, 599),
                                      is_auth_failure=sized["status"].isin([401, 403]))
         hourly = timeline_data.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"),
             bytes=("size_sum", "sum"), rate_limited=("is_rate_limited", "sum"),
+            client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
             auth_failures=("is_auth_failure", "sum"),
         )
@@ -830,6 +832,7 @@ class NetworkLogAnalyzer:
                 "error_rate": float(row["errors"] / row["requests"]),
                 "bytes": int(row["bytes"]),
                 "rate_limited": int(row["rate_limited"]),
+                "client_errors": int(row["client_errors"]),
                 "server_errors": int(row["server_errors"]),
                 "auth_failures": int(row["auth_failures"]),
             }
@@ -840,6 +843,7 @@ class NetworkLogAnalyzer:
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"),
             bytes=("size_sum", "sum"), rate_limited=("is_rate_limited", "sum"),
+            client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
             auth_failures=("is_auth_failure", "sum"),
         )
@@ -849,6 +853,7 @@ class NetworkLogAnalyzer:
              "errors": int(row["errors"]),
              "error_rate": float(row["errors"] / row["requests"]),
              "bytes": int(row["bytes"]), "rate_limited": int(row["rate_limited"]),
+             "client_errors": int(row["client_errors"]),
              "server_errors": int(row["server_errors"]),
              "auth_failures": int(row["auth_failures"])}
             for day, row in daily.iterrows()
@@ -1070,7 +1075,8 @@ class NetworkLogAnalyzer:
             f"<td>{item['unique_ips']:,}</td>"
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
-            f"<td>{item['rate_limited']:,}</td><td>{item['server_errors']:,}</td>"
+            f"<td>{item['rate_limited']:,}</td><td>{item['client_errors']:,}</td>"
+            f"<td>{item['server_errors']:,}</td>"
             f"<td>{item['auth_failures']:,}</td></tr>"
             for item in report["hourly_traffic"]
         )
@@ -1079,7 +1085,8 @@ class NetworkLogAnalyzer:
             f"<td>{item['unique_ips']:,}</td>"
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
-            f"<td>{item['rate_limited']:,}</td><td>{item['server_errors']:,}</td>"
+            f"<td>{item['rate_limited']:,}</td><td>{item['client_errors']:,}</td>"
+            f"<td>{item['server_errors']:,}</td>"
             f"<td>{item['auth_failures']:,}</td></tr>"
             for item in report["daily_traffic"]
         )
@@ -1175,8 +1182,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
-<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
-<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
+<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
+<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>

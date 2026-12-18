@@ -432,6 +432,8 @@ class DashboardTests(unittest.TestCase):
         )["content"])
         self.assertEqual([row["auth_failures"]
                           for row in report["summary"]["daily_traffic"]], [2, 0])
+        self.assertEqual([row["client_errors"]
+                          for row in report["summary"]["daily_traffic"]], [2, 1])
 
     def test_dashboard_shows_daily_unique_client_counts(self):
         data = "\n".join([

@@ -353,11 +353,13 @@ class AnalyzerTests(unittest.TestCase):
             {"hour_start_utc": "2000-10-10T20:00:00Z", "requests": 2,
              "unique_ips": 1,
              "errors": 1, "error_rate": 0.5, "bytes": 300,
-             "rate_limited": 0, "server_errors": 0, "auth_failures": 0},
+             "rate_limited": 0, "client_errors": 1,
+             "server_errors": 0, "auth_failures": 0},
             {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1,
              "unique_ips": 1,
              "errors": 1, "error_rate": 1.0, "bytes": 300,
-             "rate_limited": 0, "server_errors": 1, "auth_failures": 0},
+             "rate_limited": 0, "client_errors": 0,
+             "server_errors": 1, "auth_failures": 0},
         ]
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], expected)
         self.assertEqual(analyzer.generate_traffic_report()["peak_hour"], expected[0])
@@ -391,6 +393,11 @@ class AnalyzerTests(unittest.TestCase):
                           for row in hourly], [(1, 1), (1, 0)])
         self.assertEqual([(row["rate_limited"], row["server_errors"])
                           for row in daily], [(1, 1), (1, 0)])
+        self.assertEqual([row["client_errors"] for row in hourly], [1, 1])
+        self.assertEqual([row["client_errors"] for row in daily], [1, 1])
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["hourly_traffic"][0]["client_errors"], 1)
+        self.assertIn("<th>4xx</th><th>5xx</th>", analyzer.to_html())
 
     def test_hourly_and_daily_traffic_count_authentication_failures(self):
         analyzer = NetworkLogAnalyzer()
@@ -449,11 +456,13 @@ class AnalyzerTests(unittest.TestCase):
             {"date_utc": "2000-10-10", "requests": 2, "unique_ips": 1,
              "errors": 1,
              "error_rate": 0.5, "bytes": 300,
-             "rate_limited": 0, "server_errors": 0, "auth_failures": 0},
+             "rate_limited": 0, "client_errors": 1,
+             "server_errors": 0, "auth_failures": 0},
             {"date_utc": "2000-10-11", "requests": 1, "unique_ips": 1,
              "errors": 1,
              "error_rate": 1.0, "bytes": 300,
-             "rate_limited": 0, "server_errors": 1, "auth_failures": 0},
+             "rate_limited": 0, "client_errors": 0,
+             "server_errors": 1, "auth_failures": 0},
         ]
         self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], expected)
         self.assertEqual(analyzer.generate_traffic_report()["peak_day"], expected[0])

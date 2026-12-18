@@ -1074,7 +1074,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Th("Unique client IPs"),
                         html.Th("Errors"), html.Th("Error rate"),
                         html.Th("Response bytes"), html.Th("429"),
-                        html.Th("5xx"), html.Th("401/403")
+                        html.Th("4xx"), html.Th("5xx"), html.Th("401/403")
                     ])),
                     html.Tbody([
                         html.Tr([
@@ -1083,7 +1083,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Td(item["errors"]),
                             html.Td(f'{item["error_rate"]:.2%}'),
                             html.Td(format_bytes(item["bytes"])),
-                            html.Td(item["rate_limited"]), html.Td(item["server_errors"]),
+                            html.Td(item["rate_limited"]),
+                            html.Td(item["client_errors"]),
+                            html.Td(item["server_errors"]),
                             html.Td(item["auth_failures"])
                         ]) for item in report["daily_traffic"]
                     ])

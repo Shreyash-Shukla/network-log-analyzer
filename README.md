@@ -70,6 +70,7 @@ HTML, JSON, and the dashboard include exact HTTP status counts for each input so
 They also show request-protocol counts for each source, including sources with no valid requests.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 They also count HTTP 401 and 403 authentication failures for locating spikes in time.
+Hourly and daily rows separate all 4xx client errors from 5xx server errors.
 Hourly and daily traffic summaries count distinct client IPs; the dashboard's hourly traffic chart plots that count alongside requests.
 The per-method summary includes response bytes, known-size response counts, and size coverage alongside error rates.
 It separates 4xx client errors from 5xx server errors for each HTTP method.
