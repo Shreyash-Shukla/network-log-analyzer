@@ -707,7 +707,8 @@ class NetworkLogAnalyzer:
                              is_client_error=sized["status"].between(400, 499),
                              is_server_error=sized["status"].between(500, 599),
                              is_auth_failure=sized["status"].isin([401, 403]),
-                             is_rate_limited=sized["status"].eq(429))
+                             is_rate_limited=sized["status"].eq(429),
+                             is_redirect=sized["status"].between(300, 399))
         path_totals = paths.groupby("path").agg(
             requests=("status", "count"), bytes=("size_sum", "sum"),
             errors=("is_error", "sum"), unique_ips=("ip", "nunique"),
@@ -715,6 +716,7 @@ class NetworkLogAnalyzer:
             server_errors=("is_server_error", "sum"),
             auth_failures=("is_auth_failure", "sum"),
             rate_limited=("is_rate_limited", "sum"),
+            redirects=("is_redirect", "sum"),
             known_sizes=("size_known", "sum"),
         )
         busiest_paths = path_totals.sort_values(["requests", "bytes"], ascending=False).head(10)
@@ -725,6 +727,7 @@ class NetworkLogAnalyzer:
                    "server_errors": int(stats["server_errors"]),
                    "auth_failures": int(stats["auth_failures"]),
                    "rate_limited": int(stats["rate_limited"]),
+                   "redirects": int(stats["redirects"]),
                    "unique_ips": int(stats["unique_ips"]),
                    "known_size_responses": int(stats["known_sizes"]),
                    "size_coverage": float(stats["known_sizes"] / stats["requests"]),
@@ -1244,6 +1247,7 @@ class NetworkLogAnalyzer:
             f"<td>{stats['client_errors']:,}</td><td>{stats['server_errors']:,}</td>"
             f"<td>{stats['auth_failures']:,}</td>"
             f"<td>{stats['rate_limited']:,}</td>"
+            f"<td>{stats['redirects']:,}</td>"
             f"<td>{stats['error_rate']:.2%}</td>"
             f"<td>{stats['size_coverage']:.2%}</td></tr>"
             for path, stats in report["top_paths"].items()
@@ -1289,7 +1293,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Request Protocols</h2><table><tr><th>Protocol</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{protocol_rows}</table>
 <h2>Top User Agents</h2><table><tr><th>User agent</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{agent_rows}</table>
 <h2>Top Referrer Hosts</h2><table><tr><th>Host</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Unique client IPs</th><th>Response bytes</th><th>Size coverage</th></tr>{referrer_rows}</table>
-<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>Error rate</th><th>Size coverage</th></tr>{path_rows}</table>
+<h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Size coverage</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
 <h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>

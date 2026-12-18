@@ -649,6 +649,10 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top 3xx Paths", display)
         self.assertIn("/login", display)
         self.assertNotIn("token=one", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["top_paths"]["/login"]["redirects"], 2)
 
     def test_dashboard_shows_top_429_paths(self):
         data = "\n".join([
