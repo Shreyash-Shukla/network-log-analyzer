@@ -163,6 +163,7 @@ Paths returning HTTP 3xx responses are ranked in the same way.
 - `--filter-url`: Filter logs matching a URL regex pattern.
 - `--filter-url-text`: Filter by a literal URL substring, including query text. Cannot be combined with `--filter-url`.
 - `--exclude-url-text`: Exclude URLs containing a literal substring, including query text; case sensitive.
+  The dashboard provides the same exclusion and uses the last applied value for downloads.
 - `--filter-user-agent-text`: Filter by a literal user agent substring, ignoring case.
 - `--exclude-user-agent-text`: Exclude a literal user agent substring, ignoring case.
   The dashboard provides the same exclusion and uses the last applied value for downloads.

@@ -1503,6 +1503,28 @@ class DashboardTests(unittest.TestCase):
                                    end_date="2000-10-10")
         self.assertIn("start_date must be at or before end_date", invalid.children)
 
+    def test_dashboard_excludes_literal_url_text_in_downloads(self):
+        self.assertIn("exclude-url-text", self.component_ids(app.layout))
+        data = "\n".join([
+            log_line(url="/items?token=x.y", status=500),
+            log_line(url="/items?token=X.Y", status=200),
+            log_line(url="/other?token=xzy", status=404),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        status, _, applied = refresh_dashboard(
+            upload, "access.log", 1, None, None, None, False,
+            exclude_url_text="x.y")
+        self.assertIn("Showing 2 of 3 valid requests", status.children)
+        self.assertIn("exclude url text: x.y", show_applied_filters(applied))
+        report = download_json_report(1, upload, "access.log", None, None, None,
+                                      False, applied_filters=applied)
+        self.assertEqual(json.loads(report["content"])["summary"]["status_distribution"],
+                         {"200": 1, "404": 1})
+        rows = download_csv_rows(1, upload, "access.log", None, None, None,
+                                 False, applied_filters=applied)
+        self.assertEqual([row["url"] for row in csv.DictReader(StringIO(rows["content"]))],
+                         ["/items?token=X.Y", "/other?token=xzy"])
+
     def test_dashboard_url_filter_treats_pattern_chars_as_literal(self):
         data = "\n".join([
             log_line(url="/items?token=x.y", size="100"),
