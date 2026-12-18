@@ -278,6 +278,7 @@ class DashboardTests(unittest.TestCase):
             1, f"data:text/plain;base64,{encoded}", "access.log",
             None, None, None, False,
         )["content"])["summary"]["top_error_ips"]["192.0.2.5"]["client_errors"], 1)
+        self.assertIn("Distinct error paths", display)
         self.assertIn("192.0.2.5", display)
         self.assertIn("50.00%", display)
         self.assertIn("Anomaly Details", display)

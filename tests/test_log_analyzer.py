@@ -1983,9 +1983,11 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(list(errors), ["198.51.100.2", "192.0.2.1", "<client>"])
         self.assertEqual(errors["198.51.100.2"], {"errors": 2, "client_errors": 0,
                                                    "server_errors": 2, "requests": 2,
+                                                   "unique_error_paths": 1,
                                                    "error_rate": 1.0})
         self.assertEqual(errors["192.0.2.1"], {"errors": 1, "client_errors": 1,
                                                 "server_errors": 0, "requests": 2,
+                                                "unique_error_paths": 1,
                                                 "error_rate": 0.5})
         self.assertEqual(errors["<client>"]["client_errors"], 1)
         with tempfile.TemporaryDirectory() as directory:
@@ -1994,8 +1996,22 @@ class AnalyzerTests(unittest.TestCase):
             content = path.read_text(encoding="utf-8")
         self.assertIn("Top Error IPs", content)
         self.assertIn("<th>Errors</th><th>4xx</th><th>5xx</th>", content)
+        self.assertIn("Distinct error paths", content)
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
+
+    def test_top_error_ips_count_distinct_failing_paths_only(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", status=404),
+            log_line(url="/api?token=two", status=500),
+            log_line(url="/login", status=403),
+            log_line(url="/success", status=200),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_error_ips"]["192.0.2.1"]
+        self.assertEqual(stats["unique_error_paths"], 2)
+        self.assertEqual(stats["errors"], 3)
+        self.assertNotIn("token=one", analyzer.to_json())
 
     def test_top_client_details_combine_errors_bytes_bots_and_times(self):
         analyzer = NetworkLogAnalyzer()
