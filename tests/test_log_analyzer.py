@@ -607,6 +607,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(traffic.data[2].name, "Likely bot requests")
         self.assertIn("<th>Likely bot requests</th>", analyzer.to_html())
         self.assertIn("<th>Likely bot rate</th>", analyzer.to_html())
+        self.assertIn("<td>66.67%</td>", analyzer.to_html())
 
     def test_peak_hour_tie_uses_earliest_observed_hour(self):
         analyzer = NetworkLogAnalyzer()

@@ -1162,7 +1162,7 @@ class NetworkLogAnalyzer:
         source_rows = "".join(
             f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
-            f"<td>{item['bot_requests']:,}</td><td>{item['bot_request_rate']:.2%}</td>"
+            f"<td>{item['bot_requests']:,}</td>"
             f"<td>{item['malformed_lines']:,}</td><td>{item['malformed_rate']:.2%}</td>"
             f"<td>{item['errors']:,}</td><td>{item['client_errors']:,}</td>"
             f"<td>{item['server_errors']:,}</td><td>{item['auth_failures']:,}</td>"
@@ -1207,7 +1207,7 @@ class NetworkLogAnalyzer:
         daily_rows = "".join(
             f"<tr><td>{item['date_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
-            f"<td>{item['bot_requests']:,}</td>"
+            f"<td>{item['bot_requests']:,}</td><td>{item['bot_request_rate']:.2%}</td>"
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
             f"<td>{item['rate_limited']:,}</td><td>{item['redirects']:,}</td>"
