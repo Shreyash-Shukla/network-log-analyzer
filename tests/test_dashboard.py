@@ -465,6 +465,21 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["client_errors"]
                           for row in report["summary"]["daily_traffic"]], [2, 1])
 
+    def test_dashboard_shows_daily_redirect_counts(self):
+        data = "\n".join([
+            log_line(status=301),
+            log_line(status=302),
+            log_line(status=404).replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("3xx", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual([row["redirects"]
+                          for row in report["summary"]["daily_traffic"]], [2, 0])
+
     def test_dashboard_shows_daily_unique_client_counts(self):
         data = "\n".join([
             log_line(ip="192.0.2.1"),
