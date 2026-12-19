@@ -299,6 +299,7 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Bandwidth Paths", display)
+        self.assertIn("Share of measured bytes", display)
         self.assertIn("Average known response size", display)
         self.assertIn("50.00%", display)
         report = json.loads(download_json_report(
@@ -308,6 +309,8 @@ class DashboardTests(unittest.TestCase):
                          ["avg_known_response_bytes"], 2048.0)
         self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
                          ["error_rate"], 0.5)
+        self.assertEqual(report["summary"]["top_bandwidth_paths"]["/mixed"]
+                         ["byte_share"], 1.0)
         self.assertNotIn("token=one", json.dumps(report))
 
     def test_dashboard_shows_bandwidth_client_size_coverage(self):

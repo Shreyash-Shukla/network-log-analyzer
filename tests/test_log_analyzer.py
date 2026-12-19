@@ -1974,7 +1974,7 @@ class AnalyzerTests(unittest.TestCase):
             "bytes": 3000, "requests": 2, "known_size_responses": 2,
             "errors": 0, "error_rate": 0.0,
             "size_coverage": 1.0, "avg_known_response_bytes": 1500.0,
-            "unique_ips": 1, "bot_requests": 0,
+            "unique_ips": 1, "bot_requests": 0, "byte_share": 3000 / 5500,
         })
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
@@ -1984,7 +1984,7 @@ class AnalyzerTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             data = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertIn("Top Bandwidth Paths", html)
-        self.assertIn("<td>/api</td><td>2.93 KiB</td><td>2</td>", html)
+        self.assertIn("<td>/api</td><td>2.93 KiB</td><td>54.55%</td><td>2</td>", html)
         self.assertNotIn("token=one", html)
         self.assertEqual(data["summary"]["top_bandwidth_paths"]["/api"]["bytes"], 3000)
 
@@ -2004,8 +2004,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIsNone(paths["/unknown"]["avg_known_response_bytes"])
         self.assertEqual(paths["/unknown"]["size_coverage"], 0.0)
         self.assertNotIn("token=one", analyzer.to_json())
-        self.assertIn("<td>/unknown</td><td>0 B</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0.00%</td><td>0.00%</td><td>N/A</td>",
+        self.assertIn("<td>/unknown</td><td>0 B</td><td>0.00%</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0.00%</td><td>0.00%</td><td>N/A</td>",
                       analyzer.to_html())
+
+    def test_top_bandwidth_paths_show_share_of_measured_bytes(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/large", size="3000"),
+            log_line(url="/small", size="1000"),
+            log_line(url="/unknown", size="-"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_bandwidth_paths"]
+        self.assertEqual([details[path]["byte_share"] for path in details],
+                         [0.75, 0.25, 0.0])
+        self.assertIn("<th>Share of measured bytes</th>", analyzer.to_html())
+        analyzer.load_log_text(log_line(url="/unknown", size="-"))
+        self.assertEqual(analyzer.generate_traffic_report()
+                         ["top_bandwidth_paths"]["/unknown"]["byte_share"], 0.0)
 
     def test_top_bandwidth_paths_count_distinct_clients(self):
         analyzer = NetworkLogAnalyzer()
