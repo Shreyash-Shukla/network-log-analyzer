@@ -2261,7 +2261,8 @@ class AnalyzerTests(unittest.TestCase):
             log_line(url="/<script>?token=private", status=403),
         ]))
         paths = analyzer.generate_traffic_report()["top_error_paths"]
-        self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3,
+        self.assertEqual(paths["/api/items"], {"errors": 2, "error_share": 2 / 3,
+                                               "requests": 3,
                                                "client_errors": 1, "server_errors": 1,
                                                "auth_failures": 0,
                                                "error_rate": 2 / 3,
@@ -2275,7 +2276,7 @@ class AnalyzerTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             data = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertIn("Top Error Paths", html)
-        self.assertIn("<th>Errors</th><th>4xx</th><th>5xx</th>", html)
+        self.assertIn("<th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
@@ -2296,6 +2297,21 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(json.loads(analyzer.to_json())["summary"]
                          ["top_error_paths"]["/login"]["auth_failures"], 2)
         self.assertNotIn("token=one", analyzer.to_html())
+
+    def test_top_error_paths_show_share_of_all_errors(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=one", status=500),
+            log_line(url="/api?token=two", status=404),
+            log_line(url="/other", status=503),
+            log_line(url="/ok", status=200),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_error_paths"]
+        self.assertEqual(paths["/api"]["error_share"], 2 / 3)
+        self.assertEqual(paths["/other"]["error_share"], 1 / 3)
+        self.assertNotIn("token=one", analyzer.to_json())
+        self.assertEqual(analyzer.filter_logs(status=200).generate_traffic_report()
+                         ["top_error_paths"], {})
 
     def test_top_error_paths_count_affected_clients_only(self):
         analyzer = NetworkLogAnalyzer()

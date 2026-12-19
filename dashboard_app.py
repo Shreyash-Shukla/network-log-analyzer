@@ -1366,6 +1366,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Table([
                         html.Thead(html.Tr([
                             html.Th("URL path"), html.Th("Errors"),
+                            html.Th("Share of all errors"),
                             html.Th("4xx"), html.Th("5xx"),
                             html.Th("401/403"),
                             html.Th("Requests"), html.Th("Error rate"),
@@ -1374,6 +1375,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Tbody([
                             html.Tr([
                                 html.Td(path), html.Td(stats["errors"]),
+                                html.Td(f'{stats["error_share"]:.2%}'),
                                 html.Td(stats["client_errors"]),
                                 html.Td(stats["server_errors"]),
                                 html.Td(stats["auth_failures"]),
