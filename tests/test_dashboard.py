@@ -273,6 +273,7 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(f"data:text/plain;base64,{encoded}", "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Error IPs", display)
+        self.assertIn("Share of all errors", display)
         self.assertIn("4xx", display)
         self.assertEqual(json.loads(download_json_report(
             1, f"data:text/plain;base64,{encoded}", "access.log",

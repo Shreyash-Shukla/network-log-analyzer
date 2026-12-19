@@ -96,6 +96,7 @@ Top client IP details also count HTTP 401 and 403 authentication failures separa
 Top error IPs split 4xx client errors from 5xx server errors.
 They show HTTP 401/403 authentication failures within the 4xx count.
 They count distinct URL paths that returned errors to each client, ignoring query values.
+They show each client's share of all HTTP error responses in the filtered report.
 Top bandwidth clients count distinct URL paths without retaining query values.
 They also count likely bot requests for each client.
 Top bandwidth paths count distinct client IPs for each path.

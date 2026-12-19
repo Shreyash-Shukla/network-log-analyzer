@@ -2116,12 +2116,14 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         errors = analyzer.generate_traffic_report()["top_error_ips"]
         self.assertEqual(list(errors), ["198.51.100.2", "192.0.2.1", "<client>"])
-        self.assertEqual(errors["198.51.100.2"], {"errors": 2, "client_errors": 0,
+        self.assertEqual(errors["198.51.100.2"], {"errors": 2, "error_share": 0.5,
+                                                   "client_errors": 0,
                                                    "server_errors": 2, "auth_failures": 0,
                                                    "requests": 2,
                                                    "unique_error_paths": 1,
                                                    "error_rate": 1.0})
-        self.assertEqual(errors["192.0.2.1"], {"errors": 1, "client_errors": 1,
+        self.assertEqual(errors["192.0.2.1"], {"errors": 1, "error_share": 0.25,
+                                                "client_errors": 1,
                                                 "server_errors": 0, "auth_failures": 0,
                                                 "requests": 2,
                                                 "unique_error_paths": 1,
@@ -2133,7 +2135,7 @@ class AnalyzerTests(unittest.TestCase):
             analyzer.export_report(path)
             content = path.read_text(encoding="utf-8")
         self.assertIn("Top Error IPs", content)
-        self.assertIn("<th>Errors</th><th>4xx</th><th>5xx</th>", content)
+        self.assertIn("<th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th>", content)
         self.assertIn("Distinct error paths", content)
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
@@ -2153,6 +2155,20 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(json.loads(analyzer.to_json())["summary"]
                          ["top_error_ips"]["192.0.2.1"]["auth_failures"], 2)
         self.assertIn("<th>401/403</th>", analyzer.to_html())
+
+    def test_top_error_ips_show_share_of_all_errors(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", status=500),
+            log_line(ip="192.0.2.1", status=404),
+            log_line(ip="198.51.100.2", status=503),
+            log_line(ip="203.0.113.3", status=200),
+        ]))
+        stats = analyzer.generate_traffic_report()["top_error_ips"]
+        self.assertEqual(stats["192.0.2.1"]["error_share"], 2 / 3)
+        self.assertEqual(stats["198.51.100.2"]["error_share"], 1 / 3)
+        self.assertEqual(analyzer.filter_logs(status=200).generate_traffic_report()
+                         ["top_error_ips"], {})
 
     def test_top_error_ips_count_distinct_failing_paths_only(self):
         analyzer = NetworkLogAnalyzer()
