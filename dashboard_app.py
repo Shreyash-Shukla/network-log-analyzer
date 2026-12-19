@@ -986,6 +986,10 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                    "of nonempty lines"),
                             html.P(f"Unique IPs: {report['unique_ips']:,}"),
                             html.P(f"Error Rate: {report.get('error_rate', 0):.2%}"),
+                            html.P(f"4xx Client Errors: {report['client_errors']:,} "
+                                   f"({report['client_error_rate']:.2%} of requests)"),
+                            html.P(f"5xx Server Errors: {report['server_errors']:,} "
+                                   f"({report['server_error_rate']:.2%} of requests)"),
                             html.P(f"Authentication Failures (401/403): "
                                    f"{report['auth_failures']:,} "
                                    f"({report['auth_failure_rate']:.2%} of requests)"),

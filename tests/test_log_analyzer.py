@@ -122,6 +122,24 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["status_family_distribution"],
                          dict.fromkeys(expected, 0))
 
+    def test_overall_client_and_server_error_rates(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200), log_line(status=302),
+            log_line(status=404), log_line(status=429), log_line(status=503),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual((report["client_errors"], report["client_error_rate"]), (2, 0.4))
+        self.assertEqual((report["server_errors"], report["server_error_rate"]), (1, 0.2))
+        self.assertEqual(report["error_rate"], 0.6)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["server_errors"], 1)
+        self.assertIn("4xx client errors: 2 (40.00%", analyzer.to_html())
+        analyzer.load_log_text("")
+        empty = analyzer.generate_traffic_report()
+        self.assertEqual((empty["client_errors"], empty["client_error_rate"],
+                          empty["server_errors"], empty["server_error_rate"]),
+                         (0, 0.0, 0, 0.0))
+
     def test_combined_fields_accept_escaped_quotes_and_backslashes(self):
         referer = r'https://example.test/a\"b'
         agent = r'Agent\\Tool \"Quoted\"'

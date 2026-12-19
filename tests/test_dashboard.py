@@ -135,6 +135,22 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("No HTTP 429 responses found.", self.visible_text(content))
         self.assertIn("No HTTP 5xx responses found.", self.visible_text(content))
 
+    def test_dashboard_shows_overall_client_and_server_error_rates(self):
+        data = "\n".join([
+            log_line(status=200), log_line(status=404),
+            log_line(status=429), log_line(status=503),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("4xx Client Errors: 2 (50.00% of requests)", display)
+        self.assertIn("5xx Server Errors: 1 (25.00% of requests)", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["client_error_rate"], 0.5)
+        self.assertEqual(report["summary"]["server_error_rate"], 0.25)
+
     def test_dashboard_shows_top_user_agents(self):
         data = "\n".join([
             log_line().replace("Mozilla/5.0 (Example Browser)", "ExampleBot/1.0"),

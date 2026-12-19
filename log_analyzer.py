@@ -540,6 +540,8 @@ class NetworkLogAnalyzer:
         bot_bytes = int(bot_rows["size_sum"].sum())
         query_requests = int(self.df["has_query_params"].sum())
         auth_failure_count = int(self.df["status"].isin([401, 403]).sum())
+        client_error_count = int(self.df["status"].between(400, 499).sum())
+        server_error_count = int(self.df["status"].between(500, 599).sum())
         method_distribution = self.df["method"].value_counts().to_dict()
         method_errors = self.df.loc[self.df["is_error"], "method"].value_counts()
         method_client_errors = self.df.loc[
@@ -1011,6 +1013,10 @@ class NetworkLogAnalyzer:
             "query_request_rate": query_requests / len(self.df) if len(self.df) else 0.0,
             "auth_failures": auth_failure_count,
             "auth_failure_rate": auth_failure_count / len(self.df) if len(self.df) else 0.0,
+            "client_errors": client_error_count,
+            "client_error_rate": client_error_count / len(self.df) if len(self.df) else 0.0,
+            "server_errors": server_error_count,
+            "server_error_rate": server_error_count / len(self.df) if len(self.df) else 0.0,
             "date_range": {
                 "start": dates.min().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
                 "end": dates.max().strftime("%Y-%m-%d %H:%M:%S UTC") if not dates.empty else "N/A",
@@ -1328,6 +1334,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Valid requests: {report['total_requests']:,} · Malformed lines: {report['malformed_lines']:,}
 · Unique IPs: {report['unique_ips']:,} · Known response bytes: {report['total_bytes_formatted']} (avg: {report['avg_bytes_formatted']}/known-size req) · Error rate: {report['error_rate']:.2%}</p>
 <p>Response-size coverage: {report['response_size_coverage']:.2%} · Unknown-size responses: {report['unknown_size_responses']:,}</p>
+<p>4xx client errors: {report['client_errors']:,} ({report['client_error_rate']:.2%} of valid requests) · 5xx server errors: {report['server_errors']:,} ({report['server_error_rate']:.2%} of valid requests)</p>
 <p>Malformed-line rate: {report['malformed_rate']:.2%} of valid and malformed nonempty lines</p>
 <p>Known response size P50 / P95: {format_bytes(report['p50_response_bytes']) if report['p50_response_bytes'] is not None else 'N/A'} / {format_bytes(report['p95_response_bytes']) if report['p95_response_bytes'] is not None else 'N/A'}</p>
 <p>Likely bot requests: {report['bot_requests']:,} ({report['bot_request_rate']:.2%}) · Response bytes: {format_bytes(report['bot_bytes'])}</p>
