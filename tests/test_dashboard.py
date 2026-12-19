@@ -610,6 +610,21 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([source["byte_share"] for source in
                           report["summary"]["source_summaries"]], [0.75, 0.25])
 
+    def test_dashboard_shows_source_share_of_all_errors(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(status=500), log_line(status=404),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(status=503).encode()).decode()
+        _, content = update_output([first, second], ["first.log", "second.log"])
+        self.assertIn("Share of all errors", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, [first, second], ["first.log", "second.log"],
+            None, None, None, False,
+        )["content"])
+        self.assertEqual([source["error_share"] for source in
+                          report["summary"]["source_summaries"]], [2 / 3, 1 / 3])
+
     def test_dashboard_shows_protocols_by_source(self):
         first = "data:text/plain;base64," + base64.b64encode("\n".join([
             log_line(), log_line().replace("HTTP/1.1", "HTTP/2"),

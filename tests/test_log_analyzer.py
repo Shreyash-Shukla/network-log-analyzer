@@ -1158,7 +1158,7 @@ class AnalyzerTests(unittest.TestCase):
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "bot_request_rate": 0.0,
                  "malformed_rate": 0.5, "total_bytes": 123,
-                 "byte_share": 123 / 579, "errors": 0,
+                 "byte_share": 123 / 579, "errors": 0, "error_share": 0.0,
                  "client_errors": 0, "server_errors": 0, "auth_failures": 0,
                  "rate_limited": 0,
                  "redirects": 0,
@@ -1171,7 +1171,7 @@ class AnalyzerTests(unittest.TestCase):
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "bot_request_rate": 0.0,
                  "malformed_rate": 0.0, "total_bytes": 456,
-                 "byte_share": 456 / 579, "errors": 1,
+                 "byte_share": 456 / 579, "errors": 1, "error_share": 1.0,
                  "client_errors": 0, "server_errors": 1, "auth_failures": 0,
                  "rate_limited": 0,
                  "redirects": 0,
@@ -1278,7 +1278,7 @@ class AnalyzerTests(unittest.TestCase):
              "unique_ips": 0, "unique_paths": 0, "bot_requests": 0,
              "bot_request_rate": 0.0,
              "malformed_rate": 0.0, "total_bytes": 0,
-             "byte_share": 0.0, "errors": 0,
+             "byte_share": 0.0, "errors": 0, "error_share": 0.0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
              "redirects": 0,
@@ -1290,7 +1290,7 @@ class AnalyzerTests(unittest.TestCase):
              "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "bot_request_rate": 0.0,
              "malformed_rate": 0.0, "total_bytes": 123,
-             "byte_share": 1.0, "errors": 0,
+             "byte_share": 1.0, "errors": 0, "error_share": 0.0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
              "redirects": 0,
@@ -1467,6 +1467,21 @@ class AnalyzerTests(unittest.TestCase):
         analyzer.load_log_texts([("unknown.log", log_line(size="-"))])
         self.assertEqual(analyzer.generate_traffic_report()["source_summaries"][0]
                          ["byte_share"], 0.0)
+
+    def test_source_summaries_show_share_of_all_errors(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([log_line(status=500), log_line(status=404)])),
+            ("second.log", log_line(status=503)),
+            ("third.log", log_line(status=200)),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual([item["error_share"] for item in report["source_summaries"]],
+                         [2 / 3, 1 / 3, 0.0])
+        self.assertIn("<th>Share of all errors</th>", analyzer.to_html())
+        self.assertEqual([item["error_share"] for item in
+                          analyzer.filter_logs(status=200).generate_traffic_report()
+                          ["source_summaries"]], [0.0, 0.0, 0.0])
 
     def test_in_memory_sources_require_distinct_names(self):
         analyzer = NetworkLogAnalyzer()
