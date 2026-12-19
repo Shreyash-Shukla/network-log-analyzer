@@ -741,6 +741,22 @@ class DashboardTests(unittest.TestCase):
         )["content"])
         self.assertEqual(report["summary"]["peak_error_hour"]["errors"], 2)
 
+    def test_dashboard_shows_peak_response_byte_periods(self):
+        data = "\n".join([
+            log_line(size="1000"),
+            log_line(size="500").replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Peak Response Bytes Hour (UTC): 2000-10-10T20:00:00Z (1000 B)",
+                      display)
+        self.assertIn("Peak Response Bytes Day (UTC): 2000-10-10 (1000 B)", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["peak_bandwidth_hour"]["bytes"], 1000)
+
     def test_dashboard_shows_authentication_failure_rate(self):
         data = "\n".join([log_line(status=401), log_line(status=200)])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()

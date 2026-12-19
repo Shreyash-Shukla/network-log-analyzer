@@ -952,6 +952,8 @@ class NetworkLogAnalyzer:
         peak_hour = max(hourly_traffic, key=lambda item: item["requests"]) if hourly_traffic else None
         peak_error_hour = max((item for item in hourly_traffic if item["errors"]),
                               key=lambda item: item["errors"], default=None)
+        peak_bandwidth_hour = max((item for item in hourly_traffic if item["bytes"]),
+                                  key=lambda item: item["bytes"], default=None)
         daily = timeline_data.groupby(self.df["datetime"].dt.floor("D")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             unique_ips=("ip", "nunique"), unique_paths=("path", "nunique"),
@@ -980,6 +982,8 @@ class NetworkLogAnalyzer:
         peak_day = max(daily_traffic, key=lambda item: item["requests"]) if daily_traffic else None
         peak_error_day = max((item for item in daily_traffic if item["errors"]),
                              key=lambda item: item["errors"], default=None)
+        peak_bandwidth_day = max((item for item in daily_traffic if item["bytes"]),
+                                 key=lambda item: item["bytes"], default=None)
         return {
             "total_requests": len(self.df),
             "malformed_lines": self.malformed_lines,
@@ -998,9 +1002,11 @@ class NetworkLogAnalyzer:
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
             "peak_error_hour": peak_error_hour,
+            "peak_bandwidth_hour": peak_bandwidth_hour,
             "daily_traffic": daily_traffic,
             "peak_day": peak_day,
             "peak_error_day": peak_error_day,
+            "peak_bandwidth_day": peak_bandwidth_day,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
             "total_bytes_formatted": format_bytes(total_bytes),
@@ -1344,6 +1350,16 @@ class NetworkLogAnalyzer:
             f"{'error' if report['peak_error_day']['errors'] == 1 else 'errors'}"
             if report["peak_error_day"] else "N/A"
         )
+        peak_bandwidth_hour_text = (
+            f"{report['peak_bandwidth_hour']['hour_start_utc']} · "
+            f"{format_bytes(report['peak_bandwidth_hour']['bytes'])}"
+            if report["peak_bandwidth_hour"] else "N/A"
+        )
+        peak_bandwidth_day_text = (
+            f"{report['peak_bandwidth_day']['date_utc']} · "
+            f"{format_bytes(report['peak_bandwidth_day']['bytes'])}"
+            if report["peak_bandwidth_day"] else "N/A"
+        )
         content = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Network Log Analysis</title>
 <style>body{{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}}
@@ -1363,6 +1379,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Busiest observed day (UTC): {peak_day_text}</p>
 <p>Peak error hour (UTC): {peak_error_hour_text}</p>
 <p>Peak error day (UTC): {peak_error_day_text}</p>
+<p>Peak response bytes hour (UTC): {peak_bandwidth_hour_text}</p>
+<p>Peak response bytes day (UTC): {peak_bandwidth_day_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th><th>Share of measured bytes</th></tr>{source_rows}</table>
 <h2>Status Codes by Source</h2><table><tr><th>Source</th><th>Status</th><th>Requests</th></tr>{source_status_rows}</table>
 <h2>Request Protocols by Source</h2><table><tr><th>Source</th><th>Protocol</th><th>Requests</th></tr>{source_protocol_rows}</table>

@@ -74,6 +74,7 @@ They also show request-protocol counts for each source, including sources with n
 HTML, JSON, and the dashboard show HTTP method counts for each source, including sources with no valid requests.
 Hourly and daily traffic rows show separate HTTP 429 and 5xx counts alongside total errors and response bytes.
 Reports identify the observed UTC hour and day with the most HTTP errors, using the earliest period for ties.
+They also identify the observed hour and day with the most measured response bytes, using the earliest period for ties; N/A is shown when no bytes are known.
 They also count HTTP 401 and 403 authentication failures for locating spikes in time.
 Hourly and daily rows separate all 4xx client errors from 5xx server errors.
 They also count 3xx redirects by observed UTC hour and day.

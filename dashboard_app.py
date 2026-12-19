@@ -1038,6 +1038,20 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 f"({report['peak_error_day']['errors']:,} "
                                 f"{'error' if report['peak_error_day']['errors'] == 1 else 'errors'})"
                                 if report["peak_error_day"] else "Peak Error Day (UTC): N/A"
+                            ),
+                            html.P(
+                                f"Peak Response Bytes Hour (UTC): "
+                                f"{report['peak_bandwidth_hour']['hour_start_utc']} "
+                                f"({format_bytes(report['peak_bandwidth_hour']['bytes'])})"
+                                if report["peak_bandwidth_hour"]
+                                else "Peak Response Bytes Hour (UTC): N/A"
+                            ),
+                            html.P(
+                                f"Peak Response Bytes Day (UTC): "
+                                f"{report['peak_bandwidth_day']['date_utc']} "
+                                f"({format_bytes(report['peak_bandwidth_day']['bytes'])})"
+                                if report["peak_bandwidth_day"]
+                                else "Peak Response Bytes Day (UTC): N/A"
                             )
                         ])
                     ])
