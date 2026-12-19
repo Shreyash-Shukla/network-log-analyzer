@@ -67,6 +67,7 @@ Source summaries include HTTP 3xx response counts for locating redirect traffic 
 Source summaries also count HTTP 401 and 403 authentication failures for each input file.
 They count distinct URL paths per source, grouping query variants under the same path.
 Source summaries show the share of valid requests identified as likely bots.
+They also show each source's share of measured response bytes in the filtered report.
 HTML, JSON, and the dashboard include exact HTTP status counts for each input source.
 They also show request-protocol counts for each source, including sources with no valid requests.
 HTML, JSON, and the dashboard show HTTP method counts for each source, including sources with no valid requests.

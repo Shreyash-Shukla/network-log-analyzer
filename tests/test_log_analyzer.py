@@ -1047,7 +1047,8 @@ class AnalyzerTests(unittest.TestCase):
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "bot_request_rate": 0.0,
-                 "malformed_rate": 0.5, "total_bytes": 123, "errors": 0,
+                 "malformed_rate": 0.5, "total_bytes": 123,
+                 "byte_share": 123 / 579, "errors": 0,
                  "client_errors": 0, "server_errors": 0, "auth_failures": 0,
                  "rate_limited": 0,
                  "redirects": 0,
@@ -1059,7 +1060,8 @@ class AnalyzerTests(unittest.TestCase):
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "bot_request_rate": 0.0,
-                 "malformed_rate": 0.0, "total_bytes": 456, "errors": 1,
+                 "malformed_rate": 0.0, "total_bytes": 456,
+                 "byte_share": 456 / 579, "errors": 1,
                  "client_errors": 0, "server_errors": 1, "auth_failures": 0,
                  "rate_limited": 0,
                  "redirects": 0,
@@ -1165,7 +1167,8 @@ class AnalyzerTests(unittest.TestCase):
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
              "unique_ips": 0, "unique_paths": 0, "bot_requests": 0,
              "bot_request_rate": 0.0,
-             "malformed_rate": 0.0, "total_bytes": 0, "errors": 0,
+             "malformed_rate": 0.0, "total_bytes": 0,
+             "byte_share": 0.0, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
              "redirects": 0,
@@ -1176,7 +1179,8 @@ class AnalyzerTests(unittest.TestCase):
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
              "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "bot_request_rate": 0.0,
-             "malformed_rate": 0.0, "total_bytes": 123, "errors": 0,
+             "malformed_rate": 0.0, "total_bytes": 123,
+             "byte_share": 1.0, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
              "redirects": 0,
@@ -1338,6 +1342,21 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Likely bot requests", html)
         self.assertIn("Likely bot rate", html)
         self.assertIn("66.67%", html)
+
+    def test_source_summaries_show_share_of_measured_bytes(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", log_line(size="3000")),
+            ("second.log", log_line(size="1000")),
+            ("unknown.log", log_line(size="-")),
+        ])
+        self.assertEqual([item["byte_share"] for item in
+                          analyzer.generate_traffic_report()["source_summaries"]],
+                         [0.75, 0.25, 0.0])
+        self.assertIn("<th>Share of measured bytes</th>", analyzer.to_html())
+        analyzer.load_log_texts([("unknown.log", log_line(size="-"))])
+        self.assertEqual(analyzer.generate_traffic_report()["source_summaries"][0]
+                         ["byte_share"], 0.0)
 
     def test_in_memory_sources_require_distinct_names(self):
         analyzer = NetworkLogAnalyzer()
