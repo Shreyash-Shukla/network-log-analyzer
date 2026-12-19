@@ -636,6 +636,31 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["peak_hour"]["hour_start_utc"],
                          "2000-10-10T20:00:00Z")
 
+    def test_peak_error_hour_and_day_use_earliest_ties(self):
+        analyzer = NetworkLogAnalyzer()
+        lines = [
+            log_line(status=500),
+            log_line(status=404).replace("13:55:36", "13:56:36"),
+            log_line(status=503).replace("13:55:36", "14:55:36"),
+            log_line(status=429).replace("13:55:36", "14:56:36"),
+        ]
+        analyzer.load_log_text("\n".join(
+            lines + [line.replace("10/Oct/2000", "11/Oct/2000") for line in lines]
+            + [log_line().replace("10/Oct/2000", "12/Oct/2000")]
+        ))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["peak_error_hour"]["hour_start_utc"],
+                         "2000-10-10T20:00:00Z")
+        self.assertEqual(report["peak_error_hour"]["errors"], 2)
+        self.assertEqual(report["peak_error_day"]["date_utc"], "2000-10-10")
+        self.assertEqual(report["peak_error_day"]["errors"], 4)
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["peak_error_day"]["date_utc"], "2000-10-10")
+        self.assertIn("Peak error day (UTC): 2000-10-10 · 4 errors", analyzer.to_html())
+        analyzer.load_log_text(log_line())
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_error_hour"])
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_error_day"])
+
     def test_daily_traffic_summarizes_observed_utc_dates(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

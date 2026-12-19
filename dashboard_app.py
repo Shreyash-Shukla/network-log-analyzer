@@ -1026,6 +1026,18 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 f"({report['peak_day']['requests']:,} "
                                 f"{'request' if report['peak_day']['requests'] == 1 else 'requests'})"
                                 if report["peak_day"] else "Busiest Day (UTC): N/A"
+                            ),
+                            html.P(
+                                f"Peak Error Hour (UTC): {report['peak_error_hour']['hour_start_utc']} "
+                                f"({report['peak_error_hour']['errors']:,} "
+                                f"{'error' if report['peak_error_hour']['errors'] == 1 else 'errors'})"
+                                if report["peak_error_hour"] else "Peak Error Hour (UTC): N/A"
+                            ),
+                            html.P(
+                                f"Peak Error Day (UTC): {report['peak_error_day']['date_utc']} "
+                                f"({report['peak_error_day']['errors']:,} "
+                                f"{'error' if report['peak_error_day']['errors'] == 1 else 'errors'})"
+                                if report["peak_error_day"] else "Peak Error Day (UTC): N/A"
                             )
                         ])
                     ])

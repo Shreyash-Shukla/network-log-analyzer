@@ -725,6 +725,22 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["bot_request_rate"]
                           for row in report["summary"]["daily_traffic"]], [0.5, 0.0])
 
+    def test_dashboard_shows_peak_error_periods(self):
+        data = "\n".join([
+            log_line(status=500),
+            log_line(status=404).replace("13:55:36", "13:56:36"),
+            log_line(status=503).replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        display = self.visible_text(content)
+        self.assertIn("Peak Error Hour (UTC): 2000-10-10T20:00:00Z (2 errors)", display)
+        self.assertIn("Peak Error Day (UTC): 2000-10-10 (2 errors)", display)
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["peak_error_hour"]["errors"], 2)
+
     def test_dashboard_shows_authentication_failure_rate(self):
         data = "\n".join([log_line(status=401), log_line(status=200)])
         upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
