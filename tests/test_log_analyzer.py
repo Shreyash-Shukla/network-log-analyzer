@@ -2198,6 +2198,7 @@ class AnalyzerTests(unittest.TestCase):
         paths = analyzer.generate_traffic_report()["top_error_paths"]
         self.assertEqual(paths["/api/items"], {"errors": 2, "requests": 3,
                                                "client_errors": 1, "server_errors": 1,
+                                               "auth_failures": 0,
                                                "error_rate": 2 / 3,
                                                "unique_error_ips": 1})
         self.assertNotIn("secret-one", str(paths))
@@ -2213,6 +2214,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
+
+    def test_top_error_paths_count_authentication_failures(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/login?token=one", status=401),
+            log_line(url="/login?token=two", status=403),
+            log_line(url="/login", status=404),
+            log_line(url="/login", status=500),
+            log_line(url="/other", status=403),
+        ]))
+        paths = analyzer.generate_traffic_report()["top_error_paths"]
+        self.assertEqual((paths["/login"]["auth_failures"],
+                          paths["/login"]["client_errors"], paths["/login"]["errors"]),
+                         (2, 3, 4))
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["top_error_paths"]["/login"]["auth_failures"], 2)
+        self.assertNotIn("token=one", analyzer.to_html())
 
     def test_top_error_paths_count_affected_clients_only(self):
         analyzer = NetworkLogAnalyzer()
