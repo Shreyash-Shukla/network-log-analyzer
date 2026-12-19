@@ -657,6 +657,7 @@ class NetworkLogAnalyzer:
             path=sized["url"].map(request_path)).groupby("ip")["path"].nunique()
         top_bandwidth_ip_details = {
             ip: {"bytes": int(total),
+                 "byte_share": float(total / total_bytes) if total_bytes else 0.0,
                  "requests": int(bandwidth_ip_counts.loc[ip, "requests"]),
                  "errors": int(bandwidth_ip_counts.loc[ip, "errors"]),
                  "unique_paths": int(bandwidth_ip_paths[ip]),
@@ -1110,6 +1111,7 @@ class NetworkLogAnalyzer:
         )
         bw_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{format_bytes(stats['bytes'])}</td>"
+            f"<td>{stats['byte_share']:.2%}</td>"
             f"<td>{stats['requests']:,}</td><td>{stats['unique_paths']:,}</td>"
             f"<td>{stats['bot_requests']:,}</td><td>{stats['errors']:,}</td>"
             f"<td>{stats['error_rate']:.2%}</td><td>{stats['size_coverage']:.2%}</td></tr>"
@@ -1351,7 +1353,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top 3xx Paths</h2><table><tr><th>URL path</th><th>3xx requests</th><th>Unique IPs</th></tr>{redirect_rows}</table>
 <h2>Top 429 Paths</h2><table><tr><th>URL path</th><th>429 requests</th><th>Unique IPs</th></tr>{rate_limited_rows}</table>
 <h2>Top 5xx Paths</h2><table><tr><th>URL path</th><th>5xx requests</th><th>Unique IPs</th></tr>{server_error_rows}</table>
-<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Requests</th><th>Unique paths</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th></tr>{bw_rows}</table>
+<h2>Top Bandwidth Consumers</h2><table><tr><th>IP address</th><th>Total Data</th><th>Share of measured bytes</th><th>Requests</th><th>Unique paths</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th></tr>{bw_rows}</table>
 <h2>Top Bandwidth Paths</h2><table><tr><th>URL path</th><th>Response bytes</th><th>Requests</th><th>Unique client IPs</th><th>Likely bot requests</th><th>Errors</th><th>Error rate</th><th>Size coverage</th><th>Average known response size</th></tr>{bw_path_rows}</table>
 </body></html>"""
         return content

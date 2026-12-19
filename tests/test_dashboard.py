@@ -319,6 +319,7 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Bandwidth Consumers", display)
+        self.assertIn("Share of measured bytes", display)
         self.assertIn("50.00%", display)
         report = json.loads(download_json_report(
             1, upload, "access.log", None, None, None, False,
@@ -329,6 +330,8 @@ class DashboardTests(unittest.TestCase):
                          ["192.0.2.1"]["errors"], 1)
         self.assertEqual(report["summary"]["top_bandwidth_ip_details"]
                          ["192.0.2.1"]["error_rate"], 0.5)
+        self.assertEqual(report["summary"]["top_bandwidth_ip_details"]
+                         ["192.0.2.1"]["byte_share"], 1.0)
 
     def test_dashboard_applies_high_error_rate_threshold_to_view_and_download(self):
         data = "\n".join([log_line(status=200), log_line(status=500)])

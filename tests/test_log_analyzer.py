@@ -1888,7 +1888,8 @@ class AnalyzerTests(unittest.TestCase):
         ]))
         details = analyzer.generate_traffic_report()["top_bandwidth_ip_details"]
         self.assertEqual(details["192.0.2.1"], {
-            "bytes": 2048, "requests": 2, "known_size_responses": 1,
+            "bytes": 2048, "byte_share": 1.0,
+            "requests": 2, "known_size_responses": 1,
             "size_coverage": 0.5, "errors": 1, "error_rate": 0.5,
             "unique_paths": 1, "bot_requests": 0,
         })
@@ -1897,6 +1898,20 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(json.loads(analyzer.to_json())["summary"]
                          ["top_bandwidth_ip_details"], details)
         self.assertIn("<th>Size coverage</th>", analyzer.to_html())
+
+    def test_top_bandwidth_clients_show_share_of_measured_bytes(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1", size="3000"),
+            log_line(ip="198.51.100.2", size="1000"),
+            log_line(ip="203.0.113.3", size="-"),
+        ]))
+        details = analyzer.generate_traffic_report()["top_bandwidth_ip_details"]
+        self.assertEqual([details[ip]["byte_share"] for ip in details], [0.75, 0.25, 0.0])
+        self.assertIn("<th>Share of measured bytes</th>", analyzer.to_html())
+        analyzer.load_log_text(log_line(size="-"))
+        self.assertEqual(analyzer.generate_traffic_report()
+                         ["top_bandwidth_ip_details"]["192.0.2.1"]["byte_share"], 0.0)
 
     def test_top_bandwidth_clients_count_distinct_paths(self):
         analyzer = NetworkLogAnalyzer()

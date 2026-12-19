@@ -1306,6 +1306,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                 html.Table([
                     html.Thead(html.Tr([
                         html.Th("IP address"), html.Th("Response bytes"),
+                        html.Th("Share of measured bytes"),
                         html.Th("Requests"), html.Th("Unique paths"),
                         html.Th("Likely bot requests"), html.Th("Errors"),
                         html.Th("Error rate"), html.Th("Size coverage")
@@ -1313,6 +1314,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     html.Tbody([
                         html.Tr([
                             html.Td(ip), html.Td(format_bytes(stats["bytes"])),
+                            html.Td(f'{stats["byte_share"]:.2%}'),
                             html.Td(stats["requests"]),
                             html.Td(stats["unique_paths"]),
                             html.Td(stats["bot_requests"]),

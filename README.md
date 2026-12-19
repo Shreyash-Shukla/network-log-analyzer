@@ -125,6 +125,7 @@ It counts HTTP 3xx redirects for each path.
 Top bandwidth paths show known response-size coverage and average bytes per known-size response; the average is unavailable when no sizes are known.
 They also show error counts and rates for each path.
 Top bandwidth client IPs show request counts and known response-size coverage alongside bytes, including in the dashboard.
+They show each client's share of all measured response bytes in the filtered report.
 They also show error counts and rates for the same clients.
 Reports also rank paths returning HTTP 429 responses, with request and distinct client counts; query values are omitted from these summaries.
 Paths returning HTTP 3xx responses are ranked in the same way.
