@@ -491,12 +491,14 @@ class AnalyzerTests(unittest.TestCase):
              "bot_request_rate": 0.0,
              "errors": 1, "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 1,
+             "client_error_rate": 0.5,
              "server_errors": 0, "auth_failures": 0},
             {"hour_start_utc": "2000-10-10T21:00:00Z", "requests": 1,
              "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "bot_request_rate": 0.0,
              "errors": 1, "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 0,
+             "client_error_rate": 0.0,
              "server_errors": 1, "auth_failures": 0},
         ]
         self.assertEqual(analyzer.generate_traffic_report()["hourly_traffic"], expected)
@@ -627,6 +629,24 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("<th>Likely bot rate</th>", analyzer.to_html())
         self.assertIn("<td>66.67%</td>", analyzer.to_html())
 
+    def test_hourly_and_daily_traffic_show_client_error_rates(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=404),
+            log_line(status=429),
+            log_line(status=503),
+            log_line(status=200).replace("13:55:36", "14:55:36"),
+            log_line(status=500).replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual([row["client_error_rate"] for row in report["hourly_traffic"]],
+                         [2 / 3, 0.0, 0.0])
+        self.assertEqual([row["client_error_rate"] for row in report["daily_traffic"]],
+                         [0.5, 0.0])
+        self.assertIn("<th>4xx rate</th>", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["daily_traffic"][0]["client_error_rate"], 0.5)
+
     def test_peak_hour_tie_uses_earliest_observed_hour(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
@@ -697,12 +717,14 @@ class AnalyzerTests(unittest.TestCase):
              "errors": 1,
              "error_rate": 0.5, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 1,
+             "client_error_rate": 0.5,
              "server_errors": 0, "auth_failures": 0},
             {"date_utc": "2000-10-11", "requests": 1, "unique_ips": 1,
              "unique_paths": 1, "bot_requests": 0, "bot_request_rate": 0.0,
              "errors": 1,
              "error_rate": 1.0, "bytes": 300,
              "rate_limited": 0, "redirects": 0, "client_errors": 0,
+             "client_error_rate": 0.0,
              "server_errors": 1, "auth_failures": 0},
         ]
         self.assertEqual(analyzer.generate_traffic_report()["daily_traffic"], expected)

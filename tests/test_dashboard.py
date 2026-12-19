@@ -725,6 +725,20 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual([row["bot_request_rate"]
                           for row in report["summary"]["daily_traffic"]], [0.5, 0.0])
 
+    def test_dashboard_shows_daily_client_error_rate(self):
+        data = "\n".join([
+            log_line(status=404), log_line(status=500),
+            log_line(status=200).replace("10/Oct/2000", "11/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("4xx rate", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual([row["client_error_rate"] for row in
+                          report["summary"]["daily_traffic"]], [0.5, 0.0])
+
     def test_dashboard_shows_peak_error_periods(self):
         data = "\n".join([
             log_line(status=500),

@@ -77,6 +77,7 @@ Reports identify the observed UTC hour and day with the most HTTP errors, using 
 They also identify the observed hour and day with the most measured response bytes, using the earliest period for ties; N/A is shown when no bytes are known.
 They also count HTTP 401 and 403 authentication failures for locating spikes in time.
 Hourly and daily rows separate all 4xx client errors from 5xx server errors.
+They show 4xx responses as a share of valid requests for each observed hour and day.
 They also count 3xx redirects by observed UTC hour and day.
 Hourly and daily traffic summaries count distinct client IPs; the dashboard's hourly traffic chart plots that count alongside requests.
 Hourly and daily summaries also count distinct URL paths, grouping query variants together.

@@ -944,6 +944,7 @@ class NetworkLogAnalyzer:
                 "rate_limited": int(row["rate_limited"]),
                 "redirects": int(row["redirects"]),
                 "client_errors": int(row["client_errors"]),
+                "client_error_rate": float(row["client_errors"] / row["requests"]),
                 "server_errors": int(row["server_errors"]),
                 "auth_failures": int(row["auth_failures"]),
             }
@@ -975,6 +976,7 @@ class NetworkLogAnalyzer:
              "bytes": int(row["bytes"]), "rate_limited": int(row["rate_limited"]),
              "redirects": int(row["redirects"]),
              "client_errors": int(row["client_errors"]),
+             "client_error_rate": float(row["client_errors"] / row["requests"]),
              "server_errors": int(row["server_errors"]),
              "auth_failures": int(row["auth_failures"])}
             for day, row in daily.iterrows()
@@ -1233,7 +1235,7 @@ class NetworkLogAnalyzer:
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
             f"<td>{item['rate_limited']:,}</td><td>{item['redirects']:,}</td>"
-            f"<td>{item['client_errors']:,}</td>"
+            f"<td>{item['client_errors']:,}</td><td>{item['client_error_rate']:.2%}</td>"
             f"<td>{item['server_errors']:,}</td>"
             f"<td>{item['auth_failures']:,}</td></tr>"
             for item in report["hourly_traffic"]
@@ -1245,7 +1247,7 @@ class NetworkLogAnalyzer:
             f"<td>{item['errors']:,}</td><td>{item['error_rate']:.2%}</td>"
             f"<td>{format_bytes(item['bytes'])}</td>"
             f"<td>{item['rate_limited']:,}</td><td>{item['redirects']:,}</td>"
-            f"<td>{item['client_errors']:,}</td>"
+            f"<td>{item['client_errors']:,}</td><td>{item['client_error_rate']:.2%}</td>"
             f"<td>{item['server_errors']:,}</td>"
             f"<td>{item['auth_failures']:,}</td></tr>"
             for item in report["daily_traffic"]
@@ -1388,8 +1390,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
-<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
-<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
+<h2>Hourly Traffic (UTC)</h2><table><tr><th>Hour starting</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>4xx rate</th><th>5xx</th><th>401/403</th></tr>{hourly_rows}</table>
+<h2>Daily Traffic (UTC)</h2><table><tr><th>Date</th><th>Requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Errors</th><th>Error rate</th><th>Response bytes</th><th>429</th><th>3xx</th><th>4xx</th><th>4xx rate</th><th>5xx</th><th>401/403</th></tr>{daily_rows}</table>
 <h2>Status Codes</h2><table><tr><th>Status</th><th>Requests</th></tr>{status_rows}</table>
 <h2>Status Families</h2><table><tr><th>Family</th><th>Requests</th></tr>{family_rows}</table>
 <h2>HTTP Methods</h2><table><tr><th>Method</th><th>Requests</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Response bytes</th><th>Size coverage</th></tr>{method_rows}</table>
