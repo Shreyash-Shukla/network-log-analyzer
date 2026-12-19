@@ -279,6 +279,7 @@ class DashboardTests(unittest.TestCase):
             None, None, None, False,
         )["content"])["summary"]["top_error_ips"]["192.0.2.5"]["client_errors"], 1)
         self.assertIn("Distinct error paths", display)
+        self.assertIn("401/403", display)
         self.assertIn("192.0.2.5", display)
         self.assertIn("50.00%", display)
         self.assertIn("Anomaly Details", display)

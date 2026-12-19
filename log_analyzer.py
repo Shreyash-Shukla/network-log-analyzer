@@ -711,6 +711,7 @@ class NetworkLogAnalyzer:
                 "errors": int(count),
                 "client_errors": int(ip_stats.loc[ip, "client_errors"]),
                 "server_errors": int(ip_stats.loc[ip, "server_errors"]),
+                "auth_failures": int(ip_stats.loc[ip, "auth_failures"]),
                 "unique_error_paths": int(error_ip_paths[ip]),
                 "requests": int(request_counts[ip]),
                 "error_rate": float(count / request_counts[ip]),
@@ -1124,6 +1125,7 @@ class NetworkLogAnalyzer:
         error_rows = "".join(
             f"<tr><td>{escape(str(ip))}</td><td>{stats['errors']:,}</td>"
             f"<td>{stats['client_errors']:,}</td><td>{stats['server_errors']:,}</td>"
+            f"<td>{stats['auth_failures']:,}</td>"
             f"<td>{stats['unique_error_paths']:,}</td>"
             f"<td>{stats['requests']:,}</td><td>{stats['error_rate']:.2%}</td></tr>"
             for ip, stats in report["top_error_ips"].items()
@@ -1340,7 +1342,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Busiest URL Paths</h2><table><tr><th>URL path</th><th>Requests</th><th>Response bytes</th><th>Unique client IPs</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Size coverage</th></tr>{path_rows}</table>
 <h2>Anomalies</h2><ul>{items}</ul>
 <h2>Top IP addresses</h2><table><tr><th>IP address</th><th>Requests</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Error rate</th><th>Response bytes</th><th>Likely bot requests</th><th>Unique paths</th><th>First request UTC</th><th>Last request UTC</th></tr>{rows}</table>
-<h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Distinct error paths</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
+<h2>Top Error IPs</h2><table><tr><th>IP address</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>Distinct error paths</th><th>Requests</th><th>Error rate</th></tr>{error_rows}</table>
 <h2>Top Error Paths</h2><table><tr><th>URL path</th><th>Errors</th><th>4xx</th><th>5xx</th><th>Requests</th><th>Error rate</th><th>Affected client IPs</th></tr>{error_path_rows}</table>
 <h2>Top 404 Paths</h2><table><tr><th>URL path</th><th>404 requests</th><th>Unique IPs</th></tr>{not_found_rows}</table>
 <h2>Top Authentication Failure Paths</h2><table><tr><th>URL path</th><th>401/403 requests</th><th>401</th><th>403</th><th>Unique IPs</th></tr>{auth_path_rows}</table>

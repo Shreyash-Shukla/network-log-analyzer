@@ -1275,6 +1275,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         html.Thead(html.Tr([
                             html.Th("IP address"), html.Th("Errors"),
                             html.Th("4xx"), html.Th("5xx"),
+                            html.Th("401/403"),
                             html.Th("Distinct error paths"),
                             html.Th("Requests"), html.Th("Error rate")
                         ])),
@@ -1283,6 +1284,7 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 html.Td(ip), html.Td(stats["errors"]),
                                 html.Td(stats["client_errors"]),
                                 html.Td(stats["server_errors"]),
+                                html.Td(stats["auth_failures"]),
                                 html.Td(stats["unique_error_paths"]),
                                 html.Td(stats["requests"]),
                                 html.Td(f'{stats["error_rate"]:.2%}')
