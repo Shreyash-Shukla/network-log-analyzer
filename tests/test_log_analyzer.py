@@ -1046,6 +1046,7 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(report["source_summaries"], [
                 {"source_file": str(plain), "valid_requests": 1, "malformed_lines": 1,
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
+                 "bot_request_rate": 0.0,
                  "malformed_rate": 0.5, "total_bytes": 123, "errors": 0,
                  "client_errors": 0, "server_errors": 0, "auth_failures": 0,
                  "rate_limited": 0,
@@ -1057,6 +1058,7 @@ class AnalyzerTests(unittest.TestCase):
                  "last_request_utc": "2000-10-10T20:55:36Z"},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
+                 "bot_request_rate": 0.0,
                  "malformed_rate": 0.0, "total_bytes": 456, "errors": 1,
                  "client_errors": 0, "server_errors": 1, "auth_failures": 0,
                  "rate_limited": 0,
@@ -1162,6 +1164,7 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(filtered.generate_traffic_report()["source_summaries"], [
             {"source_file": "first.log", "valid_requests": 0, "malformed_lines": 0,
              "unique_ips": 0, "unique_paths": 0, "bot_requests": 0,
+             "bot_request_rate": 0.0,
              "malformed_rate": 0.0, "total_bytes": 0, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
@@ -1172,6 +1175,7 @@ class AnalyzerTests(unittest.TestCase):
              "first_request_utc": None, "last_request_utc": None},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
              "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
+             "bot_request_rate": 0.0,
              "malformed_rate": 0.0, "total_bytes": 123, "errors": 0,
              "client_errors": 0, "server_errors": 0, "auth_failures": 0,
              "rate_limited": 0,
@@ -1324,6 +1328,7 @@ class AnalyzerTests(unittest.TestCase):
         sources = analyzer.generate_traffic_report()["source_summaries"]
         self.assertEqual([(item["unique_ips"], item["bot_requests"])
                           for item in sources], [(2, 2), (1, 0)])
+        self.assertEqual([item["bot_request_rate"] for item in sources], [2 / 3, 0.0])
         self.assertEqual(json.loads(analyzer.to_json())["summary"]["source_summaries"], sources)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.html"
@@ -1331,6 +1336,8 @@ class AnalyzerTests(unittest.TestCase):
             html = path.read_text(encoding="utf-8")
         self.assertIn("Unique client IPs", html)
         self.assertIn("Likely bot requests", html)
+        self.assertIn("Likely bot rate", html)
+        self.assertIn("66.67%", html)
 
     def test_in_memory_sources_require_distinct_names(self):
         analyzer = NetworkLogAnalyzer()

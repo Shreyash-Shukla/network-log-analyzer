@@ -557,6 +557,19 @@ class DashboardTests(unittest.TestCase):
                           for source in report["summary"]["source_summaries"]], [2, 1])
         self.assertNotIn("token=one", json.dumps(report))
 
+    def test_dashboard_shows_likely_bot_rate_by_source(self):
+        data = "\n".join([
+            log_line().replace("Mozilla/5.0 (Example Browser)", "ExampleBot/1.0"),
+            log_line(),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, content = update_output(upload, "access.log")
+        self.assertIn("Likely bot rate", self.visible_text(content))
+        report = json.loads(download_json_report(
+            1, upload, "access.log", None, None, None, False,
+        )["content"])
+        self.assertEqual(report["summary"]["source_summaries"][0]["bot_request_rate"], 0.5)
+
     def test_dashboard_shows_protocols_by_source(self):
         first = "data:text/plain;base64," + base64.b64encode("\n".join([
             log_line(), log_line().replace("HTTP/1.1", "HTTP/2"),

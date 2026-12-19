@@ -902,6 +902,8 @@ class NetworkLogAnalyzer:
         for source in source_summaries:
             source_lines = source["valid_requests"] + source["malformed_lines"]
             source["malformed_rate"] = source["malformed_lines"] / source_lines if source_lines else 0.0
+            source["bot_request_rate"] = (source["bot_requests"] / source["valid_requests"]
+                                          if source["valid_requests"] else 0.0)
         timeline_data = sized.assign(path=sized["url"].map(request_path),
                                      is_rate_limited=sized["status"].eq(429),
                                      is_redirect=sized["status"].between(300, 399),
@@ -1162,7 +1164,7 @@ class NetworkLogAnalyzer:
         source_rows = "".join(
             f"<tr><td>{escape(item['source_file'])}</td><td>{item['valid_requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
-            f"<td>{item['bot_requests']:,}</td>"
+            f"<td>{item['bot_requests']:,}</td><td>{item['bot_request_rate']:.2%}</td>"
             f"<td>{item['malformed_lines']:,}</td><td>{item['malformed_rate']:.2%}</td>"
             f"<td>{item['errors']:,}</td><td>{item['client_errors']:,}</td>"
             f"<td>{item['server_errors']:,}</td><td>{item['auth_failures']:,}</td>"
@@ -1320,7 +1322,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Range: {report['date_range']['start']} to {report['date_range']['end']}</p>
 <p>Busiest observed hour (UTC): {peak_hour_text}</p>
 <p>Busiest observed day (UTC): {peak_day_text}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th></tr>{source_rows}</table>
 <h2>Status Codes by Source</h2><table><tr><th>Source</th><th>Status</th><th>Requests</th></tr>{source_status_rows}</table>
 <h2>Request Protocols by Source</h2><table><tr><th>Source</th><th>Protocol</th><th>Requests</th></tr>{source_protocol_rows}</table>
 <h2>HTTP Methods by Source</h2><table><tr><th>Source</th><th>Method</th><th>Requests</th></tr>{source_method_rows}</table>
