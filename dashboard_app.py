@@ -1347,6 +1347,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Daily Error Rate"),
+                dcc.Graph(figure=figs.get('daily_error_rate_timeline', {}))
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Top Bandwidth Consumers"),
                 html.Table([
                     html.Thead(html.Tr([

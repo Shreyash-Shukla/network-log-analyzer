@@ -42,6 +42,21 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(list(bandwidth.y), [30, 30])
         self.assertEqual(traffic.mode, "markers")
 
+    def test_daily_error_rate_chart_uses_observed_utc_days(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200),
+            log_line(status=404),
+            log_line(status=500).replace("10/Oct/2000", "12/Oct/2000"),
+        ]))
+        fig = analyzer.create_visualizations()["daily_error_rate_timeline"]
+        self.assertEqual([trace.name for trace in fig.data], ["All errors", "4xx", "5xx"])
+        self.assertEqual(len(fig.data[0].x), 2)
+        self.assertEqual(list(fig.data[0].y), [0.5, 1.0])
+        self.assertEqual(list(fig.data[1].y), [0.5, 0.0])
+        self.assertEqual(list(fig.data[2].y), [0.0, 1.0])
+        self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
+
     def test_common_combined_and_malformed_lines(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

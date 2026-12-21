@@ -59,6 +59,7 @@ The dashboard's general request-burst count and rolling window default to 100 re
 The dashboard's large-response threshold for potential data exfiltration defaults to 10 MiB (10485760 bytes) and can be set in bytes.
 
 The dashboard can change the suspicious user-agent length limit (default: fewer than 20 characters); its findings and downloads use the last applied limit.
+The dashboard plots daily overall, 4xx, and 5xx error rates for observed UTC days.
 Use **Auth failures only (401/403)** to focus the dashboard and its downloads on failed authentication responses.
 Anomaly JSON is also available as a dashboard download and uses the last applied filters.
 The dashboard shows the active filters from the last Apply action above the analysis controls.

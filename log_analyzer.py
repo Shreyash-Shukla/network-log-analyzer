@@ -1101,6 +1101,10 @@ class NetworkLogAnalyzer:
             bot_requests=("is_bot", "sum"),
             bytes=("size_sum", "sum")
         )
+        daily = sized.groupby(self.df["datetime"].dt.floor("D")).agg(
+            requests=("status", "count"), errors=("is_error", "sum"),
+            client_errors=("is_client_error", "sum"),
+            server_errors=("is_server_error", "sum"))
         status = self.df["status"].value_counts()
         ips = self.df["ip"].value_counts().head(15)
         methods = self.df["method"].value_counts()
@@ -1124,12 +1128,25 @@ class NetworkLogAnalyzer:
             x=hourly.index, y=hourly["server_errors"] / hourly["requests"],
             mode="lines+markers", name="5xx")
         error_rate_figure.update_yaxes(tickformat=".0%")
+        daily_error_rate_figure = px.scatter(
+            x=daily.index, y=daily["errors"] / daily["requests"],
+            title="Error Rate Over Time (Daily)",
+            labels={"x": "Day (UTC)", "y": "Error Rate"})
+        daily_error_rate_figure.update_traces(name="All errors", showlegend=True)
+        daily_error_rate_figure.add_scatter(
+            x=daily.index, y=daily["client_errors"] / daily["requests"],
+            mode="lines+markers", name="4xx")
+        daily_error_rate_figure.add_scatter(
+            x=daily.index, y=daily["server_errors"] / daily["requests"],
+            mode="lines+markers", name="5xx")
+        daily_error_rate_figure.update_yaxes(tickformat=".0%")
         return {
             "traffic_timeline": traffic_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
             "error_rate_timeline": error_rate_figure,
+            "daily_error_rate_timeline": daily_error_rate_figure,
             "status_distribution": px.pie(values=status.values, names=status.index,
                                            title="HTTP Status Codes"),
             "top_ips": px.bar(x=ips.values, y=ips.index, orientation="h",
