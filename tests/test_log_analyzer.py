@@ -73,6 +73,19 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(len(fig.data[0].x), 2)
         self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
 
+    def test_hourly_status_family_chart_counts_each_family(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=101), log_line(status=200), log_line(status=302),
+            log_line(status=404), log_line(status=503),
+            log_line(status=200).replace("13:55:36", "14:55:36"),
+        ]))
+        fig = analyzer.create_visualizations()["hourly_status_family_timeline"]
+        self.assertEqual([trace.name for trace in fig.data],
+                         ["1xx", "2xx", "3xx", "4xx", "5xx"])
+        self.assertEqual([list(trace.y) for trace in fig.data],
+                         [[1, 0], [1, 1], [1, 0], [1, 0], [1, 0]])
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

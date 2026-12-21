@@ -1362,6 +1362,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Hourly Status Families"),
+                dcc.Graph(figure=figs.get('hourly_status_family_timeline', {}))
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Hourly Error Rate"),
                 dcc.Graph(figure=figs.get('error_rate_timeline', {}))
             ]), className="mb-4"),

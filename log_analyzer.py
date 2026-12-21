@@ -1091,10 +1091,15 @@ class NetworkLogAnalyzer:
         # Keep only observed hours so sparse logs do not allocate every hour
         # between distant timestamps (potentially years apart).
         sized = self.df.assign(size_sum=self.df["size"].astype(object),
+                               is_informational=self.df["status"].between(100, 199),
+                               is_success=self.df["status"].between(200, 299),
+                               is_redirect=self.df["status"].between(300, 399),
                                is_client_error=self.df["status"].between(400, 499),
                                is_server_error=self.df["status"].between(500, 599))
         hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
+            informational=("is_informational", "sum"),
+            success=("is_success", "sum"), redirects=("is_redirect", "sum"),
             client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
             unique_ips=("ip", "nunique"),
@@ -1138,6 +1143,15 @@ class NetworkLogAnalyzer:
             title="Likely Bot Rate Over Time (Daily)",
             labels={"x": "Day (UTC)", "y": "Likely Bot Rate"})
         daily_bot_rate_figure.update_yaxes(tickformat=".0%")
+        status_family_figure = px.scatter(
+            x=hourly.index, y=hourly["informational"],
+            title="Status Families Over Time (Hourly)",
+            labels={"x": "Time (UTC)", "y": "Requests"})
+        status_family_figure.update_traces(name="1xx", showlegend=True)
+        for name, column in (("2xx", "success"), ("3xx", "redirects"),
+                             ("4xx", "client_errors"), ("5xx", "server_errors")):
+            status_family_figure.add_scatter(
+                x=hourly.index, y=hourly[column], mode="lines+markers", name=name)
         error_rate_figure = px.scatter(
             x=hourly.index, y=hourly["errors"] / hourly["requests"],
             title="Error Rate Over Time (Hourly)",
@@ -1167,6 +1181,7 @@ class NetworkLogAnalyzer:
             "daily_traffic_timeline": daily_traffic_figure,
             "hourly_bot_rate_timeline": hourly_bot_rate_figure,
             "daily_bot_rate_timeline": daily_bot_rate_figure,
+            "hourly_status_family_timeline": status_family_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
