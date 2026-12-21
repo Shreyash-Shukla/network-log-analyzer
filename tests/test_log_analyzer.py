@@ -2246,13 +2246,17 @@ class AnalyzerTests(unittest.TestCase):
                                                    "server_errors": 2, "auth_failures": 0,
                                                    "requests": 2,
                                                    "unique_error_paths": 1,
-                                                   "error_rate": 1.0})
+                                                   "error_rate": 1.0,
+                                                   "first_error_utc": "2000-10-10T20:55:36Z",
+                                                   "last_error_utc": "2000-10-10T20:55:36Z"})
         self.assertEqual(errors["192.0.2.1"], {"errors": 1, "error_share": 0.25,
                                                 "client_errors": 1,
                                                 "server_errors": 0, "auth_failures": 0,
                                                 "requests": 2,
                                                 "unique_error_paths": 1,
-                                                "error_rate": 0.5})
+                                                "error_rate": 0.5,
+                                                "first_error_utc": "2000-10-10T20:55:36Z",
+                                                "last_error_utc": "2000-10-10T20:55:36Z"})
         self.assertEqual(errors["<client>"]["client_errors"], 1)
         self.assertEqual(errors["<client>"]["auth_failures"], 1)
         with tempfile.TemporaryDirectory() as directory:
@@ -2262,8 +2266,23 @@ class AnalyzerTests(unittest.TestCase):
         self.assertIn("Top Error IPs", content)
         self.assertIn("<th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th>", content)
         self.assertIn("Distinct error paths", content)
+        self.assertIn("First error UTC</th><th>Last error UTC", content)
         self.assertIn("50.00%", content)
         self.assertIn("&lt;client&gt;", content)
+
+    def test_top_error_ip_times_exclude_successful_requests(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=200).replace("13:55:36", "12:55:36"),
+            log_line(status=404),
+            log_line(status=503).replace("13:55:36", "14:55:36"),
+            log_line(status=200).replace("13:55:36", "15:55:36"),
+        ]))
+        times = analyzer.generate_traffic_report()["top_error_ips"]["192.0.2.1"]
+        self.assertEqual(times["first_error_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(times["last_error_utc"], "2000-10-10T21:55:36Z")
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["top_error_ips"]
+                         ["192.0.2.1"]["last_error_utc"], "2000-10-10T21:55:36Z")
 
     def test_top_error_ips_count_authentication_failures(self):
         analyzer = NetworkLogAnalyzer()
