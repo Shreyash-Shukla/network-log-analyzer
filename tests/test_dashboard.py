@@ -318,6 +318,8 @@ class DashboardTests(unittest.TestCase):
         _, content = update_output(upload, "access.log")
         display = self.visible_text(content)
         self.assertIn("Top Bandwidth Paths", display)
+        self.assertIn("First error UTC", display)
+        self.assertIn("Last error UTC", display)
         self.assertIn("Share of measured bytes", display)
         self.assertIn("Average known response size", display)
         self.assertIn("50.00%", display)

@@ -92,6 +92,7 @@ They count HTTP 429 rate-limit responses by method.
 They also count 3xx redirects by method.
 Per-method summaries also count distinct client IPs.
 Top error paths include the number of distinct client IPs that received an error response.
+They show the first and last error response times in UTC for each listed path.
 They show each path's share of all HTTP error responses in the filtered report.
 They split 4xx client errors from 5xx server errors for each path.
 They show HTTP 401/403 authentication failures within the 4xx count.

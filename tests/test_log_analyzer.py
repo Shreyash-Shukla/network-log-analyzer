@@ -2410,7 +2410,9 @@ class AnalyzerTests(unittest.TestCase):
                                                "client_errors": 1, "server_errors": 1,
                                                "auth_failures": 0,
                                                "error_rate": 2 / 3,
-                                               "unique_error_ips": 1})
+                                               "unique_error_ips": 1,
+                                               "first_error_utc": "2000-10-10T20:55:36Z",
+                                               "last_error_utc": "2000-10-10T20:55:36Z"})
         self.assertNotIn("secret-one", str(paths))
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
@@ -2420,10 +2422,24 @@ class AnalyzerTests(unittest.TestCase):
             html = html_path.read_text(encoding="utf-8")
             data = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertIn("Top Error Paths", html)
+        self.assertIn("Affected client IPs</th><th>First error UTC</th><th>Last error UTC", html)
         self.assertIn("<th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("token=private", html)
         self.assertEqual(data["summary"]["top_error_paths"]["/api/items"]["errors"], 2)
+
+    def test_top_error_path_times_exclude_successful_requests(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?x=one", status=200).replace("13:55:36", "12:55:36"),
+            log_line(url="/api?x=two", status=404),
+            log_line(url="/api?x=three", status=503).replace("13:55:36", "14:55:36"),
+            log_line(url="/api?x=four", status=200).replace("13:55:36", "15:55:36"),
+        ]))
+        times = analyzer.generate_traffic_report()["top_error_paths"]["/api"]
+        self.assertEqual(times["first_error_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(times["last_error_utc"], "2000-10-10T21:55:36Z")
+        self.assertNotIn("x=", analyzer.to_json())
 
     def test_top_error_paths_count_authentication_failures(self):
         analyzer = NetworkLogAnalyzer()

@@ -1408,7 +1408,8 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.Th("4xx"), html.Th("5xx"),
                             html.Th("401/403"),
                             html.Th("Requests"), html.Th("Error rate"),
-                            html.Th("Affected client IPs")
+                            html.Th("Affected client IPs"),
+                            html.Th("First error UTC"), html.Th("Last error UTC")
                         ])),
                         html.Tbody([
                             html.Tr([
@@ -1419,7 +1420,9 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 html.Td(stats["auth_failures"]),
                                 html.Td(stats["requests"]),
                                 html.Td(f'{stats["error_rate"]:.2%}'),
-                                html.Td(stats["unique_error_ips"])
+                                html.Td(stats["unique_error_ips"]),
+                                html.Td(stats["first_error_utc"]),
+                                html.Td(stats["last_error_utc"])
                             ])
                             for path, stats in report["top_error_paths"].items()
                         ])
