@@ -86,6 +86,20 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual([list(trace.y) for trace in fig.data],
                          [[1, 0], [1, 1], [1, 0], [1, 0], [1, 0]])
 
+    def test_daily_status_family_chart_counts_observed_days(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=101), log_line(status=200), log_line(status=302),
+            log_line(status=404), log_line(status=503),
+            log_line(status=200).replace("10/Oct/2000", "12/Oct/2000"),
+        ]))
+        fig = analyzer.create_visualizations()["daily_status_family_timeline"]
+        self.assertEqual([trace.name for trace in fig.data],
+                         ["1xx", "2xx", "3xx", "4xx", "5xx"])
+        self.assertEqual([list(trace.y) for trace in fig.data],
+                         [[1, 0], [1, 1], [1, 0], [1, 0], [1, 0]])
+        self.assertEqual(len(fig.data[0].x), 2)
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
