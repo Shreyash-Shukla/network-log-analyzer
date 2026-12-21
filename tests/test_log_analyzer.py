@@ -27,6 +27,25 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_peak_bot_periods_use_earliest_tie_and_none_without_bots(self):
+        analyzer = NetworkLogAnalyzer()
+        bot = log_line().replace(AGENT, "ExampleBot/1.0")
+        analyzer.load_log_text("\n".join([
+            bot, bot.replace("13:55:36", "14:55:36"),
+            bot.replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["peak_bot_hour"]["hour_start_utc"],
+                         report["hourly_traffic"][0]["hour_start_utc"])
+        self.assertEqual(report["peak_bot_day"]["date_utc"], "2000-10-10")
+        self.assertIn("Peak likely bot day (UTC): 2000-10-10 · 2 requests",
+                      analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["peak_bot_day"]["bot_requests"], 2)
+        analyzer.load_log_text(log_line())
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_bot_hour"])
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_bot_day"])
+
     def test_peak_429_periods_use_earliest_tie_and_none_without_429(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
