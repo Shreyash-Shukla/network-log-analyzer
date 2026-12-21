@@ -129,6 +129,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Peak Authentication Failure Hour (UTC): N/A", self.visible_text(content))
         self.assertIn("Peak 429 Hour (UTC): N/A", self.visible_text(content))
         self.assertIn("Peak Likely Bot Hour (UTC): N/A", self.visible_text(content))
+        self.assertIn("Peak 4xx Hour (UTC): N/A", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
         self.assertIn("Status Families: 1xx 0, 2xx 1", self.visible_text(content))
