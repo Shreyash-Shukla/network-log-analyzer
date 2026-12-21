@@ -1063,6 +1063,12 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P("Peak 4xx Day (UTC): " +
                                    format_peak_count(report["peak_client_error_day"],
                                                      "date_utc", "client_errors", "errors")),
+                            html.P("Peak 5xx Hour (UTC): " +
+                                   format_peak_count(report["peak_server_error_hour"],
+                                                     "hour_start_utc", "server_errors", "errors")),
+                            html.P("Peak 5xx Day (UTC): " +
+                                   format_peak_count(report["peak_server_error_day"],
+                                                     "date_utc", "server_errors", "errors")),
                             html.P(
                                 f"Peak Response Bytes Hour (UTC): "
                                 f"{report['peak_bandwidth_hour']['hour_start_utc']} "
