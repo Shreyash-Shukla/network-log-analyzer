@@ -1090,9 +1090,13 @@ class NetworkLogAnalyzer:
             return {}
         # Keep only observed hours so sparse logs do not allocate every hour
         # between distant timestamps (potentially years apart).
-        sized = self.df.assign(size_sum=self.df["size"].astype(object))
+        sized = self.df.assign(size_sum=self.df["size"].astype(object),
+                               is_client_error=self.df["status"].between(400, 499),
+                               is_server_error=self.df["status"].between(500, 599))
         hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
+            client_errors=("is_client_error", "sum"),
+            server_errors=("is_server_error", "sum"),
             unique_ips=("ip", "nunique"),
             bot_requests=("is_bot", "sum"),
             bytes=("size_sum", "sum")
@@ -1108,16 +1112,24 @@ class NetworkLogAnalyzer:
                                    mode="lines+markers", name="Unique client IPs")
         traffic_figure.add_scatter(x=hourly.index, y=hourly["bot_requests"],
                                    mode="lines+markers", name="Likely bot requests")
+        error_rate_figure = px.scatter(
+            x=hourly.index, y=hourly["errors"] / hourly["requests"],
+            title="Error Rate Over Time (Hourly)",
+            labels={"x": "Time (UTC)", "y": "Error Rate"})
+        error_rate_figure.update_traces(name="All errors", showlegend=True)
+        error_rate_figure.add_scatter(
+            x=hourly.index, y=hourly["client_errors"] / hourly["requests"],
+            mode="lines+markers", name="4xx")
+        error_rate_figure.add_scatter(
+            x=hourly.index, y=hourly["server_errors"] / hourly["requests"],
+            mode="lines+markers", name="5xx")
+        error_rate_figure.update_yaxes(tickformat=".0%")
         return {
             "traffic_timeline": traffic_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
-            "error_rate_timeline": px.scatter(x=hourly.index,
-                                               y=hourly["errors"] / hourly["requests"],
-                                               title="Error Rate Over Time (Hourly)",
-                                               labels={"x": "Time (UTC)", "y": "Error Rate"})
-                                     .update_yaxes(tickformat=".0%"),
+            "error_rate_timeline": error_rate_figure,
             "status_distribution": px.pie(values=status.values, names=status.index,
                                            title="HTTP Status Codes"),
             "top_ips": px.bar(x=ips.values, y=ips.index, orientation="h",

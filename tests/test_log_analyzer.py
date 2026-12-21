@@ -507,6 +507,9 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(analyzer.generate_traffic_report()["peak_hour"], expected[0])
         fig = analyzer.create_visualizations()["error_rate_timeline"]
         self.assertEqual(list(fig.data[0].y), [0.5, 1.0])
+        self.assertEqual([trace.name for trace in fig.data], ["All errors", "4xx", "5xx"])
+        self.assertEqual(list(fig.data[1].y), [0.5, 0.0])
+        self.assertEqual(list(fig.data[2].y), [0.0, 1.0])
         self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
         with tempfile.TemporaryDirectory() as directory:
             html_path = Path(directory) / "report.html"
