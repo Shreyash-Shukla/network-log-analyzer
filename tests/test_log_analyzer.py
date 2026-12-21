@@ -61,6 +61,18 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(list(fig.data[0].y), [0.5, 0.0])
         self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
 
+    def test_daily_bot_rate_chart_uses_observed_days(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line().replace(AGENT, "ExampleBot/1.0"),
+            log_line(),
+            log_line().replace("10/Oct/2000", "12/Oct/2000"),
+        ]))
+        fig = analyzer.create_visualizations()["daily_bot_rate_timeline"]
+        self.assertEqual(list(fig.data[0].y), [0.5, 0.0])
+        self.assertEqual(len(fig.data[0].x), 2)
+        self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

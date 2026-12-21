@@ -1357,6 +1357,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
             ]), className="mb-4"),
 
             dbc.Row(dbc.Col([
+                html.H4("Daily Likely Bot Rate"),
+                dcc.Graph(figure=figs.get('daily_bot_rate_timeline', {}))
+            ]), className="mb-4"),
+
+            dbc.Row(dbc.Col([
                 html.H4("Hourly Error Rate"),
                 dcc.Graph(figure=figs.get('error_rate_timeline', {}))
             ]), className="mb-4"),
