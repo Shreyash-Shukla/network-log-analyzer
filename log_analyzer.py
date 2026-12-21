@@ -1115,6 +1115,7 @@ class NetworkLogAnalyzer:
             informational=("is_informational", "sum"),
             success=("is_success", "sum"), redirects=("is_redirect", "sum"),
             auth_failures=("is_auth_failure", "sum"),
+            rate_limited=("is_rate_limited", "sum"),
             client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
             unique_ips=("ip", "nunique"), bot_requests=("is_bot", "sum"),
@@ -1183,6 +1184,11 @@ class NetworkLogAnalyzer:
             title="429 Rate Over Time (Hourly)",
             labels={"x": "Time (UTC)", "y": "429 Rate"})
         hourly_rate_limited_figure.update_yaxes(tickformat=".0%")
+        daily_rate_limited_figure = px.scatter(
+            x=daily.index, y=daily["rate_limited"] / daily["requests"],
+            title="429 Rate Over Time (Daily)",
+            labels={"x": "Day (UTC)", "y": "429 Rate"})
+        daily_rate_limited_figure.update_yaxes(tickformat=".0%")
         error_rate_figure = px.scatter(
             x=hourly.index, y=hourly["errors"] / hourly["requests"],
             title="Error Rate Over Time (Hourly)",
@@ -1217,6 +1223,7 @@ class NetworkLogAnalyzer:
             "hourly_auth_failure_rate_timeline": hourly_auth_failure_rate_figure,
             "daily_auth_failure_rate_timeline": daily_auth_failure_rate_figure,
             "hourly_rate_limited_timeline": hourly_rate_limited_figure,
+            "daily_rate_limited_timeline": daily_rate_limited_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
