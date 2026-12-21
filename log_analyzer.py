@@ -980,6 +980,9 @@ class NetworkLogAnalyzer:
         peak_auth_failure_hour = max(
             (item for item in hourly_traffic if item["auth_failures"]),
             key=lambda item: item["auth_failures"], default=None)
+        peak_rate_limited_hour = max(
+            (item for item in hourly_traffic if item["rate_limited"]),
+            key=lambda item: item["rate_limited"], default=None)
         peak_bandwidth_hour = max((item for item in hourly_traffic if item["bytes"]),
                                   key=lambda item: item["bytes"], default=None)
         daily = timeline_data.groupby(self.df["datetime"].dt.floor("D")).agg(
@@ -1015,6 +1018,9 @@ class NetworkLogAnalyzer:
         peak_auth_failure_day = max(
             (item for item in daily_traffic if item["auth_failures"]),
             key=lambda item: item["auth_failures"], default=None)
+        peak_rate_limited_day = max(
+            (item for item in daily_traffic if item["rate_limited"]),
+            key=lambda item: item["rate_limited"], default=None)
         peak_bandwidth_day = max((item for item in daily_traffic if item["bytes"]),
                                  key=lambda item: item["bytes"], default=None)
         return {
@@ -1036,11 +1042,13 @@ class NetworkLogAnalyzer:
             "peak_hour": peak_hour,
             "peak_error_hour": peak_error_hour,
             "peak_auth_failure_hour": peak_auth_failure_hour,
+            "peak_rate_limited_hour": peak_rate_limited_hour,
             "peak_bandwidth_hour": peak_bandwidth_hour,
             "daily_traffic": daily_traffic,
             "peak_day": peak_day,
             "peak_error_day": peak_error_day,
             "peak_auth_failure_day": peak_auth_failure_day,
+            "peak_rate_limited_day": peak_rate_limited_day,
             "peak_bandwidth_day": peak_bandwidth_day,
             "unique_ips": self.df["ip"].nunique(),
             "total_bytes": total_bytes,
@@ -1536,6 +1544,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Peak error day (UTC): {peak_error_day_text}</p>
 <p>Peak authentication failure hour (UTC): {format_peak_count(report['peak_auth_failure_hour'], 'hour_start_utc', 'auth_failures', 'failures')}</p>
 <p>Peak authentication failure day (UTC): {format_peak_count(report['peak_auth_failure_day'], 'date_utc', 'auth_failures', 'failures')}</p>
+<p>Peak 429 hour (UTC): {format_peak_count(report['peak_rate_limited_hour'], 'hour_start_utc', 'rate_limited', 'responses')}</p>
+<p>Peak 429 day (UTC): {format_peak_count(report['peak_rate_limited_day'], 'date_utc', 'rate_limited', 'responses')}</p>
 <p>Peak response bytes hour (UTC): {peak_bandwidth_hour_text}</p>
 <p>Peak response bytes day (UTC): {peak_bandwidth_day_text}</p>
 <h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>First error UTC</th><th>Last error UTC</th><th>Response bytes</th><th>Share of measured bytes</th></tr>{source_rows}</table>

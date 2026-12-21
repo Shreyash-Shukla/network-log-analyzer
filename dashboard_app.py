@@ -1045,6 +1045,12 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                             html.P("Peak Authentication Failure Day (UTC): " +
                                    format_peak_count(report["peak_auth_failure_day"],
                                                      "date_utc", "auth_failures", "failures")),
+                            html.P("Peak 429 Hour (UTC): " +
+                                   format_peak_count(report["peak_rate_limited_hour"],
+                                                     "hour_start_utc", "rate_limited", "responses")),
+                            html.P("Peak 429 Day (UTC): " +
+                                   format_peak_count(report["peak_rate_limited_day"],
+                                                     "date_utc", "rate_limited", "responses")),
                             html.P(
                                 f"Peak Response Bytes Hour (UTC): "
                                 f"{report['peak_bandwidth_hour']['hour_start_utc']} "

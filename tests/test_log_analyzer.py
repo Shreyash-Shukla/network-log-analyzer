@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_peak_429_periods_use_earliest_tie_and_none_without_429(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=429),
+            log_line(status=429).replace("13:55:36", "14:55:36"),
+            log_line(status=429).replace("10/Oct/2000", "11/Oct/2000"),
+        ]))
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["peak_rate_limited_hour"]["hour_start_utc"],
+                         report["hourly_traffic"][0]["hour_start_utc"])
+        self.assertEqual(report["peak_rate_limited_day"]["date_utc"], "2000-10-10")
+        self.assertIn("Peak 429 day (UTC): 2000-10-10 · 2 responses", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["peak_rate_limited_day"]["rate_limited"], 2)
+        analyzer.load_log_text(log_line(status=404))
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_rate_limited_hour"])
+        self.assertIsNone(analyzer.generate_traffic_report()["peak_rate_limited_day"])
+
     def test_peak_auth_failure_periods_use_earliest_tie_and_none_without_failures(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
