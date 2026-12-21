@@ -70,6 +70,7 @@ They count distinct URL paths per source, grouping query variants under the same
 Source summaries show the share of valid requests identified as likely bots.
 They also show each source's share of measured response bytes in the filtered report.
 They show each source's share of all HTTP errors in the filtered report.
+They show the first and last error response times in UTC, or N/A when a source has no errors.
 HTML, JSON, and the dashboard include exact HTTP status counts for each input source.
 They also show request-protocol counts for each source, including sources with no valid requests.
 HTML, JSON, and the dashboard show HTTP method counts for each source, including sources with no valid requests.

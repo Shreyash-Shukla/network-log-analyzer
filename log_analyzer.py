@@ -859,6 +859,8 @@ class NetworkLogAnalyzer:
             redirects=("is_redirect", "sum"),
             first_request=("datetime", "min"), last_request=("datetime", "max")
         )
+        source_error_times = source_data[source_data["is_error"]].groupby(
+            "source_file")["datetime"].agg(["min", "max"])
         source_status_counts = source_data.groupby(["source_file", "status"]).size()
         source_status_distributions = {
             name: {int(status): int(count)
@@ -913,6 +915,10 @@ class NetworkLogAnalyzer:
                 if name in source_counts.index else None,
                 "last_request_utc": source_counts.loc[name, "last_request"].isoformat().replace("+00:00", "Z")
                 if name in source_counts.index else None,
+                "first_error_utc": source_error_times.loc[name, "min"].isoformat().replace("+00:00", "Z")
+                if name in source_error_times.index else None,
+                "last_error_utc": source_error_times.loc[name, "max"].isoformat().replace("+00:00", "Z")
+                if name in source_error_times.index else None,
             }
             for name in dict.fromkeys(self.source_files)
         ]
@@ -1222,6 +1228,8 @@ class NetworkLogAnalyzer:
             f"<td>{item['response_size_coverage']:.2%}</td>"
             f"<td>{item['first_request_utc'] or 'N/A'}</td>"
             f"<td>{item['last_request_utc'] or 'N/A'}</td>"
+            f"<td>{item['first_error_utc'] or 'N/A'}</td>"
+            f"<td>{item['last_error_utc'] or 'N/A'}</td>"
             f"<td>{format_bytes(item['total_bytes'])}</td><td>{item['byte_share']:.2%}</td></tr>"
             for item in report["source_summaries"]
         )
@@ -1397,7 +1405,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <p>Peak error day (UTC): {peak_error_day_text}</p>
 <p>Peak response bytes hour (UTC): {peak_bandwidth_hour_text}</p>
 <p>Peak response bytes day (UTC): {peak_bandwidth_day_text}</p>
-<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>Response bytes</th><th>Share of measured bytes</th></tr>{source_rows}</table>
+<h2>Input Sources</h2><table><tr><th>Source</th><th>Valid requests</th><th>Unique client IPs</th><th>Unique paths</th><th>Likely bot requests</th><th>Likely bot rate</th><th>Malformed lines</th><th>Malformed rate</th><th>Errors</th><th>Share of all errors</th><th>4xx</th><th>5xx</th><th>401/403</th><th>429</th><th>3xx</th><th>Error rate</th><th>Unknown sizes</th><th>Size coverage</th><th>First request UTC</th><th>Last request UTC</th><th>First error UTC</th><th>Last error UTC</th><th>Response bytes</th><th>Share of measured bytes</th></tr>{source_rows}</table>
 <h2>Status Codes by Source</h2><table><tr><th>Source</th><th>Status</th><th>Requests</th></tr>{source_status_rows}</table>
 <h2>Request Protocols by Source</h2><table><tr><th>Source</th><th>Protocol</th><th>Requests</th></tr>{source_protocol_rows}</table>
 <h2>HTTP Methods by Source</h2><table><tr><th>Source</th><th>Method</th><th>Requests</th></tr>{source_method_rows}</table>

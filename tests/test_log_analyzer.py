@@ -1166,7 +1166,8 @@ class AnalyzerTests(unittest.TestCase):
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
                  "first_request_utc": "2000-10-10T20:55:36Z",
-                 "last_request_utc": "2000-10-10T20:55:36Z"},
+                 "last_request_utc": "2000-10-10T20:55:36Z",
+                 "first_error_utc": None, "last_error_utc": None},
                 {"source_file": str(compressed), "valid_requests": 1, "malformed_lines": 0,
                  "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
                  "bot_request_rate": 0.0,
@@ -1179,7 +1180,9 @@ class AnalyzerTests(unittest.TestCase):
                  "known_size_responses": 1, "unknown_size_responses": 0,
                  "response_size_coverage": 1.0,
                  "first_request_utc": "2000-10-10T21:55:36Z",
-                 "last_request_utc": "2000-10-10T21:55:36Z"},
+                 "last_request_utc": "2000-10-10T21:55:36Z",
+                 "first_error_utc": "2000-10-10T21:55:36Z",
+                 "last_error_utc": "2000-10-10T21:55:36Z"},
             ])
             self.assertEqual(analyzer.df["line_number"].tolist(), [1, 1])
             self.assertEqual(analyzer.df["source_file"].tolist(), [str(plain), str(compressed)])
@@ -1285,7 +1288,8 @@ class AnalyzerTests(unittest.TestCase):
              "error_rate": 0.0,
              "known_size_responses": 0, "unknown_size_responses": 0,
              "response_size_coverage": 0.0,
-             "first_request_utc": None, "last_request_utc": None},
+             "first_request_utc": None, "last_request_utc": None,
+             "first_error_utc": None, "last_error_utc": None},
             {"source_file": "second.log", "valid_requests": 1, "malformed_lines": 0,
              "unique_ips": 1, "unique_paths": 1, "bot_requests": 0,
              "bot_request_rate": 0.0,
@@ -1298,8 +1302,29 @@ class AnalyzerTests(unittest.TestCase):
              "known_size_responses": 1, "unknown_size_responses": 0,
              "response_size_coverage": 1.0,
              "first_request_utc": "2000-10-10T20:55:36Z",
-             "last_request_utc": "2000-10-10T20:55:36Z"},
+             "last_request_utc": "2000-10-10T20:55:36Z",
+             "first_error_utc": None, "last_error_utc": None},
         ])
+
+    def test_source_error_times_exclude_successful_requests(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("errors.log", "\n".join([
+                log_line(status=200).replace("13:55:36", "12:55:36"),
+                log_line(status=404),
+                log_line(status=503).replace("13:55:36", "14:55:36"),
+                log_line(status=200).replace("13:55:36", "15:55:36"),
+            ])),
+            ("success.log", log_line(status=200)),
+        ])
+        sources = analyzer.generate_traffic_report()["source_summaries"]
+        self.assertEqual(sources[0]["first_error_utc"], "2000-10-10T20:55:36Z")
+        self.assertEqual(sources[0]["last_error_utc"], "2000-10-10T21:55:36Z")
+        self.assertIsNone(sources[1]["first_error_utc"])
+        self.assertIsNone(sources[1]["last_error_utc"])
+        html = analyzer.to_html()
+        self.assertIn("First error UTC</th><th>Last error UTC", html)
+        self.assertIn("N/A", html)
 
     def test_source_summaries_count_authentication_failures(self):
         analyzer = NetworkLogAnalyzer()

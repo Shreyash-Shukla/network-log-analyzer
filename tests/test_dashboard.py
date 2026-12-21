@@ -628,6 +628,8 @@ class DashboardTests(unittest.TestCase):
         )["content"])
         self.assertEqual([source["error_share"] for source in
                           report["summary"]["source_summaries"]], [2 / 3, 1 / 3])
+        self.assertIn("First error UTC", self.visible_text(content))
+        self.assertIn("Last error UTC", self.visible_text(content))
 
     def test_dashboard_shows_protocols_by_source(self):
         first = "data:text/plain;base64," + base64.b64encode("\n".join([
