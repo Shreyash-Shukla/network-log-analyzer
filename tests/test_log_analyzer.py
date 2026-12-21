@@ -40,6 +40,16 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual([list(trace.y) for trace in fig.data], [[2, 1], [2, 1], [1, 0]])
         self.assertEqual(len(fig.data[0].x), 2)
 
+    def test_daily_bandwidth_chart_sums_known_bytes_without_filling_gaps(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="10"), log_line(size="-"),
+            log_line(size="30").replace("10/Oct/2000", "12/Oct/2000"),
+        ]))
+        fig = analyzer.create_visualizations()["daily_bandwidth_timeline"]
+        self.assertEqual(list(fig.data[0].y), [10, 30])
+        self.assertEqual(len(fig.data[0].x), 2)
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

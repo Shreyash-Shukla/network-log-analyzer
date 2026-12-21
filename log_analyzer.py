@@ -1158,6 +1158,10 @@ class NetworkLogAnalyzer:
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
+            "daily_bandwidth_timeline": px.scatter(
+                x=daily.index, y=daily["bytes"],
+                title="Bandwidth Over Time (Daily)",
+                labels={"x": "Day (UTC)", "y": "Known Response Bytes"}),
             "error_rate_timeline": error_rate_figure,
             "daily_error_rate_timeline": daily_error_rate_figure,
             "status_distribution": px.pie(values=status.values, names=status.index,
