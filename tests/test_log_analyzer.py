@@ -100,6 +100,17 @@ class AnalyzerTests(unittest.TestCase):
                          [[1, 0], [1, 1], [1, 0], [1, 0], [1, 0]])
         self.assertEqual(len(fig.data[0].x), 2)
 
+    def test_hourly_auth_failure_rate_chart_counts_only_401_and_403(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=401), log_line(status=403),
+            log_line(status=404), log_line(status=200),
+            log_line(status=200).replace("13:55:36", "14:55:36"),
+        ]))
+        fig = analyzer.create_visualizations()["hourly_auth_failure_rate_timeline"]
+        self.assertEqual(list(fig.data[0].y), [0.5, 0.0])
+        self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

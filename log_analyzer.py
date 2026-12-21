@@ -1094,12 +1094,14 @@ class NetworkLogAnalyzer:
                                is_informational=self.df["status"].between(100, 199),
                                is_success=self.df["status"].between(200, 299),
                                is_redirect=self.df["status"].between(300, 399),
+                               is_auth_failure=self.df["status"].isin([401, 403]),
                                is_client_error=self.df["status"].between(400, 499),
                                is_server_error=self.df["status"].between(500, 599))
         hourly = sized.groupby(self.df["datetime"].dt.floor("h")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             informational=("is_informational", "sum"),
             success=("is_success", "sum"), redirects=("is_redirect", "sum"),
+            auth_failures=("is_auth_failure", "sum"),
             client_errors=("is_client_error", "sum"),
             server_errors=("is_server_error", "sum"),
             unique_ips=("ip", "nunique"),
@@ -1163,6 +1165,11 @@ class NetworkLogAnalyzer:
                              ("4xx", "client_errors"), ("5xx", "server_errors")):
             daily_status_family_figure.add_scatter(
                 x=daily.index, y=daily[column], mode="lines+markers", name=name)
+        hourly_auth_failure_rate_figure = px.scatter(
+            x=hourly.index, y=hourly["auth_failures"] / hourly["requests"],
+            title="Authentication Failure Rate Over Time (Hourly)",
+            labels={"x": "Time (UTC)", "y": "401/403 Rate"})
+        hourly_auth_failure_rate_figure.update_yaxes(tickformat=".0%")
         error_rate_figure = px.scatter(
             x=hourly.index, y=hourly["errors"] / hourly["requests"],
             title="Error Rate Over Time (Hourly)",
@@ -1194,6 +1201,7 @@ class NetworkLogAnalyzer:
             "daily_bot_rate_timeline": daily_bot_rate_figure,
             "hourly_status_family_timeline": status_family_figure,
             "daily_status_family_timeline": daily_status_family_figure,
+            "hourly_auth_failure_rate_timeline": hourly_auth_failure_rate_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
