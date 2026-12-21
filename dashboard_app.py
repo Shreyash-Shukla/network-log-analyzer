@@ -9,7 +9,7 @@ from io import BytesIO
 import dash
 from dash import dcc, html, Input, Output, State, callback
 from dash.exceptions import PreventUpdate
-from log_analyzer import NetworkLogAnalyzer, format_bytes
+from log_analyzer import NetworkLogAnalyzer, format_bytes, format_peak_count
 import dash_bootstrap_components as dbc
 
 # Initialize the Dash app
@@ -1039,6 +1039,12 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                                 f"{'error' if report['peak_error_day']['errors'] == 1 else 'errors'})"
                                 if report["peak_error_day"] else "Peak Error Day (UTC): N/A"
                             ),
+                            html.P("Peak Authentication Failure Hour (UTC): " +
+                                   format_peak_count(report["peak_auth_failure_hour"],
+                                                     "hour_start_utc", "auth_failures", "failures")),
+                            html.P("Peak Authentication Failure Day (UTC): " +
+                                   format_peak_count(report["peak_auth_failure_day"],
+                                                     "date_utc", "auth_failures", "failures")),
                             html.P(
                                 f"Peak Response Bytes Hour (UTC): "
                                 f"{report['peak_bandwidth_hour']['hour_start_utc']} "
