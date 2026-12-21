@@ -123,6 +123,16 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(len(fig.data[0].x), 2)
         self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
 
+    def test_hourly_429_rate_chart_counts_only_rate_limited_responses(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(status=429), log_line(status=404),
+            log_line(status=200).replace("13:55:36", "14:55:36"),
+        ]))
+        fig = analyzer.create_visualizations()["hourly_rate_limited_timeline"]
+        self.assertEqual(list(fig.data[0].y), [0.5, 0.0])
+        self.assertEqual(fig.layout.yaxis.tickformat, ".0%")
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
