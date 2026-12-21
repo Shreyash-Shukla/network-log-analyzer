@@ -1128,6 +1128,11 @@ class NetworkLogAnalyzer:
         daily_traffic_figure.add_scatter(
             x=daily.index, y=daily["bot_requests"], mode="lines+markers",
             name="Likely bot requests")
+        hourly_bot_rate_figure = px.scatter(
+            x=hourly.index, y=hourly["bot_requests"] / hourly["requests"],
+            title="Likely Bot Rate Over Time (Hourly)",
+            labels={"x": "Time (UTC)", "y": "Likely Bot Rate"})
+        hourly_bot_rate_figure.update_yaxes(tickformat=".0%")
         error_rate_figure = px.scatter(
             x=hourly.index, y=hourly["errors"] / hourly["requests"],
             title="Error Rate Over Time (Hourly)",
@@ -1155,6 +1160,7 @@ class NetworkLogAnalyzer:
         return {
             "traffic_timeline": traffic_figure,
             "daily_traffic_timeline": daily_traffic_figure,
+            "hourly_bot_rate_timeline": hourly_bot_rate_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),
