@@ -1104,7 +1104,9 @@ class NetworkLogAnalyzer:
         daily = sized.groupby(self.df["datetime"].dt.floor("D")).agg(
             requests=("status", "count"), errors=("is_error", "sum"),
             client_errors=("is_client_error", "sum"),
-            server_errors=("is_server_error", "sum"))
+            server_errors=("is_server_error", "sum"),
+            unique_ips=("ip", "nunique"), bot_requests=("is_bot", "sum"),
+            bytes=("size_sum", "sum"))
         status = self.df["status"].value_counts()
         ips = self.df["ip"].value_counts().head(15)
         methods = self.df["method"].value_counts()
@@ -1116,6 +1118,16 @@ class NetworkLogAnalyzer:
                                    mode="lines+markers", name="Unique client IPs")
         traffic_figure.add_scatter(x=hourly.index, y=hourly["bot_requests"],
                                    mode="lines+markers", name="Likely bot requests")
+        daily_traffic_figure = px.scatter(
+            x=daily.index, y=daily["requests"], title="Traffic Over Time (Daily)",
+            labels={"x": "Day (UTC)", "y": "Requests"})
+        daily_traffic_figure.update_traces(name="Requests", showlegend=True)
+        daily_traffic_figure.add_scatter(
+            x=daily.index, y=daily["unique_ips"], mode="lines+markers",
+            name="Unique client IPs")
+        daily_traffic_figure.add_scatter(
+            x=daily.index, y=daily["bot_requests"], mode="lines+markers",
+            name="Likely bot requests")
         error_rate_figure = px.scatter(
             x=hourly.index, y=hourly["errors"] / hourly["requests"],
             title="Error Rate Over Time (Hourly)",
@@ -1142,6 +1154,7 @@ class NetworkLogAnalyzer:
         daily_error_rate_figure.update_yaxes(tickformat=".0%")
         return {
             "traffic_timeline": traffic_figure,
+            "daily_traffic_timeline": daily_traffic_figure,
             "bandwidth_timeline": px.scatter(x=hourly.index, y=hourly["bytes"],
                                           title="Bandwidth Over Time (Hourly)",
                                           labels={"x": "Time (UTC)", "y": "Bytes Transferred"}),

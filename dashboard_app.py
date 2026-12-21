@@ -1262,6 +1262,11 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                     dcc.Graph(figure=figs.get('status_distribution', {}))
                 ], width=6)
             ], className="mb-4"),
+
+            dbc.Row(dbc.Col([
+                html.H4("Daily Traffic"),
+                dcc.Graph(figure=figs.get('daily_traffic_timeline', {}))
+            ]), className="mb-4"),
             
             dbc.Row([
                 dbc.Col([

@@ -27,6 +27,19 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_daily_traffic_chart_uses_observed_days_and_distinct_clients(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(ip="192.0.2.1"),
+            log_line(ip="198.51.100.2").replace(AGENT, "ExampleBot/1.0"),
+            log_line(ip="192.0.2.1").replace("10/Oct/2000", "12/Oct/2000"),
+        ]))
+        fig = analyzer.create_visualizations()["daily_traffic_timeline"]
+        self.assertEqual([trace.name for trace in fig.data],
+                         ["Requests", "Unique client IPs", "Likely bot requests"])
+        self.assertEqual([list(trace.y) for trace in fig.data], [[2, 1], [2, 1], [1, 0]])
+        self.assertEqual(len(fig.data[0].x), 2)
+
     def test_visualizations_keep_only_observed_hours(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
