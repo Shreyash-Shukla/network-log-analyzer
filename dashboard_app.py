@@ -262,6 +262,8 @@ app.layout = dbc.Container([
                         {'label': 'Top paths by source CSV', 'value': 'source_top_paths'},
                         {'label': 'Top response-byte IPs by source CSV',
                          'value': 'source_top_bandwidth_ips'},
+                        {'label': 'Top response-byte paths by source CSV',
+                         'value': 'source_top_bandwidth_paths'},
                     ], value='hourly_traffic', className='mt-3'),
                     dbc.Button('Download summary CSV', id='download-summary-csv-button',
                                color='secondary', className='mt-2'),
