@@ -45,6 +45,7 @@ python main.py access.log access.log.1.gz --no-html --summary-csv source_top_err
 python main.py access.log access.log.1.gz --no-html --summary-csv source_top_user_agents source_agents.csv
 python main.py access.log access.log.1.gz --no-html --summary-csv source_top_referrer_hosts source_referrers.csv
 python main.py access.log access.log.1.gz --no-html --summary-csv source_query_summaries source_queries.csv
+python main.py access.log access.log.1.gz --no-html --summary-csv source_size_percentiles source_sizes.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json
@@ -65,7 +66,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 The dashboard also lets you set the 5xx and 429 burst counts and windows, and the per-client error rate and minimum request count. Its visible findings and downloads use the last applied values. Download HTML, JSON, parsed-row CSV, or anomaly CSV without writing an intermediate report file on the server.
 
 The dashboard's high-frequency IP request threshold defaults to 100 and uses the last applied value in findings and downloads.
-The dashboard can download hourly or daily traffic, source summary, top error IP, top error path, status-code-by-source, top-client-IP-by-source, top-path-by-source, top-response-byte-IP-by-source, top-response-byte-path-by-source, top-error-path-by-source, top-user-agent-by-source, top-referrer-host-by-source, and query-use-by-source CSV for the last applied filters.
+The dashboard can download hourly or daily traffic, source summary, top error IP, top error path, status-code-by-source, top-client-IP-by-source, top-path-by-source, top-response-byte-IP-by-source, top-response-byte-path-by-source, top-error-path-by-source, top-user-agent-by-source, top-referrer-host-by-source, query-use-by-source, and known-size-percentile-by-source CSV for the last applied filters.
 
 Authentication brute-force detection in the dashboard has a configurable failure count and rolling window. The count defaults to the analyzer's automatic threshold (10 with the default high-frequency setting), and the window defaults to 600 seconds.
 

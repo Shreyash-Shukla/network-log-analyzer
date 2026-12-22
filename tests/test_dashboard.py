@@ -24,6 +24,20 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_size_percentiles_csv_download_uses_known_sizes(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(size="0"), log_line(size="100"),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(size="-").encode()).decode()
+        result = download_summary_csv(1, "source_size_percentiles", [first, second],
+                                      ["first.log", "second.log"], None)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual(rows, [
+            {"source_file": "first.log", "p50_response_bytes": "0", "p95_response_bytes": "100"},
+            {"source_file": "second.log", "p50_response_bytes": "", "p95_response_bytes": ""},
+        ])
+
     def test_source_query_summaries_csv_download_uses_applied_source(self):
         first = "data:text/plain;base64," + base64.b64encode(
             log_line(url="/api?token=private").encode()).decode()

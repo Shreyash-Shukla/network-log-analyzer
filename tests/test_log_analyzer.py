@@ -27,6 +27,20 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_size_percentiles_csv_uses_blank_for_unknown_only_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("known.log", "\n".join([
+                log_line(size="10"), log_line(size="20"), log_line(size="30"),
+            ])),
+            ("unknown.log", log_line(size="-")),
+        ])
+        rows = list(csv.DictReader(analyzer.to_summary_csv("source_size_percentiles").splitlines()))
+        self.assertEqual(rows, [
+            {"source_file": "known.log", "p50_response_bytes": "20", "p95_response_bytes": "30"},
+            {"source_file": "unknown.log", "p50_response_bytes": "", "p95_response_bytes": ""},
+        ])
+
     def test_source_query_summaries_csv_includes_empty_source(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
