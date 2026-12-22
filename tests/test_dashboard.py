@@ -24,6 +24,23 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_top_error_path_csv_download_groups_queries_after_filtering(self):
+        first = "data:text/plain;base64," + base64.b64encode("\n".join([
+            log_line(url="/api?token=one", status=404),
+            log_line(url="/api?token=two", status=500),
+        ]).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(url="/other?token=private", status=404).encode()).decode()
+        result = download_summary_csv(1, "top_error_paths", [first, second],
+                                      ["first.log", "second.log"],
+                                      {"source_file": "first.log"})
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["path"], "/api")
+        self.assertEqual(rows[0]["errors"], "2")
+        self.assertNotIn("token", result["content"])
+        self.assertEqual(result["filename"], "network-log-top-error-paths.csv")
+
     def test_top_error_ip_csv_download_uses_applied_filter(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", status=404),
