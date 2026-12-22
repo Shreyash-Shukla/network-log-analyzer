@@ -24,6 +24,26 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_daily_summary_csv_download_uses_observed_days(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1"),
+            log_line(ip="198.51.100.2").replace("10/Oct/2000", "12/Oct/2000"),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        result = download_summary_csv(1, "daily_traffic", upload, "access.log", None)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual([row["date_utc"] for row in rows], ["2000-10-10", "2000-10-12"])
+        self.assertEqual(result["filename"], "network-log-daily-traffic.csv")
+        def find_section(component):
+            if isinstance(component, (list, tuple)):
+                return next((found for child in component
+                             if (found := find_section(child)) is not None), None)
+            if getattr(component, "id", None) == "summary-csv-section":
+                return component
+            return find_section(getattr(component, "children", None)) if component is not None else None
+        select = find_section(app.layout)
+        self.assertIn("daily_traffic", [option["value"] for option in select.options])
+
     def test_hourly_summary_csv_download_uses_last_applied_filters(self):
         data = "\n".join([
             log_line(ip="192.0.2.1", status=404),

@@ -56,7 +56,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 The dashboard also lets you set the 5xx and 429 burst counts and windows, and the per-client error rate and minimum request count. Its visible findings and downloads use the last applied values. Download HTML, JSON, parsed-row CSV, or anomaly CSV without writing an intermediate report file on the server.
 
 The dashboard's high-frequency IP request threshold defaults to 100 and uses the last applied value in findings and downloads.
-The dashboard can download hourly traffic summary CSV for the last applied filters.
+The dashboard can download hourly or daily traffic summary CSV for the last applied filters.
 
 Authentication brute-force detection in the dashboard has a configurable failure count and rolling window. The count defaults to the analyzer's automatic threshold (10 with the default high-frequency setting), and the window defaults to 600 seconds.
 
