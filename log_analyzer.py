@@ -57,6 +57,11 @@ SUMMARY_CSV_COLUMNS = {
         "first_request_utc", "last_request_utc", "first_error_utc", "last_error_utc",
         "malformed_rate", "bot_request_rate", "byte_share", "error_share",
     ),
+    "top_error_ips": (
+        "ip", "errors", "error_share", "client_errors", "server_errors",
+        "auth_failures", "unique_error_paths", "requests", "error_rate",
+        "first_error_utc", "last_error_utc",
+    ),
 }
 
 
@@ -1821,7 +1826,9 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         """Serialize one aggregate report section as CSV, including an empty header."""
         if section not in SUMMARY_CSV_COLUMNS:
             raise ValueError(f"unsupported summary CSV section: {section}")
-        rows = self.generate_traffic_report()[section]
+        data = self.generate_traffic_report()[section]
+        rows = ([{"ip": ip, **stats} for ip, stats in data.items()]
+                if section == "top_error_ips" else data)
         stream = StringIO(newline="")
         writer = csv.DictWriter(stream, fieldnames=SUMMARY_CSV_COLUMNS[section])
         writer.writeheader()

@@ -34,6 +34,7 @@ python main.py access.log --no-html --json report.json --csv rows.csv
 python main.py access.log --no-html --summary-csv hourly_traffic hourly.csv
 python main.py access.log --no-html --summary-csv daily_traffic daily.csv
 python main.py access.log access.log.1.gz --no-html --summary-csv source_summaries sources.csv
+python main.py access.log --no-html --summary-csv top_error_ips error_ips.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json
