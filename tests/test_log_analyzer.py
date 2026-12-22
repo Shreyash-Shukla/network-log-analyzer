@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_status_families_by_source_include_zero_families(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([log_line(status=200), log_line(status=404)])),
+            ("second.log", log_line(status=503)),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_status_family_distributions"], {
+            "first.log": {"1xx": 0, "2xx": 1, "3xx": 0, "4xx": 1, "5xx": 0},
+            "second.log": {"1xx": 0, "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 1},
+            "empty.log": {"1xx": 0, "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0},
+        })
+        self.assertIn("Status Families by Source", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_status_family_distributions"],
+                         report["source_status_family_distributions"])
+
     def test_known_response_size_percentiles_by_source_use_nearest_rank(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

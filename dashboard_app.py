@@ -1197,6 +1197,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for status, count in statuses.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Status Families by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Family"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(family), html.Td(count)])
+                        for name, families in report["source_status_family_distributions"].items()
+                        for family, count in families.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Request Protocols by Source"),
                 html.Table([
                     html.Thead(html.Tr([

@@ -140,6 +140,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top Response-Byte Paths by Source", self.visible_text(content))
         self.assertIn("Query Use by Source", self.visible_text(content))
         self.assertIn("Known Response Size Percentiles by Source", self.visible_text(content))
+        self.assertIn("Status Families by Source", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
         self.assertIn("Status Families: 1xx 0, 2xx 1", self.visible_text(content))
