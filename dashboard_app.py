@@ -9,7 +9,8 @@ from io import BytesIO
 import dash
 from dash import dcc, html, Input, Output, State, callback
 from dash.exceptions import PreventUpdate
-from log_analyzer import NetworkLogAnalyzer, format_bytes, format_peak_count
+from log_analyzer import (NetworkLogAnalyzer, SUMMARY_CSV_COLUMNS,
+                          format_bytes, format_peak_count)
 import dash_bootstrap_components as dbc
 
 # Initialize the Dash app
@@ -249,11 +250,17 @@ app.layout = dbc.Container([
                                color='secondary', className='mt-3 ms-2'),
                     dbc.Button('Download anomaly JSON', id='download-anomalies-json-button',
                                color='secondary', className='mt-3 ms-2'),
+                    dbc.Select(id='summary-csv-section', options=[
+                        {'label': 'Hourly traffic CSV', 'value': 'hourly_traffic'},
+                    ], value='hourly_traffic', className='mt-3'),
+                    dbc.Button('Download summary CSV', id='download-summary-csv-button',
+                               color='secondary', className='mt-2'),
                     dcc.Download(id='download-json'),
                     dcc.Download(id='download-html'),
                     dcc.Download(id='download-csv'),
                     dcc.Download(id='download-anomalies'),
                     dcc.Download(id='download-anomalies-json'),
+                    dcc.Download(id='download-summary-csv'),
                     dcc.Store(id='applied-filters')
                 ])
             ])
@@ -409,6 +416,24 @@ def download_anomalies_json(clicks, contents, filename, applied_filters):
     values = applied_filter_args(applied_filters, (None,) * len(FILTER_KEYS))
     analyzer = analyze_for_download(contents, filename, values)
     return dcc.send_string(analyzer.to_anomalies_json(), 'network-log-anomalies.json')
+
+
+@callback(
+    Output('download-summary-csv', 'data'),
+    Input('download-summary-csv-button', 'n_clicks'),
+    State('summary-csv-section', 'value'),
+    State('upload-data', 'contents'),
+    State('upload-data', 'filename'),
+    State('applied-filters', 'data'),
+    prevent_initial_call=True,
+)
+def download_summary_csv(clicks, section, contents, filename, applied_filters):
+    if not clicks or contents is None or section not in SUMMARY_CSV_COLUMNS:
+        raise PreventUpdate
+    analyzer = analyze_for_download(contents, filename,
+                                    applied_filter_args(applied_filters, ()))
+    return dcc.send_string(analyzer.to_summary_csv(section),
+                           f'network-log-{section.replace("_", "-")}.csv')
 
 
 @callback(

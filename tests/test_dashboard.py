@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from dashboard_app import app, download_anomalies_csv, download_anomalies_json, download_csv_rows, download_html_report, download_json_report, refresh_dashboard, show_applied_filters, update_output
+from dashboard_app import app, download_anomalies_csv, download_anomalies_json, download_csv_rows, download_html_report, download_json_report, download_summary_csv, refresh_dashboard, show_applied_filters, update_output
 from dash.exceptions import PreventUpdate
 
 try:
@@ -24,6 +24,23 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_hourly_summary_csv_download_uses_last_applied_filters(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", status=404),
+            log_line(ip="198.51.100.2", status=200),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        _, _, applied = refresh_dashboard(upload, "access.log", 1,
+                                          "192.0.2.1", None, None, False)
+        result = download_summary_csv(1, "hourly_traffic", upload, "access.log", applied)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["requests"], "1")
+        self.assertEqual(rows[0]["errors"], "1")
+        self.assertEqual(result["filename"], "network-log-hourly-traffic.csv")
+        with self.assertRaises(PreventUpdate):
+            download_summary_csv(1, "invalid", upload, "access.log", applied)
+
     def test_download_clicks_do_not_refresh_analysis(self):
         dependencies = app.server.test_client().get("/_dash-dependencies").json
         refresh = next(item for item in dependencies
