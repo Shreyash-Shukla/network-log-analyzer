@@ -27,6 +27,23 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_top_ips_summary_csv_preserves_ranked_counts(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(ip="192.0.2.1"), log_line(ip="192.0.2.1"),
+                log_line(ip="192.0.2.2"),
+            ])),
+            ("second.log", log_line(ip="198.51.100.2")),
+        ])
+        rows = list(csv.DictReader(analyzer.to_summary_csv("source_top_ips").splitlines()))
+        self.assertEqual([(row["source_file"], row["ip"], row["requests"])
+                          for row in rows], [
+            ("first.log", "192.0.2.1", "2"),
+            ("first.log", "192.0.2.2", "1"),
+            ("second.log", "198.51.100.2", "1"),
+        ])
+
     def test_source_status_distribution_summary_csv_flattens_sources(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

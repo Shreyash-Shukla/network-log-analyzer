@@ -68,6 +68,11 @@ SUMMARY_CSV_COLUMNS = {
         "first_error_utc", "last_error_utc",
     ),
     "source_status_distributions": ("source_file", "status", "requests"),
+    "source_top_ips": ("source_file", "ip", "requests"),
+}
+SOURCE_CSV_FIELDS = {
+    "source_status_distributions": ("status", "requests"),
+    "source_top_ips": ("ip", "requests"),
 }
 
 
@@ -1836,10 +1841,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if section in ("top_error_ips", "top_error_paths"):
             label = "ip" if section == "top_error_ips" else "path"
             rows = [{label: value, **stats} for value, stats in data.items()]
-        elif section == "source_status_distributions":
-            rows = [{"source_file": name, "status": status, "requests": count}
-                    for name, statuses in data.items()
-                    for status, count in statuses.items()]
+        elif section in SOURCE_CSV_FIELDS:
+            value_field, count_field = SOURCE_CSV_FIELDS[section]
+            rows = [{"source_file": name, value_field: value, count_field: count}
+                    for name, values in data.items()
+                    for value, count in values.items()]
         else:
             rows = data
         stream = StringIO(newline="")
