@@ -902,6 +902,8 @@ class NetworkLogAnalyzer:
         }
         source_top_ips = top_values_by_source(source_data, "ip", self.source_files)
         source_top_paths = top_values_by_source(source_data, "path", self.source_files)
+        source_top_error_paths = top_values_by_source(
+            source_data[source_data["is_error"]], "path", self.source_files)
         source_summaries = [
             {
                 "source_file": name,
@@ -1068,6 +1070,7 @@ class NetworkLogAnalyzer:
             "source_method_distributions": source_method_distributions,
             "source_top_ips": source_top_ips,
             "source_top_paths": source_top_paths,
+            "source_top_error_paths": source_top_error_paths,
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
             "peak_error_hour": peak_error_hour,
@@ -1435,6 +1438,11 @@ class NetworkLogAnalyzer:
             for name, paths in report["source_top_paths"].items()
             for path, count in paths.items()
         )
+        source_top_error_path_rows = "".join(
+            f"<tr><td>{escape(str(name))}</td><td>{escape(path)}</td><td>{count:,}</td></tr>"
+            for name, paths in report["source_top_error_paths"].items()
+            for path, count in paths.items()
+        )
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
@@ -1606,6 +1614,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>HTTP Methods by Source</h2><table><tr><th>Source</th><th>Method</th><th>Requests</th></tr>{source_method_rows}</table>
 <h2>Top Client IPs by Source</h2><table><tr><th>Source</th><th>IP address</th><th>Requests</th></tr>{source_top_ip_rows}</table>
 <h2>Top Paths by Source</h2><table><tr><th>Source</th><th>URL path</th><th>Requests</th></tr>{source_top_path_rows}</table>
+<h2>Top Error Paths by Source</h2><table><tr><th>Source</th><th>URL path</th><th>Errors</th></tr>{source_top_error_path_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>

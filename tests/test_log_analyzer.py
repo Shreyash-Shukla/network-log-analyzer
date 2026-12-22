@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_error_paths_by_source_excludes_successes_and_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=one", status=404),
+                log_line(url="/api?token=two", status=503),
+                log_line(url="/other", status=200),
+            ])),
+            ("second.log", log_line(url="/other", status=429)),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_error_paths"], {
+            "first.log": {"/api": 2}, "second.log": {"/other": 1}, "empty.log": {},
+        })
+        self.assertIn("Top Error Paths by Source", analyzer.to_html())
+        self.assertNotIn("token=one", analyzer.to_json())
+
     def test_top_paths_by_source_groups_query_variants_without_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
