@@ -27,6 +27,25 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_top_bandwidth_ips_csv_keeps_large_integer_sum(self):
+        analyzer = NetworkLogAnalyzer()
+        maximum = (1 << 63) - 1
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(ip="192.0.2.1", size=str(maximum)),
+                log_line(ip="192.0.2.1", size="2"),
+                log_line(ip="192.0.2.2", size="-"),
+            ])),
+            ("second.log", log_line(ip="198.51.100.2", size="10")),
+        ])
+        rows = list(csv.DictReader(analyzer.to_summary_csv(
+            "source_top_bandwidth_ips").splitlines()))
+        self.assertEqual([(row["source_file"], row["ip"], row["response_bytes"])
+                          for row in rows], [
+            ("first.log", "192.0.2.1", str(maximum + 2)),
+            ("second.log", "198.51.100.2", "10"),
+        ])
+
     def test_source_top_paths_summary_csv_groups_queries(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
