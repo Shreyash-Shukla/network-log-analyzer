@@ -8,7 +8,7 @@ import sys
 import argparse
 import glob
 import os
-from log_analyzer import NetworkLogAnalyzer, unique_file_paths
+from log_analyzer import NetworkLogAnalyzer, SUMMARY_CSV_COLUMNS, unique_file_paths
 
 def main():
     parser = argparse.ArgumentParser(description='Analyze network logs for anomalies and patterns')
@@ -38,6 +38,8 @@ def main():
     parser.add_argument('--csv', nargs='?', const='parsed_logs.csv', default=None, help='Export parsed logs to CSV, or - for standard output')
     parser.add_argument('--anomalies-csv', nargs='?', const='anomalies.csv', default=None, help='Export detected anomalies to CSV, or - for standard output')
     parser.add_argument('--anomalies-json', nargs='?', const='anomalies.json', default=None, help='Export detected anomalies to JSON, or - for standard output')
+    parser.add_argument('--summary-csv', nargs=2, metavar=('SECTION', 'DEST'),
+                        help='Export a summary section as CSV; DEST may be - for standard output')
     parser.add_argument('--fail-on-anomaly', action='store_true', help='Exit with status 2 when findings are detected, after writing requested reports')
     parser.add_argument('--fail-on-malformed', action='store_true', help='Exit with status 3 when input has malformed lines, after writing requested reports')
     parser.add_argument('--filter-ip', default=None, help='Filter logs by specific IP address')
@@ -94,8 +96,11 @@ def main():
     args = parser.parse_args()
     if args.no_html and args.output is not None:
         parser.error('--no-html cannot be used with --output')
+    if args.summary_csv and args.summary_csv[0] not in SUMMARY_CSV_COLUMNS:
+        parser.error('summary CSV section must be one of: ' + ', '.join(SUMMARY_CSV_COLUMNS))
     if sum(value == '-' for value in (args.json, args.csv, args.anomalies_csv,
-                                     args.anomalies_json)) > 1:
+                                     args.anomalies_json,
+                                     args.summary_csv[1] if args.summary_csv else None)) > 1:
         parser.error('only one report can use standard output')
     
     if args.generate_sample:
@@ -121,7 +126,8 @@ def main():
     # Run analysis
     try:
         stdout_report = '-' in (args.json, args.csv, args.anomalies_csv,
-                                args.anomalies_json)
+                                args.anomalies_json,
+                                args.summary_csv[1] if args.summary_csv else None)
         progress_stream = sys.stderr if stdout_report else sys.stdout
         analyzer = NetworkLogAnalyzer(
             high_frequency_threshold=args.threshold,
@@ -165,7 +171,8 @@ def main():
                 analyzer.load_log_files(paths)
         output_paths = [args.output or 'log_analysis_report.html'] if not args.no_html else []
         output_paths.extend(path for path in (args.json, args.csv, args.anomalies_csv,
-                                             args.anomalies_json)
+                                             args.anomalies_json,
+                                             args.summary_csv[1] if args.summary_csv else None)
                             if path and path != '-')
         normalized_outputs = [os.path.normcase(os.path.realpath(path)) for path in output_paths]
         hardlinked_outputs = any(
@@ -259,6 +266,9 @@ def main():
             if args.anomalies_json != '-':
                 analyzer.export_anomalies_json(args.anomalies_json)
                 print(f"Anomalies exported to JSON: {args.anomalies_json}", file=progress_stream)
+        if args.summary_csv and args.summary_csv[1] != '-':
+            analyzer.export_summary_csv(args.summary_csv[1], args.summary_csv[0])
+            print(f"Summary CSV written to: {args.summary_csv[1]}", file=progress_stream)
         print(f"Valid requests: {report['total_requests']}; malformed lines: {report['malformed_lines']}", file=progress_stream)
         print(f"Known response bytes: {report['total_bytes_formatted']}; "
               f"unknown-size responses: {report['unknown_size_responses']}", file=progress_stream)
@@ -274,6 +284,8 @@ def main():
             print(analyzer.to_csv(only_anomalies=True), end='')
         elif args.anomalies_json == '-':
             print(analyzer.to_anomalies_json())
+        elif args.summary_csv and args.summary_csv[1] == '-':
+            print(analyzer.to_summary_csv(args.summary_csv[0]), end='')
         if args.fail_on_malformed and input_malformed:
             sys.exit(3)
         if args.fail_on_anomaly and analyzer.anomalies:

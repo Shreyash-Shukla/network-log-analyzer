@@ -31,6 +31,7 @@ cat access.log | python main.py - --json piped_report.json
 cat access.log | python main.py - --no-html --json - > piped_report.json
 cat access.log | python main.py - --no-html --csv - > piped_rows.csv
 python main.py access.log --no-html --json report.json --csv rows.csv
+python main.py access.log --no-html --summary-csv hourly_traffic hourly.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json

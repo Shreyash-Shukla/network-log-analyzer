@@ -27,6 +27,33 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_hourly_traffic_summary_csv_api_and_cli(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(size="10"), log_line(status=404, size="20"),
+        ]))
+        rows = list(csv.DictReader(analyzer.to_summary_csv("hourly_traffic").splitlines()))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["requests"], "2")
+        self.assertEqual(rows[0]["bytes"], "30")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line(), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--summary-csv", "hourly_traffic", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(csv.DictReader(result.stdout.splitlines()))[0]["requests"], "1")
+            collision = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--summary-csv", "hourly_traffic", str(path),
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertNotEqual(collision.returncode, 0)
+            self.assertEqual(path.read_text(encoding="utf-8"), log_line())
+        analyzer.load_log_text("")
+        self.assertEqual(len(analyzer.to_summary_csv("hourly_traffic").splitlines()), 1)
+
     def test_status_families_by_source_include_zero_families(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

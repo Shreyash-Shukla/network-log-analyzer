@@ -41,6 +41,14 @@ MAX_MALFORMED_SAMPLES = 20
 MAX_RESPONSE_BYTES = (1 << 63) - 1
 INVALID_UTF8_PATTERN = re.compile(r"[\udc80-\udcff]")
 COMPRESSED_OPENERS = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}
+SUMMARY_CSV_COLUMNS = {
+    "hourly_traffic": (
+        "hour_start_utc", "requests", "unique_ips", "unique_paths", "bot_requests",
+        "bot_request_rate", "errors", "error_rate", "bytes", "rate_limited",
+        "redirects", "client_errors", "client_error_rate", "server_errors",
+        "server_error_rate", "auth_failures",
+    ),
+}
 
 
 def format_bytes(num_bytes):
@@ -1798,6 +1806,23 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         content = self.to_csv(only_anomalies=only_anomalies)
         with open(filename, "w", newline="", encoding="utf-8") as stream:
             stream.write(content)
+        return filename
+
+    def to_summary_csv(self, section):
+        """Serialize one aggregate report section as CSV, including an empty header."""
+        if section not in SUMMARY_CSV_COLUMNS:
+            raise ValueError(f"unsupported summary CSV section: {section}")
+        rows = self.generate_traffic_report()[section]
+        stream = StringIO(newline="")
+        writer = csv.DictWriter(stream, fieldnames=SUMMARY_CSV_COLUMNS[section])
+        writer.writeheader()
+        writer.writerows({key: safe_csv_cell(value) for key, value in row.items()}
+                         for row in rows)
+        return stream.getvalue()
+
+    def export_summary_csv(self, filename, section):
+        with open(filename, "w", newline="", encoding="utf-8") as stream:
+            stream.write(self.to_summary_csv(section))
         return filename
 
     def to_csv(self, only_anomalies=False):
