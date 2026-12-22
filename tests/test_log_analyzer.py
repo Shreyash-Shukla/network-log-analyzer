@@ -27,6 +27,25 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_client_ips_by_source_limits_and_keeps_empty_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(ip="192.0.2.2"), log_line(ip="192.0.2.1"),
+                log_line(ip="192.0.2.1"),
+            ])),
+            ("second.log", log_line(ip="198.51.100.1")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_ips"], {
+            "first.log": {"192.0.2.1": 2, "192.0.2.2": 1},
+            "second.log": {"198.51.100.1": 1}, "empty.log": {},
+        })
+        self.assertIn("Top Client IPs by Source", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]["source_top_ips"],
+                         report["source_top_ips"])
+
     def test_peak_server_error_periods_use_earliest_tie_and_none_without_5xx(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

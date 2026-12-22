@@ -1219,6 +1219,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for method, count in methods.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Top Client IPs by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("IP address"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(ip), html.Td(count)])
+                        for name, ips in report["source_top_ips"].items()
+                        for ip, count in ips.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([
