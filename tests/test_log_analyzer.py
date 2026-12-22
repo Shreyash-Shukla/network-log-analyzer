@@ -27,6 +27,22 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_top_user_agents_csv_escapes_formula_cells(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line().replace(AGENT, "=HYPERLINK(1)"),
+                log_line().replace(AGENT, "=HYPERLINK(1)"),
+            ])),
+            ("second.log", log_line()),
+        ])
+        rows = list(csv.DictReader(analyzer.to_summary_csv("source_top_user_agents").splitlines()))
+        self.assertEqual([(row["source_file"], row["user_agent"], row["requests"])
+                          for row in rows], [
+            ("first.log", "'=HYPERLINK(1)", "2"),
+            ("second.log", AGENT, "1"),
+        ])
+
     def test_source_top_error_paths_csv_counts_only_errors_and_redacts_queries(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

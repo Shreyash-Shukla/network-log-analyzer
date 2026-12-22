@@ -73,6 +73,7 @@ SUMMARY_CSV_COLUMNS = {
     "source_top_bandwidth_ips": ("source_file", "ip", "response_bytes"),
     "source_top_bandwidth_paths": ("source_file", "path", "response_bytes"),
     "source_top_error_paths": ("source_file", "path", "errors"),
+    "source_top_user_agents": ("source_file", "user_agent", "requests"),
 }
 SOURCE_CSV_FIELDS = {
     "source_status_distributions": ("status", "requests"),
@@ -81,6 +82,7 @@ SOURCE_CSV_FIELDS = {
     "source_top_bandwidth_ips": ("ip", "response_bytes"),
     "source_top_bandwidth_paths": ("path", "response_bytes"),
     "source_top_error_paths": ("path", "errors"),
+    "source_top_user_agents": ("user_agent", "requests"),
 }
 
 

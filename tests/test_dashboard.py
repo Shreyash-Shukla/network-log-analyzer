@@ -24,6 +24,17 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_top_user_agents_csv_download_keeps_source_labels(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            log_line().replace("Mozilla/5.0 (Example Browser)", "ExampleBot/1.0").encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(log_line().encode()).decode()
+        result = download_summary_csv(1, "source_top_user_agents", [first, second],
+                                      ["first.log", "second.log"], None)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual([(row["source_file"], row["user_agent"]) for row in rows],
+                         [("first.log", "ExampleBot/1.0"),
+                          ("second.log", "Mozilla/5.0 (Example Browser)")])
+
     def test_source_top_error_paths_csv_download_uses_applied_source(self):
         first = "data:text/plain;base64," + base64.b64encode(
             log_line(url="/api?secret=value", status=404).encode()).decode()
