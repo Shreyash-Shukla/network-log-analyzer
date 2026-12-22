@@ -24,6 +24,23 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_top_error_ip_csv_download_uses_applied_filter(self):
+        data = "\n".join([
+            log_line(ip="192.0.2.1", status=404),
+            log_line(ip="198.51.100.2", status=500),
+        ])
+        upload = "data:text/plain;base64," + base64.b64encode(data.encode()).decode()
+        result = download_summary_csv(1, "top_error_ips", upload, "access.log",
+                                      {"ip": "198.51.100.2"})
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["ip"], "198.51.100.2")
+        self.assertEqual(rows[0]["server_errors"], "1")
+        self.assertEqual(result["filename"], "network-log-top-error-ips.csv")
+        with self.assertRaises(PreventUpdate):
+            download_summary_csv(1, "top_error_ips", upload, "access.log",
+                                 {"start_date": "bad-date"})
+
     def test_source_summary_csv_download_includes_each_upload(self):
         first = "data:text/plain;base64," + base64.b64encode(
             (log_line() + "\nbad line").encode()).decode()
