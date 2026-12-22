@@ -270,6 +270,8 @@ app.layout = dbc.Container([
                          'value': 'source_top_user_agents'},
                         {'label': 'Top referrer hosts by source CSV',
                          'value': 'source_top_referrer_hosts'},
+                        {'label': 'Query use by source CSV',
+                         'value': 'source_query_summaries'},
                     ], value='hourly_traffic', className='mt-3'),
                     dbc.Button('Download summary CSV', id='download-summary-csv-button',
                                color='secondary', className='mt-2'),

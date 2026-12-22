@@ -75,6 +75,7 @@ SUMMARY_CSV_COLUMNS = {
     "source_top_error_paths": ("source_file", "path", "errors"),
     "source_top_user_agents": ("source_file", "user_agent", "requests"),
     "source_top_referrer_hosts": ("source_file", "referrer_host", "requests"),
+    "source_query_summaries": ("source_file", "query_requests", "query_request_rate"),
 }
 SOURCE_CSV_FIELDS = {
     "source_status_distributions": ("status", "requests"),
@@ -1858,6 +1859,8 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
             rows = [{"source_file": name, value_field: value, count_field: count}
                     for name, values in data.items()
                     for value, count in values.items()]
+        elif section == "source_query_summaries":
+            rows = [{"source_file": name, **stats} for name, stats in data.items()]
         else:
             rows = data
         stream = StringIO(newline="")

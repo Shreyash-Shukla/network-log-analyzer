@@ -27,6 +27,22 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_query_summaries_csv_includes_empty_source(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=secret"), log_line(url="/api"),
+            ])),
+            ("empty.log", "bad line"),
+        ])
+        csv_text = analyzer.to_summary_csv("source_query_summaries")
+        rows = list(csv.DictReader(csv_text.splitlines()))
+        self.assertEqual(rows, [
+            {"source_file": "first.log", "query_requests": "1", "query_request_rate": "0.5"},
+            {"source_file": "empty.log", "query_requests": "0", "query_request_rate": "0.0"},
+        ])
+        self.assertNotIn("secret", csv_text)
+
     def test_source_top_referrer_hosts_csv_excludes_paths_and_queries(self):
         analyzer = NetworkLogAnalyzer()
         line = log_line().replace('"-"', '"https://example.test/private?token=secret"', 1)

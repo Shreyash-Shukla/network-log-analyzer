@@ -24,6 +24,19 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_query_summaries_csv_download_uses_applied_source(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            log_line(url="/api?token=private").encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            log_line(url="/other").encode()).decode()
+        result = download_summary_csv(1, "source_query_summaries", [first, second],
+                                      ["first.log", "second.log"],
+                                      {"source_file": "first.log"})
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual([(row["source_file"], row["query_requests"])
+                          for row in rows], [("first.log", "1"), ("second.log", "0")])
+        self.assertNotIn("private", result["content"])
+
     def test_source_top_referrer_hosts_csv_download_redacts_referrer_url(self):
         line = log_line().replace('"-"', '"https://example.test/path?token=secret"', 1)
         upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
