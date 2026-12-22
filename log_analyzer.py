@@ -62,6 +62,11 @@ SUMMARY_CSV_COLUMNS = {
         "auth_failures", "unique_error_paths", "requests", "error_rate",
         "first_error_utc", "last_error_utc",
     ),
+    "top_error_paths": (
+        "path", "errors", "error_share", "client_errors", "server_errors",
+        "auth_failures", "requests", "error_rate", "unique_error_ips",
+        "first_error_utc", "last_error_utc",
+    ),
 }
 
 
@@ -1827,8 +1832,11 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
         if section not in SUMMARY_CSV_COLUMNS:
             raise ValueError(f"unsupported summary CSV section: {section}")
         data = self.generate_traffic_report()[section]
-        rows = ([{"ip": ip, **stats} for ip, stats in data.items()]
-                if section == "top_error_ips" else data)
+        if section in ("top_error_ips", "top_error_paths"):
+            label = "ip" if section == "top_error_ips" else "path"
+            rows = [{label: value, **stats} for value, stats in data.items()]
+        else:
+            rows = data
         stream = StringIO(newline="")
         writer = csv.DictWriter(stream, fieldnames=SUMMARY_CSV_COLUMNS[section])
         writer.writeheader()

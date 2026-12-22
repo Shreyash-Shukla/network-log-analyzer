@@ -27,6 +27,34 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_error_paths_summary_csv_redacts_queries_and_escapes_cells(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_text("\n".join([
+            log_line(url="/api?token=secret-one", status=404),
+            log_line(url="/api?token=secret-two", status=500),
+            log_line(url="/ok", status=200),
+        ]))
+        csv_text = analyzer.to_summary_csv("top_error_paths")
+        rows = list(csv.DictReader(csv_text.splitlines()))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["path"], "/api")
+        self.assertEqual(rows[0]["errors"], "2")
+        self.assertEqual(rows[0]["unique_error_ips"], "1")
+        self.assertNotIn("secret", csv_text)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line(url="/missing?q=hidden", status=404), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--summary-csv", "top_error_paths", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(csv.DictReader(result.stdout.splitlines()))[0]["path"],
+                             "/missing")
+            self.assertNotIn("hidden", result.stdout)
+        analyzer.load_log_text(log_line(status=200))
+        self.assertEqual(len(analyzer.to_summary_csv("top_error_paths").splitlines()), 1)
+
     def test_top_error_ips_summary_csv_has_ip_column_and_empty_header(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([
