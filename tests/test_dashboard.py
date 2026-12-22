@@ -134,6 +134,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Top Client IPs by Source", self.visible_text(content))
         self.assertIn("Top Paths by Source", self.visible_text(content))
         self.assertIn("Top Error Paths by Source", self.visible_text(content))
+        self.assertIn("Top User Agents by Source", self.visible_text(content))
         self.assertIn("Likely Bot Requests: 0", self.visible_text(content))
         self.assertIn("Response Size Coverage: 100.00%", self.visible_text(content))
         self.assertIn("Status Families: 1xx 0, 2xx 1", self.visible_text(content))

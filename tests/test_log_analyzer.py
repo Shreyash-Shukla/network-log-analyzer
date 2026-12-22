@@ -27,6 +27,28 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_user_agents_by_source_escape_html(self):
+        analyzer = NetworkLogAnalyzer()
+        unsafe = "<script>alert(1)</script>"
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line().replace(AGENT, unsafe),
+                log_line().replace(AGENT, unsafe),
+                log_line(),
+            ])),
+            ("second.log", log_line()),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_user_agents"], {
+            "first.log": {unsafe: 2, AGENT: 1},
+            "second.log": {AGENT: 1}, "empty.log": {},
+        })
+        html_report = analyzer.to_html()
+        self.assertIn("Top User Agents by Source", html_report)
+        self.assertNotIn(unsafe, html_report)
+        self.assertIn("&lt;script&gt;", html_report)
+
     def test_top_error_paths_by_source_excludes_successes_and_queries(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

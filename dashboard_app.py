@@ -1252,6 +1252,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for path, count in paths.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Top User Agents by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("User agent"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(agent), html.Td(count)])
+                        for name, agents in report["source_top_user_agents"].items()
+                        for agent, count in agents.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([
