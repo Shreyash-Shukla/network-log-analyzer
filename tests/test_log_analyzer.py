@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_referrer_hosts_by_source_hide_paths_and_query_values(self):
+        analyzer = NetworkLogAnalyzer()
+        first = log_line().replace('"-"', '"https://example.test/one?token=secret-one"', 1)
+        second = log_line().replace('"-"', '"https://example.test/two?token=secret-two"', 1)
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([first, second, log_line()])),
+            ("second.log", log_line().replace('"-"', '"https://other.test/path"', 1)),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_referrer_hosts"], {
+            "first.log": {"example.test": 2, "(none)": 1},
+            "second.log": {"other.test": 1}, "empty.log": {},
+        })
+        self.assertIn("Top Referrer Hosts by Source", analyzer.to_html())
+        self.assertNotIn("secret-one", analyzer.to_html())
+        self.assertNotIn("secret-two", analyzer.to_json())
+
     def test_top_user_agents_by_source_escape_html(self):
         analyzer = NetworkLogAnalyzer()
         unsafe = "<script>alert(1)</script>"

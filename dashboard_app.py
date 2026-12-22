@@ -1263,6 +1263,17 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for agent, count in agents.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Top Referrer Hosts by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Referrer host"), html.Th("Requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(host), html.Td(count)])
+                        for name, hosts in report["source_top_referrer_hosts"].items()
+                        for host, count in hosts.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([
