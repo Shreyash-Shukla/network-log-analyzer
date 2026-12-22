@@ -27,6 +27,28 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_known_response_size_percentiles_by_source_use_nearest_rank(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(size="0"), log_line(size="10"),
+                log_line(size="20"), log_line(size="30"), log_line(size="-"),
+            ])),
+            ("second.log", log_line(size="100")),
+            ("unknown.log", log_line(size="-")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_size_percentiles"], {
+            "first.log": {"p50_response_bytes": 10, "p95_response_bytes": 30},
+            "second.log": {"p50_response_bytes": 100, "p95_response_bytes": 100},
+            "unknown.log": {"p50_response_bytes": None, "p95_response_bytes": None},
+            "empty.log": {"p50_response_bytes": None, "p95_response_bytes": None},
+        })
+        self.assertIn("Known Response Size Percentiles by Source", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_size_percentiles"], report["source_size_percentiles"])
+
     def test_query_use_by_source_counts_requests_without_exposing_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

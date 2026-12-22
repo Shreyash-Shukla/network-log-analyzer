@@ -934,6 +934,16 @@ class NetworkLogAnalyzer:
             }
             for name in dict.fromkeys(self.source_files)
         }
+        source_size_percentiles = {}
+        for name in dict.fromkeys(self.source_files):
+            known = source_data.loc[
+                (source_data["source_file"] == name) & source_data["size_known"], "size"
+            ].sort_values().tolist()
+            count = len(known)
+            source_size_percentiles[name] = {
+                "p50_response_bytes": int(known[(count * 50 + 99) // 100 - 1]) if count else None,
+                "p95_response_bytes": int(known[(count * 95 + 99) // 100 - 1]) if count else None,
+            }
         source_summaries = [
             {
                 "source_file": name,
@@ -1106,6 +1116,7 @@ class NetworkLogAnalyzer:
             "source_top_bandwidth_ips": source_top_bandwidth_ips,
             "source_top_bandwidth_paths": source_top_bandwidth_paths,
             "source_query_summaries": source_query_summaries,
+            "source_size_percentiles": source_size_percentiles,
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
             "peak_error_hour": peak_error_hour,
@@ -1505,6 +1516,12 @@ class NetworkLogAnalyzer:
             f"<td>{stats['query_request_rate']:.2%}</td></tr>"
             for name, stats in report["source_query_summaries"].items()
         )
+        source_size_percentile_rows = "".join(
+            f"<tr><td>{escape(str(name))}</td>"
+            f"<td>{format_bytes(stats['p50_response_bytes']) if stats['p50_response_bytes'] is not None else 'N/A'}</td>"
+            f"<td>{format_bytes(stats['p95_response_bytes']) if stats['p95_response_bytes'] is not None else 'N/A'}</td></tr>"
+            for name, stats in report["source_size_percentiles"].items()
+        )
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
@@ -1682,6 +1699,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top Response-Byte Client IPs by Source</h2><table><tr><th>Source</th><th>IP address</th><th>Known response bytes</th></tr>{source_top_bandwidth_ip_rows}</table>
 <h2>Top Response-Byte Paths by Source</h2><table><tr><th>Source</th><th>URL path</th><th>Known response bytes</th></tr>{source_top_bandwidth_path_rows}</table>
 <h2>Query Use by Source</h2><table><tr><th>Source</th><th>Requests with query</th><th>Share of valid requests</th></tr>{source_query_rows}</table>
+<h2>Known Response Size Percentiles by Source</h2><table><tr><th>Source</th><th>P50</th><th>P95</th></tr>{source_size_percentile_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>

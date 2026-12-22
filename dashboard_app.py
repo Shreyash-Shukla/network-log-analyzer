@@ -1310,6 +1310,20 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for name, stats in report["source_query_summaries"].items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Known Response Size Percentiles by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("P50"), html.Th("P95")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name),
+                                 html.Td(format_bytes(stats["p50_response_bytes"])
+                                         if stats["p50_response_bytes"] is not None else "N/A"),
+                                 html.Td(format_bytes(stats["p95_response_bytes"])
+                                         if stats["p95_response_bytes"] is not None else "N/A")])
+                        for name, stats in report["source_size_percentiles"].items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([
