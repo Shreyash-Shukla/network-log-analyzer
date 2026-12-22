@@ -1274,6 +1274,18 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for host, count in hosts.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Top Response-Byte Client IPs by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("IP address"),
+                        html.Th("Known response bytes")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(ip), html.Td(format_bytes(total))])
+                        for name, ips in report["source_top_bandwidth_ips"].items()
+                        for ip, total in ips.items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([

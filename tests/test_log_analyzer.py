@@ -27,6 +27,27 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_response_byte_ips_by_source_ignore_unknown_sizes(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(ip="192.0.2.1", size="10"),
+                log_line(ip="192.0.2.1", size="20"),
+                log_line(ip="192.0.2.2", size="-"),
+                log_line(ip="192.0.2.3", size="15"),
+            ])),
+            ("second.log", log_line(ip="198.51.100.1", size="40")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_bandwidth_ips"], {
+            "first.log": {"192.0.2.1": 30, "192.0.2.3": 15},
+            "second.log": {"198.51.100.1": 40}, "empty.log": {},
+        })
+        self.assertIn("Top Response-Byte Client IPs by Source", analyzer.to_html())
+        self.assertEqual(json.loads(analyzer.to_json())["summary"]
+                         ["source_top_bandwidth_ips"], report["source_top_bandwidth_ips"])
+
     def test_top_referrer_hosts_by_source_hide_paths_and_query_values(self):
         analyzer = NetworkLogAnalyzer()
         first = log_line().replace('"-"', '"https://example.test/one?token=secret-one"', 1)
