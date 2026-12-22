@@ -27,6 +27,30 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_status_distribution_summary_csv_flattens_sources(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([log_line(status=200), log_line(status=404)])),
+            ("second.log", log_line(status=503)),
+            ("empty.log", "bad line"),
+        ])
+        rows = list(csv.DictReader(analyzer.to_summary_csv(
+            "source_status_distributions").splitlines()))
+        self.assertEqual(rows, [
+            {"source_file": "first.log", "status": "200", "requests": "1"},
+            {"source_file": "first.log", "status": "404", "requests": "1"},
+            {"source_file": "second.log", "status": "503", "requests": "1"},
+        ])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.log"
+            path.write_text(log_line(status=404), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(path), "--no-html",
+                "--summary-csv", "source_status_distributions", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(csv.DictReader(result.stdout.splitlines()))[0]["status"], "404")
+
     def test_top_error_paths_summary_csv_redacts_queries_and_escapes_cells(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

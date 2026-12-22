@@ -24,6 +24,16 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_status_csv_download_uses_applied_source_filter(self):
+        first = "data:text/plain;base64," + base64.b64encode(log_line(status=404).encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(log_line(status=503).encode()).decode()
+        result = download_summary_csv(1, "source_status_distributions", [first, second],
+                                      ["first.log", "second.log"],
+                                      {"source_file": "second.log"})
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual([(row["source_file"], row["status"]) for row in rows],
+                         [("second.log", "503")])
+
     def test_top_error_path_csv_download_groups_queries_after_filtering(self):
         first = "data:text/plain;base64," + base64.b64encode("\n".join([
             log_line(url="/api?token=one", status=404),

@@ -36,6 +36,7 @@ python main.py access.log --no-html --summary-csv daily_traffic daily.csv
 python main.py access.log access.log.1.gz --no-html --summary-csv source_summaries sources.csv
 python main.py access.log --no-html --summary-csv top_error_ips error_ips.csv
 python main.py access.log --no-html --summary-csv top_error_paths error_paths.csv
+python main.py access.log access.log.1.gz --no-html --summary-csv source_status_distributions source_statuses.csv
 python main.py access.log --filter-status-range 500 599 --no-html --json server_errors.json
 python main.py access.log --filter-path /api/items --no-html --json path_report.json
 python main.py access.log --filter-protocol HTTP/2 --no-html --json http2_report.json
@@ -56,7 +57,7 @@ The dashboard accepts multiple plain UTF-8, `.gz`, `.bz2`, or `.xz` uploads in o
 The dashboard also lets you set the 5xx and 429 burst counts and windows, and the per-client error rate and minimum request count. Its visible findings and downloads use the last applied values. Download HTML, JSON, parsed-row CSV, or anomaly CSV without writing an intermediate report file on the server.
 
 The dashboard's high-frequency IP request threshold defaults to 100 and uses the last applied value in findings and downloads.
-The dashboard can download hourly or daily traffic, source summary, top error IP, and top error path CSV for the last applied filters.
+The dashboard can download hourly or daily traffic, source summary, top error IP, top error path, and status-code-by-source CSV for the last applied filters.
 
 Authentication brute-force detection in the dashboard has a configurable failure count and rolling window. The count defaults to the analyzer's automatic threshold (10 with the default high-frequency setting), and the window defaults to 600 seconds.
 
