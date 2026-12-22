@@ -27,6 +27,31 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_summaries_csv_includes_empty_sources_and_escapes_names(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("=first.log", log_line() + "\nbad line"),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        rows = list(csv.DictReader(analyzer.to_summary_csv("source_summaries").splitlines()))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(set(rows[0]), set(report["source_summaries"][0]))
+        self.assertEqual(rows[0]["source_file"], "'=first.log")
+        self.assertEqual(rows[0]["valid_requests"], "1")
+        self.assertEqual(rows[1]["valid_requests"], "0")
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.log"
+            second = Path(directory) / "second.log"
+            first.write_text(log_line(), encoding="utf-8")
+            second.write_text("bad line", encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, str(REPO_ROOT / "main.py"), str(first), str(second),
+                "--no-html", "--summary-csv", "source_summaries", "-",
+            ], capture_output=True, text=True, cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(list(csv.DictReader(result.stdout.splitlines()))), 2)
+
     def test_daily_traffic_summary_csv_api_and_file_cli(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_text("\n".join([

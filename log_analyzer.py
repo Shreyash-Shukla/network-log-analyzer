@@ -49,6 +49,14 @@ TRAFFIC_CSV_METRICS = (
 SUMMARY_CSV_COLUMNS = {
     "hourly_traffic": ("hour_start_utc",) + TRAFFIC_CSV_METRICS,
     "daily_traffic": ("date_utc",) + TRAFFIC_CSV_METRICS,
+    "source_summaries": (
+        "source_file", "valid_requests", "unique_ips", "unique_paths", "bot_requests",
+        "malformed_lines", "total_bytes", "errors", "client_errors", "server_errors",
+        "auth_failures", "rate_limited", "redirects", "error_rate",
+        "known_size_responses", "unknown_size_responses", "response_size_coverage",
+        "first_request_utc", "last_request_utc", "first_error_utc", "last_error_utc",
+        "malformed_rate", "bot_request_rate", "byte_share", "error_share",
+    ),
 }
 
 
