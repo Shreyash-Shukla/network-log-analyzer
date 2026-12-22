@@ -27,6 +27,26 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_response_byte_paths_by_source_group_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=one", size="10"),
+                log_line(url="/api?token=two", size="20"),
+                log_line(url="/unknown", size="-"),
+                log_line(url="/other", size="15"),
+            ])),
+            ("second.log", log_line(url="/second", size="40")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_bandwidth_paths"], {
+            "first.log": {"/api": 30, "/other": 15},
+            "second.log": {"/second": 40}, "empty.log": {},
+        })
+        self.assertIn("Top Response-Byte Paths by Source", analyzer.to_html())
+        self.assertNotIn("token=one", analyzer.to_json())
+
     def test_top_response_byte_ips_by_source_ignore_unknown_sizes(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

@@ -922,6 +922,8 @@ class NetworkLogAnalyzer:
             "referrer_host", self.source_files)
         source_top_bandwidth_ips = top_bytes_by_source(
             source_data, "ip", self.source_files)
+        source_top_bandwidth_paths = top_bytes_by_source(
+            source_data, "path", self.source_files)
         source_summaries = [
             {
                 "source_file": name,
@@ -1092,6 +1094,7 @@ class NetworkLogAnalyzer:
             "source_top_user_agents": source_top_user_agents,
             "source_top_referrer_hosts": source_top_referrer_hosts,
             "source_top_bandwidth_ips": source_top_bandwidth_ips,
+            "source_top_bandwidth_paths": source_top_bandwidth_paths,
             "hourly_traffic": hourly_traffic,
             "peak_hour": peak_hour,
             "peak_error_hour": peak_error_hour,
@@ -1480,6 +1483,12 @@ class NetworkLogAnalyzer:
             for name, ips in report["source_top_bandwidth_ips"].items()
             for ip, total in ips.items()
         )
+        source_top_bandwidth_path_rows = "".join(
+            f"<tr><td>{escape(str(name))}</td><td>{escape(path)}</td>"
+            f"<td>{format_bytes(total)}</td></tr>"
+            for name, paths in report["source_top_bandwidth_paths"].items()
+            for path, total in paths.items()
+        )
         hourly_rows = "".join(
             f"<tr><td>{item['hour_start_utc']}</td><td>{item['requests']:,}</td>"
             f"<td>{item['unique_ips']:,}</td><td>{item['unique_paths']:,}</td>"
@@ -1655,6 +1664,7 @@ table{{border-collapse:collapse;width:100%;margin-bottom:1.5rem}}td,th{{border:1
 <h2>Top User Agents by Source</h2><table><tr><th>Source</th><th>User agent</th><th>Requests</th></tr>{source_top_user_agent_rows}</table>
 <h2>Top Referrer Hosts by Source</h2><table><tr><th>Source</th><th>Referrer host</th><th>Requests</th></tr>{source_top_referrer_host_rows}</table>
 <h2>Top Response-Byte Client IPs by Source</h2><table><tr><th>Source</th><th>IP address</th><th>Known response bytes</th></tr>{source_top_bandwidth_ip_rows}</table>
+<h2>Top Response-Byte Paths by Source</h2><table><tr><th>Source</th><th>URL path</th><th>Known response bytes</th></tr>{source_top_bandwidth_path_rows}</table>
 <h2>Malformed Line Locations</h2><p>First {MAX_MALFORMED_SAMPLES} skipped nonempty lines, without raw contents.</p><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>{malformed_rows}</table>
 <h2>Malformed Line Reasons</h2><table><tr><th>Reason</th><th>Lines</th></tr>{malformed_reason_rows}</table>
 <h2>Malformed Reasons by Source</h2><table><tr><th>Source</th><th>Reason</th><th>Lines</th></tr>{source_reason_rows}</table>
