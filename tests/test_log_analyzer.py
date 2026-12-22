@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_top_referrer_hosts_csv_excludes_paths_and_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        line = log_line().replace('"-"', '"https://example.test/private?token=secret"', 1)
+        analyzer.load_log_texts([
+            ("first.log", line + "\n" + log_line()),
+            ("second.log", log_line()),
+        ])
+        csv_text = analyzer.to_summary_csv("source_top_referrer_hosts")
+        rows = list(csv.DictReader(csv_text.splitlines()))
+        self.assertEqual([(row["source_file"], row["referrer_host"], row["requests"])
+                          for row in rows], [
+            ("first.log", "(none)", "1"),
+            ("first.log", "example.test", "1"),
+            ("second.log", "(none)", "1"),
+        ])
+        self.assertNotIn("private", csv_text)
+        self.assertNotIn("secret", csv_text)
+
     def test_source_top_user_agents_csv_escapes_formula_cells(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([

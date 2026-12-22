@@ -24,6 +24,15 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_top_referrer_hosts_csv_download_redacts_referrer_url(self):
+        line = log_line().replace('"-"', '"https://example.test/path?token=secret"', 1)
+        upload = "data:text/plain;base64," + base64.b64encode(line.encode()).decode()
+        result = download_summary_csv(1, "source_top_referrer_hosts", upload,
+                                      "access.log", None)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual(rows[0]["referrer_host"], "example.test")
+        self.assertNotIn("secret", result["content"])
+
     def test_source_top_user_agents_csv_download_keeps_source_labels(self):
         first = "data:text/plain;base64," + base64.b64encode(
             log_line().replace("Mozilla/5.0 (Example Browser)", "ExampleBot/1.0").encode()).decode()
