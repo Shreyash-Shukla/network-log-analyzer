@@ -41,13 +41,14 @@ MAX_MALFORMED_SAMPLES = 20
 MAX_RESPONSE_BYTES = (1 << 63) - 1
 INVALID_UTF8_PATTERN = re.compile(r"[\udc80-\udcff]")
 COMPRESSED_OPENERS = {".gz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}
+TRAFFIC_CSV_METRICS = (
+    "requests", "unique_ips", "unique_paths", "bot_requests", "bot_request_rate",
+    "errors", "error_rate", "bytes", "rate_limited", "redirects", "client_errors",
+    "client_error_rate", "server_errors", "server_error_rate", "auth_failures",
+)
 SUMMARY_CSV_COLUMNS = {
-    "hourly_traffic": (
-        "hour_start_utc", "requests", "unique_ips", "unique_paths", "bot_requests",
-        "bot_request_rate", "errors", "error_rate", "bytes", "rate_limited",
-        "redirects", "client_errors", "client_error_rate", "server_errors",
-        "server_error_rate", "auth_failures",
-    ),
+    "hourly_traffic": ("hour_start_utc",) + TRAFFIC_CSV_METRICS,
+    "daily_traffic": ("date_utc",) + TRAFFIC_CSV_METRICS,
 }
 
 
