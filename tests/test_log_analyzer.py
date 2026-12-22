@@ -27,6 +27,26 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_top_paths_by_source_groups_query_variants_without_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=secret-one"),
+                log_line(url="/api?token=secret-two"),
+                log_line(url="/other"),
+            ])),
+            ("second.log", log_line(url="/second")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_top_paths"], {
+            "first.log": {"/api": 2, "/other": 1},
+            "second.log": {"/second": 1}, "empty.log": {},
+        })
+        self.assertIn("Top Paths by Source", analyzer.to_html())
+        self.assertNotIn("secret-one", analyzer.to_html())
+        self.assertNotIn("secret-two", analyzer.to_json())
+
     def test_top_client_ips_by_source_limits_and_keeps_empty_source(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
