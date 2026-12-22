@@ -24,6 +24,20 @@ except ImportError:
 
 
 class DashboardTests(unittest.TestCase):
+    def test_source_summary_csv_download_includes_each_upload(self):
+        first = "data:text/plain;base64," + base64.b64encode(
+            (log_line() + "\nbad line").encode()).decode()
+        second = "data:text/plain;base64," + base64.b64encode(
+            b"bad line").decode()
+        result = download_summary_csv(1, "source_summaries", [first, second],
+                                      ["first.log", "second.log"], None)
+        rows = list(csv.DictReader(StringIO(result["content"])))
+        self.assertEqual([row["source_file"] for row in rows],
+                         ["first.log", "second.log"])
+        self.assertEqual([row["valid_requests"] for row in rows], ["1", "0"])
+        self.assertEqual([row["malformed_lines"] for row in rows], ["1", "1"])
+        self.assertEqual(result["filename"], "network-log-source-summaries.csv")
+
     def test_daily_summary_csv_download_uses_observed_days(self):
         data = "\n".join([
             log_line(ip="192.0.2.1"),

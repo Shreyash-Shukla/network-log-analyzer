@@ -253,6 +253,7 @@ app.layout = dbc.Container([
                     dbc.Select(id='summary-csv-section', options=[
                         {'label': 'Hourly traffic CSV', 'value': 'hourly_traffic'},
                         {'label': 'Daily traffic CSV', 'value': 'daily_traffic'},
+                        {'label': 'Source summaries CSV', 'value': 'source_summaries'},
                     ], value='hourly_traffic', className='mt-3'),
                     dbc.Button('Download summary CSV', id='download-summary-csv-button',
                                color='secondary', className='mt-2'),
