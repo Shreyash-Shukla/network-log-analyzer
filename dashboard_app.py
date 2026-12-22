@@ -1298,6 +1298,18 @@ def update_output(contents, filename, ip=None, status=None, method=None, errors_
                         for path, total in paths.items()
                     ])
                 ], className="table table-striped"),
+                html.H4("Query Use by Source"),
+                html.Table([
+                    html.Thead(html.Tr([
+                        html.Th("Source"), html.Th("Requests with query"),
+                        html.Th("Share of valid requests")
+                    ])),
+                    html.Tbody([
+                        html.Tr([html.Td(name), html.Td(stats["query_requests"]),
+                                 html.Td(f'{stats["query_request_rate"]:.2%}')])
+                        for name, stats in report["source_query_summaries"].items()
+                    ])
+                ], className="table table-striped"),
                 html.H4("Daily Traffic (UTC)"),
                 html.Table([
                     html.Thead(html.Tr([

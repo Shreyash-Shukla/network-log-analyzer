@@ -27,6 +27,25 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_query_use_by_source_counts_requests_without_exposing_values(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=secret"), log_line(url="/api"),
+            ])),
+            ("second.log", log_line(url="/other?x=hidden")),
+            ("empty.log", "bad line"),
+        ])
+        report = analyzer.generate_traffic_report()
+        self.assertEqual(report["source_query_summaries"], {
+            "first.log": {"query_requests": 1, "query_request_rate": 0.5},
+            "second.log": {"query_requests": 1, "query_request_rate": 1.0},
+            "empty.log": {"query_requests": 0, "query_request_rate": 0.0},
+        })
+        self.assertIn("Query Use by Source", analyzer.to_html())
+        self.assertNotIn("secret", analyzer.to_json())
+        self.assertNotIn("hidden", analyzer.to_html())
+
     def test_top_response_byte_paths_by_source_group_queries(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
