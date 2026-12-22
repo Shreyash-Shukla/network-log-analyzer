@@ -27,6 +27,24 @@ def log_line(ip="192.0.2.1", url="/", status=200, combined=True, size="123"):
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_source_top_error_paths_csv_counts_only_errors_and_redacts_queries(self):
+        analyzer = NetworkLogAnalyzer()
+        analyzer.load_log_texts([
+            ("first.log", "\n".join([
+                log_line(url="/api?token=one", status=404),
+                log_line(url="/api?token=two", status=503),
+                log_line(url="/other", status=200),
+            ])),
+            ("second.log", log_line(url="/different", status=429)),
+        ])
+        csv_text = analyzer.to_summary_csv("source_top_error_paths")
+        rows = list(csv.DictReader(csv_text.splitlines()))
+        self.assertEqual([(row["source_file"], row["path"], row["errors"])
+                          for row in rows], [
+            ("first.log", "/api", "2"), ("second.log", "/different", "1"),
+        ])
+        self.assertNotIn("token", csv_text)
+
     def test_source_top_bandwidth_paths_csv_groups_queries_and_redacts_values(self):
         analyzer = NetworkLogAnalyzer()
         analyzer.load_log_texts([
